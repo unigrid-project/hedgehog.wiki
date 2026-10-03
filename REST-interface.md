@@ -1,5 +1,8 @@
 # REST interface
 
+> **After 0.0.8.** The gridnode endpoints, file storage through `/storage` with its 64 GiB limit, and the
+> storage settings spork are on the `master` branch and not in release 0.0.8.
+
 A running Hedgehog node can be controlled and queried over HTTPS, on a port separate from the one it uses
 to talk to other nodes. Operators use it to manage the network settings the board maintains, to inspect
 and edit the node's list of peers, to start or stop a gridnode, and to store and retrieve files on the

@@ -1,5 +1,9 @@
 # Architecture overview
 
+> **After 0.0.8.** Gridnodes, their announcements, the storage service and the repair job are on the `master`
+> branch and not in release 0.0.8. A 0.0.8 node finds peers, shares sporks and serves the
+> [legacy chain snapshot](Legacy-chain-snapshot).
+
 Hedgehog is the software that runs the Unigrid peer-to-peer network. Each computer that runs it becomes a
 node that finds other nodes, agrees with them on signed network settings and, on gridnodes, helps store
 files that its users can retrieve later. One program does all of this, so anyone can run a node, operate

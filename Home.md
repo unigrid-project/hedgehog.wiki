@@ -1,9 +1,10 @@
 # Hedgehog
 
 Hedgehog is the node software of the Unigrid network: one program that joins a peer-to-peer network,
-agrees with its peers on a small set of signed network parameters, and stores files across the network
-so that they survive the loss of individual machines. The same executable is the network daemon, the
-command-line client that controls it, and a stand-alone key utility.
+agrees with its peers on a small set of signed network parameters, and, in a coming release, stores files
+across the network so that they survive the loss of individual machines. The same executable is the
+network daemon, the command-line client that controls it, and a stand-alone key utility. The current
+release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download, check and start it.
 
 ## What it does
 
@@ -12,10 +13,6 @@ command-line client that controls it, and a stand-alone key utility.
 - **Governed network parameters.** Supply, vesting and storage settings are *sporks*: signed records that
   every node verifies, and that take effect only when two different network keys have signed them. See
   [Grid sporks](Grid-sporks).
-- **Network storage.** A file is encrypted on the owner's node, cut into fragments and spread over the
-  gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
-  gridnodes rebuild missing fragments among themselves while the owner is offline. See
-  [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **A REST interface.** A node is controlled over HTTPS, which also serves an S3-compatible object
   store, and the command-line client is built on it. See [REST interface](REST-interface).
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
@@ -23,6 +20,13 @@ command-line client that controls it, and a stand-alone key utility.
 
 ## Upcoming
 
+Release 0.0.8 does not have gridnodes or network storage yet. They are on the `master` branch, and the
+pages that describe them say so.
+
+- **Network storage.** A file is encrypted on the owner's node, cut into fragments and spread over the
+  gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
+  gridnodes rebuild missing fragments among themselves while the owner is offline. See
+  [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
   by more than two thirds of them. It is on the `ledger` branch and not part of a release. See
   [Ledger](Ledger).
@@ -31,6 +35,7 @@ command-line client that controls it, and a stand-alone key utility.
 
 | If you want | Read |
 | --- | --- |
+| To run a node | [Running Hedgehog](Running-Hedgehog) |
 | The whole picture in ten minutes | [Architecture overview](Architecture-overview) |
 | What makes the storage durable and private | [Network storage](Network-storage), then [Erasure coding](Erasure-coding) |
 | How the network is governed | [Grid sporks](Grid-sporks) |

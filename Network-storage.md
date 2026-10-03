@@ -1,5 +1,8 @@
 # Network storage
 
+> **Upcoming.** This page describes the `master` branch. Network storage is not part of release 0.0.8, and
+> details may change.
+
 Hedgehog can store a file on the Unigrid network without trusting any single machine with it. The file is
 encrypted on your own node, cut into small pieces and spread over the network's gridnodes, which are the
 nodes that announce themselves as available servers. One random secret, the *fingerprint*, is all you

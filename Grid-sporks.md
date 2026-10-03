@@ -1,5 +1,8 @@
 # Grid sporks
 
+> **After 0.0.8.** The storage spork, type 1030, is on the `master` branch and not in release 0.0.8, which
+> has the mint storage, mint supply, vesting storage and statistics key sporks.
+
 A *grid spork* is a small, signed settings record that every node on the Unigrid network holds and
 passes on to its peers. Sporks let the network's key holders change shared parameters, such as the
 maximum coin supply or the rules for network storage, on every node at once, without a software

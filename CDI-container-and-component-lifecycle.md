@@ -1,5 +1,8 @@
 # CDI container and component lifecycle
 
+> **After 0.0.8.** The storage repair job, `RepairService`, is on the `master` branch and not in release 0.0.8,
+> where a node starts the peer-to-peer listener and the REST interface eagerly.
+
 A Hedgehog node is a single program that runs several long-lived services at once: a peer-to-peer listener, a
 local web interface, a record of the network's parameters and a storage repair job. This page describes the
 part that creates those services, starts them in the right order and shuts them down cleanly, so that one

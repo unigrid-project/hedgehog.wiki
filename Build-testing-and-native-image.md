@@ -1,5 +1,9 @@
 # Build, testing and native image
 
+> **After 0.0.8.** Release 0.0.8 has only the `release.yml` workflow. It runs the tests on Linux, and starts
+> each executable once without arguments. The `build.yml` workflow and the tests and smoke tests on all
+> three systems are on the `master` branch.
+
 Hedgehog is a program that people run to take part in the Unigrid network. This page describes how that
 program is built from source, how it is tested, and how it reaches users as a single download for Linux,
 macOS and Windows that runs without installing Java first. For what the program does once it runs, see

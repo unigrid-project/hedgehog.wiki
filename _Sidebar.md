@@ -1,5 +1,8 @@
 **[Home](Home)**
 
+**Using Hedgehog**
+- [Running Hedgehog](Running-Hedgehog)
+
 **Code**
 - [Architecture overview](Architecture-overview)
 - [CDI container and component lifecycle](CDI-container-and-component-lifecycle)
@@ -10,12 +13,10 @@
 - [Grid sporks](Grid-sporks)
 - [REST interface](REST-interface)
 
-**Storage**
-- [Network storage](Network-storage)
-- [Erasure coding](Erasure-coding)
-
 **Releases**
 - [Legacy chain snapshot](Legacy-chain-snapshot)
 
 **Upcoming**
+- [Network storage](Network-storage)
+- [Erasure coding](Erasure-coding)
 - [Ledger](Ledger)

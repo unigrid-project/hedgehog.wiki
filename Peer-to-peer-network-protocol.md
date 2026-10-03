@@ -1,5 +1,8 @@
 # Peer-to-peer network protocol
 
+> **After 0.0.8.** The `GRIDNODE` packet, gridnode announcements and the seven storage packets are on the
+> `master` branch and not in release 0.0.8, which uses the same protocol identifiers without them.
+
 Every Hedgehog node is both a client and a server: it keeps encrypted connections open to other nodes and
 uses them to find more peers, agree on network-wide settings, advertise gridnodes and move storage
 requests around. There is no central server; a new node needs only the six seed addresses to join. This
