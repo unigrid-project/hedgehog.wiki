@@ -21,6 +21,12 @@ command-line client that controls it, and a stand-alone key utility.
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
 
+## Upcoming
+
+- **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
+  by more than two thirds of them. It is on the `ledger` branch and not part of a release. See
+  [Ledger](Ledger).
+
 ## Where to start
 
 | If you want | Read |
