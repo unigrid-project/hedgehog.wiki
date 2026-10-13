@@ -105,6 +105,9 @@ history. Pieces travel over the existing peer connections described in
   repaired, until its fingerprint holder deletes it. A lost fingerprint means a lost file.
 * A fingerprint grants everything, delete included. There is no read-only form.
 * Gridnodes do not yet lock collateral, so any key can announce itself as a gridnode.
+* Gridnodes earn nothing for storing and lose nothing for cheating. Spot checks catch false claims, but
+  nothing records or penalises them.
+* Placement ignores where gridnodes run, so nothing keeps a file's pieces within one country or the EU.
 * The S3-compatible `/bucket` and `/storage-object` endpoints are a separate feature. They keep plain
   files in the local data directory and do not use this network storage.
 
