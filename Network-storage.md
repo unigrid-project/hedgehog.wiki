@@ -48,6 +48,21 @@ learns of it later.
 * **Delete authority.** Nobody without the fingerprint can read or delete a file. The foundation's board
   keys cannot either; they only set storage parameters.
 
+## What you still trust
+
+No single gridnode has to be trusted, but storage is not free of trust:
+
+* **Your own node and the Hedgehog software.** They see the file and the fingerprint. The source is
+  public and releases are signed.
+* **The cryptography.** AES-256-GCM, SHA-256, Ed25519 and HKDF carry confidentiality, integrity and the
+  right to delete.
+* **The gridnodes as a whole.** A file survives as long as most of its pieces do. A large share of
+  gridnodes failing, or dropping data, together can lose files; a single gridnode cannot.
+* **The list of active gridnodes.** Placement follows it, so a peer that controls what your node sees can
+  steer your uploads to gridnodes of its choosing.
+* **Two of the foundation's four board keys.** Together they set the parameters of new uploads and can
+  stop storage on every node. They cannot read, find or delete a file, and one key alone can do nothing.
+
 ## Key facts
 
 | Fact | Default |
