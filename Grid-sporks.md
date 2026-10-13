@@ -27,9 +27,12 @@ Hedgehog stores and distributes the vesting schedules but does not calculate any
 ## Who may change a spork
 
 Trust comes from a short list of public keys, the *network keys*. The default of the `--network-keys`
-option is the four board-member keys, and an operator can override it on the command line. Three older
-foundation keys are kept as *retired keys*: they can no longer approve anything, but they let a spork's
-history name who signed earlier versions.
+option is the four keys held by the board of Stiftelsen The Unigrid Foundation, and an operator can
+override it on the command line. Three older foundation keys are kept as *retired keys*: they can no
+longer approve anything, but they let a spork's history name who signed earlier versions.
+
+Settings such as the storage parameters change on two board signatures. For some sporks the foundation
+may instead put a change to a vote of the network; that path is not in Hedgehog yet.
 
 Signatures use ECDSA with SHA-512 on the P-521 curve. A change needs two of them, from different network
 keys, and both cover exactly the same bytes: the type, flags, both timestamps, the current and previous

@@ -45,8 +45,8 @@ learns of it later.
 * **Durability.** A group survives the loss of any 8 of its 24 guaranteed pieces. A full stripe of 32 data
   chunks also survives the loss of any 16 of its 48 groups, and a file keeps three copies of its
   description.
-* **Delete authority.** Nobody without the fingerprint can read or delete a file. The holders of the
-  network's spork keys cannot either; they only set storage parameters.
+* **Delete authority.** Nobody without the fingerprint can read or delete a file. The foundation's board
+  keys cannot either; they only set storage parameters.
 
 ## Key facts
 
@@ -64,7 +64,8 @@ learns of it later.
 | Fingerprint | 32 random bytes, written as 50 characters |
 
 Every figure except the upload limit and the fingerprint format is a default of the storage spork, a
-signed network parameter that two network keys must agree on. It is described in [Grid sporks](Grid-sporks).
+signed network parameter that two of the foundation's four board keys must sign. It is described in
+[Grid sporks](Grid-sporks).
 Storage stays switched off until that spork exists. Changing it affects new uploads, and repair and quotas
 for old files too.
 
