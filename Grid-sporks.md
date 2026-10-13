@@ -27,17 +27,15 @@ Hedgehog stores and distributes the vesting schedules but does not calculate any
 ## Who may change a spork
 
 Trust comes from a short list of public keys, the *network keys*. The default of the `--network-keys`
-option is the four keys held by the board of Stiftelsen The Unigrid Foundation, and an operator can
-override it on the command line. Three older foundation keys are kept as *retired keys*: they can no
-longer approve anything, but they let a spork's history name who signed earlier versions.
-
-Settings such as the storage parameters change on two board signatures. For some sporks the foundation
-may instead put a change to a vote of the network; that path is not in Hedgehog yet.
+option is the four board keys of Stiftelsen The Unigrid Foundation, and an operator can override it on
+the command line. Three older foundation keys are kept as *retired keys*: they can no longer approve
+anything, but they let a spork's history name who signed earlier versions.
 
 Signatures use ECDSA with SHA-512 on the P-521 curve. A change needs two of them, from different network
 keys, and both cover exactly the same bytes: the type, flags, both timestamps, the current and previous
 values and the signature history described below. Those bytes are the spork's own wire encoding, so a
-node that receives a spork from a peer checks exactly what the signer signed.
+node that receives a spork from a peer checks exactly what the signer signed. For some sporks the
+foundation may instead put a change to a vote of the network; that path is not in Hedgehog yet.
 
 ## How a change travels
 
@@ -88,7 +86,7 @@ keys and keeps the history.
 | Item | Value |
 | --- | --- |
 | Signatures needed | Two, from different network keys |
-| Default network keys | Four board-member keys, plus three retired keys used for history only |
+| Default network keys | Four board keys, plus three retired keys used for history only |
 | Algorithm | ECDSA, SHA-512, P-521 (`secp521r1`) |
 | Proposal lifetime | 60 minutes from its timestamp, held in memory only |
 | Publish and save interval | Every 3 minutes |

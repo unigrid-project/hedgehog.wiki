@@ -45,8 +45,7 @@ learns of it later.
 * **Durability.** A group survives the loss of any 8 of its 24 guaranteed pieces. A full stripe of 32 data
   chunks also survives the loss of any 16 of its 48 groups, and a file keeps three copies of its
   description.
-* **Delete authority.** Nobody without the fingerprint can read or delete a file. The foundation's board
-  keys cannot either; they only set storage parameters.
+* **Delete authority.** Nobody without the fingerprint can read or delete a file.
 
 ## What you still trust
 
@@ -56,11 +55,11 @@ No single gridnode has to be trusted, but storage is not free of trust:
   public and releases are signed.
 * **The cryptography.** AES-256-GCM, SHA-256, Ed25519 and HKDF carry confidentiality, integrity and the
   right to delete.
-* **The gridnodes as a whole.** A file survives as long as most of its pieces do. A large share of
+* **The gridnodes as a whole.** A file survives as long as enough of its pieces do. A large share of
   gridnodes failing, or dropping data, together can lose files; a single gridnode cannot.
 * **The list of active gridnodes.** Placement follows it, so a peer that controls what your node sees can
   steer your uploads to gridnodes of its choosing.
-* **Two of the foundation's four board keys.** Together they set the parameters of new uploads and can
+* **Two of the foundation's four board keys.** Together they set the storage parameters and can
   stop storage on every node. They cannot read, find or delete a file, and one key alone can do nothing.
 
 ## Key facts
@@ -79,7 +78,7 @@ No single gridnode has to be trusted, but storage is not free of trust:
 | Fingerprint | 32 random bytes, written as 50 characters |
 
 Every figure except the upload limit and the fingerprint format is a default of the storage spork, a
-signed network parameter that two of the foundation's four board keys must sign. It is described in
+network parameter that two of the foundation's four board keys must sign. It is described in
 [Grid sporks](Grid-sporks).
 Storage stays switched off until that spork exists. Changing it affects new uploads, and repair and quotas
 for old files too.
@@ -108,6 +107,7 @@ history. Pieces travel over the existing peer connections described in
 * Gridnodes earn nothing for storing and lose nothing for cheating. Spot checks catch false claims, but
   nothing records or penalises them.
 * Placement ignores where gridnodes run, so nothing keeps a file's pieces within one country or the EU.
+* A delete relies on gridnodes obeying it. One that ignores it keeps its pieces and still serves them.
 * The S3-compatible `/bucket` and `/storage-object` endpoints are a separate feature. They keep plain
   files in the local data directory and do not use this network storage.
 
