@@ -8,7 +8,8 @@ the validators, so a node that holds the blocks can check the whole history on i
 self-contained library in its own Maven module, `ledger`, and nothing else in the node uses it yet.
 
 The name is unrelated to the ledger entries of the [Legacy chain snapshot](Legacy-chain-snapshot), which
-hold the history of the earlier chain.
+hold the history of the earlier chain. The classes, byte layouts and checks behind this page are on
+[Ledger implementation](Ledger-implementation).
 
 ## What it records
 
