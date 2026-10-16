@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">What a ledger node does from start until it votes</title>
+	<desc id="desc">The daemon checks the options, the key file and the genesis and stops with exit code 2 on a mistake. The service logs the chain id, waits for the bootstrap snapshot, checks it against the genesis, replays the block log, runs as an observer that syncs from its peers, and after a grace period of 30 seconds and once caught up, a validator votes. A wrong snapshot leaves the node running without its ledger; a failed replay, a wrong checkpoint or a fork halts the ledger, which still serves its blocks.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#c27a2c"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="560" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">From start to the first vote</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">What a node started with --ledger goes through, and where it can stop. The rest of the node runs on in every case but the first.</text>
+
+	<line x1="60" y1="108" x2="60" y2="498" stroke="#3b6ea8" stroke-width="2"/>
+
+	<g font-size="13" fill="#1f2933">
+		<circle cx="60" cy="108" r="11" fill="#ffffff" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="113" text-anchor="middle" font-weight="bold" font-size="12">1</text>
+		<text x="84" y="106" font-weight="bold" font-size="14">The daemon starts</text>
+		<text x="84" y="124" fill="#3d4a57">The options, the key file and the genesis are checked first</text>
+
+		<circle cx="60" cy="168" r="11" fill="#ffffff" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="173" text-anchor="middle" font-weight="bold" font-size="12">2</text>
+		<text x="84" y="166" font-weight="bold" font-size="14">The genesis is loaded</text>
+		<text x="84" y="184" fill="#3d4a57">The log names the chain id: compare it with other operators</text>
+
+		<circle cx="60" cy="228" r="11" fill="#ffffff" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="233" text-anchor="middle" font-weight="bold" font-size="12">3</text>
+		<text x="84" y="226" font-weight="bold" font-size="14">Waiting for the snapshot</text>
+		<text x="84" y="244" fill="#3d4a57">Looked for every 5 seconds, logged once a minute</text>
+
+		<circle cx="60" cy="288" r="11" fill="#ffffff" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="293" text-anchor="middle" font-weight="bold" font-size="12">4</text>
+		<text x="84" y="286" font-weight="bold" font-size="14">The snapshot is checked</text>
+		<text x="84" y="304" fill="#3d4a57">Its hash and its total must be the ones of the genesis</text>
+
+		<circle cx="60" cy="348" r="11" fill="#ffffff" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="353" text-anchor="middle" font-weight="bold" font-size="12">5</text>
+		<text x="84" y="346" font-weight="bold" font-size="14">The block log is replayed</text>
+		<text x="84" y="364" fill="#3d4a57">Every block of blocks.log is checked again into a fresh state</text>
+
+		<circle cx="60" cy="418" r="11" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="2"/>
+		<text x="60" y="423" text-anchor="middle" font-weight="bold" font-size="12">6</text>
+		<text x="84" y="416" font-weight="bold" font-size="14">Observer</text>
+		<text x="84" y="434" fill="#3d4a57">Follows and serves the chain, syncs 16 blocks at a time</text>
+		<text x="84" y="450" fill="#3d4a57">from a peer that is ahead, and never signs</text>
+
+		<circle cx="60" cy="498" r="11" fill="#3d8b5a" stroke="#3d8b5a" stroke-width="2"/>
+		<text x="60" y="503" text-anchor="middle" font-weight="bold" font-size="12" fill="#ffffff">7</text>
+		<text x="84" y="496" font-weight="bold" font-size="14">Validator</text>
+		<text x="84" y="514" fill="#3d4a57">After 30 seconds and once caught up: votes, signs blocks and</text>
+		<text x="84" y="530" fill="#3d4a57">sends a heartbeat every 10 seconds. Only with a key the genesis lists</text>
+	</g>
+
+	<!-- Outcomes -->
+	<g font-size="13" fill="#1f2933">
+		<rect x="620" y="92" width="308" height="52" rx="8" fill="#f8dcc0" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="634" y="114" font-weight="bold">The daemon does not start</text>
+		<text x="634" y="132" font-size="12" fill="#3d4a57">a message and exit code 2</text>
+
+		<rect x="620" y="262" width="308" height="52" rx="8" fill="#f1f2f4" stroke="#9aa4ae" stroke-width="1.5"/>
+		<text x="634" y="284" font-weight="bold">The ledger is not running</text>
+		<text x="634" y="302" font-size="12" fill="#3d4a57">the node goes on without it</text>
+
+		<rect x="620" y="392" width="308" height="66" rx="8" fill="#f1f2f4" stroke="#9aa4ae" stroke-width="1.5"/>
+		<text x="634" y="414" font-weight="bold">The ledger halts</text>
+		<text x="634" y="432" font-size="12" fill="#3d4a57">serves the blocks it has; the node goes on</text>
+		<text x="634" y="448" font-size="12" fill="#3d4a57">a damaged log, a wrong checkpoint, a fork</text>
+	</g>
+	<g stroke="#c27a2c" stroke-width="1.5" fill="none" stroke-dasharray="5 4">
+		<path d="M520,118 L616,118" marker-end="url(#head)"/>
+		<path d="M480,294 L616,294" marker-end="url(#head)"/>
+		<path d="M520,352 L580,352 L580,410 L616,410" marker-end="url(#head)"/>
+		<path d="M480,428 L616,428" marker-end="url(#head)"/>
+		<path d="M560,508 L580,508 L580,446 L616,446" marker-end="url(#head)"/>
+	</g>
+	<g font-size="12" fill="#c27a2c">
+		<text x="524" y="112">a mistake</text>
+		<text x="484" y="288">wrong snapshot</text>
+	</g>
+</svg>

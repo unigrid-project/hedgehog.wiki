@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">How the blocks of the ledger link</title>
+	<desc id="desc">The genesis hashes to the chain id, which block 1 names as its previous hash. Every later block names the hash of the header before it. Each block carries its own certificate, the precommits of more than two thirds of the validators, and the certificate of the block before it as its last commit.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+		<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#3d8b5a"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="600" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">How the blocks link</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Every block names the one before it by hash and carries the signatures of the one before it.</text>
+
+	<!-- Genesis -->
+	<rect x="32" y="86" width="190" height="236" rx="10" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="44" y="108" font-size="15" font-weight="bold" fill="#1f2933">Genesis</text>
+	<g font-size="13" fill="#1f2933">
+		<rect x="44" y="118" width="166" height="24" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="52" y="135">time</text>
+		<rect x="44" y="142" width="166" height="24" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="52" y="159">round length</text>
+		<rect x="44" y="166" width="166" height="24" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="52" y="183">validators</text>
+		<rect x="44" y="190" width="166" height="24" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="52" y="207">snapshot hash</text>
+		<rect x="44" y="214" width="166" height="24" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="52" y="231">snapshot total</text>
+	</g>
+	<line x1="127" y1="240" x2="127" y2="270" stroke="#3d8b5a" stroke-width="1.5" marker-end="url(#green)"/>
+	<text x="135" y="260" font-size="12" fill="#3d4a57">SHA-512</text>
+	<rect x="44" y="272" width="166" height="34" rx="6" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="127" y="294" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">chain id</text>
+	<text x="32" y="344" font-size="12" fill="#3d4a57">Every signature on the</text>
+	<text x="32" y="360" font-size="12" fill="#3d4a57">chain covers the chain id,</text>
+	<text x="32" y="376" font-size="12" fill="#3d4a57">so none can be replayed</text>
+	<text x="32" y="392" font-size="12" fill="#3d4a57">on another chain.</text>
+
+	<!-- Block template rows: x offsets per block -->
+	<g font-size="13" fill="#1f2933">
+		<!-- Block 1 -->
+		<rect x="248" y="86" width="212" height="408" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="260" y="108" font-size="15" font-weight="bold">Block 1</text>
+		<g>
+			<rect x="260" y="118" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="135">height 1</text>
+			<rect x="260" y="142" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="159">view</text>
+			<rect x="260" y="166" width="188" height="24" fill="#cfe0f3" stroke="#3b6ea8"/><text x="268" y="183">previous hash</text>
+			<rect x="260" y="190" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="207">time</text>
+			<rect x="260" y="214" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="231">state root</text>
+			<rect x="260" y="238" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="255">transaction root</text>
+			<rect x="260" y="262" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="279">last commit hash</text>
+			<rect x="260" y="286" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="268" y="303">proposer</text>
+		</g>
+		<text x="354" y="328" font-size="12" fill="#3d4a57" text-anchor="middle">308-byte header, hashed</text>
+		<rect x="260" y="338" width="188" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="268" y="357" font-weight="bold">certificate</text>
+		<text x="268" y="374" font-size="12" fill="#3d4a57">precommits of more than 2/3</text>
+		<rect x="260" y="390" width="188" height="44" rx="6" fill="#f1f2f4" stroke="#c4cad1" stroke-dasharray="4 3"/>
+		<text x="268" y="409" fill="#5b6670" font-weight="bold">last commit</text>
+		<text x="268" y="426" font-size="12" fill="#5b6670">none for the first block</text>
+		<rect x="260" y="442" width="188" height="40" rx="6" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="268" y="460" font-weight="bold">transactions</text>
+		<text x="268" y="476" font-size="12" fill="#3d4a57">1 to 1000</text>
+
+		<!-- Block 2 -->
+		<rect x="486" y="86" width="212" height="408" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="498" y="108" font-size="15" font-weight="bold">Block 2</text>
+		<g>
+			<rect x="498" y="118" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="135">height 2</text>
+			<rect x="498" y="142" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="159">view</text>
+			<rect x="498" y="166" width="188" height="24" fill="#cfe0f3" stroke="#3b6ea8"/><text x="506" y="183">previous hash</text>
+			<rect x="498" y="190" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="207">time</text>
+			<rect x="498" y="214" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="231">state root</text>
+			<rect x="498" y="238" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="255">transaction root</text>
+			<rect x="498" y="262" width="188" height="24" fill="#f8dcc0" stroke="#c27a2c"/><text x="506" y="279">last commit hash</text>
+			<rect x="498" y="286" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="506" y="303">proposer</text>
+		</g>
+		<text x="592" y="328" font-size="12" fill="#3d4a57" text-anchor="middle">308-byte header, hashed</text>
+		<rect x="498" y="338" width="188" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="506" y="357" font-weight="bold">certificate</text>
+		<text x="506" y="374" font-size="12" fill="#3d4a57">precommits of more than 2/3</text>
+		<rect x="498" y="390" width="188" height="44" rx="6" fill="#ffffff" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="506" y="409" font-weight="bold">last commit</text>
+		<text x="506" y="426" font-size="12" fill="#3d4a57">certificate of block 1</text>
+		<rect x="498" y="442" width="188" height="40" rx="6" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="506" y="460" font-weight="bold">transactions</text>
+		<text x="506" y="476" font-size="12" fill="#3d4a57">1 to 1000, or 0 while fees wait</text>
+
+		<!-- Block 3 -->
+		<rect x="724" y="86" width="212" height="408" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="736" y="108" font-size="15" font-weight="bold">Block 3</text>
+		<g>
+			<rect x="736" y="118" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="135">height 3</text>
+			<rect x="736" y="142" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="159">view</text>
+			<rect x="736" y="166" width="188" height="24" fill="#cfe0f3" stroke="#3b6ea8"/><text x="744" y="183">previous hash</text>
+			<rect x="736" y="190" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="207">time</text>
+			<rect x="736" y="214" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="231">state root</text>
+			<rect x="736" y="238" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="255">transaction root</text>
+			<rect x="736" y="262" width="188" height="24" fill="#f8dcc0" stroke="#c27a2c"/><text x="744" y="279">last commit hash</text>
+			<rect x="736" y="286" width="188" height="24" fill="#ffffff" stroke="#9aa4ae"/><text x="744" y="303">proposer</text>
+		</g>
+		<text x="830" y="328" font-size="12" fill="#3d4a57" text-anchor="middle">308-byte header, hashed</text>
+		<rect x="736" y="338" width="188" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="744" y="357" font-weight="bold">certificate</text>
+		<text x="744" y="374" font-size="12" fill="#3d4a57">precommits of more than 2/3</text>
+		<rect x="736" y="390" width="188" height="44" rx="6" fill="#ffffff" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="744" y="409" font-weight="bold">last commit</text>
+		<text x="744" y="426" font-size="12" fill="#3d4a57">certificate of block 2</text>
+		<rect x="736" y="442" width="188" height="40" rx="6" fill="#ffffff" stroke="#9aa4ae"/>
+		<text x="744" y="460" font-weight="bold">transactions</text>
+		<text x="744" y="476" font-size="12" fill="#3d4a57">1 to 1000</text>
+	</g>
+
+	<!-- Previous hash links -->
+	<g stroke="#3b6ea8" stroke-width="1.8" fill="none">
+		<path d="M260,178 L236,178 L236,289 L212,289" marker-end="url(#head)"/>
+		<path d="M498,178 L474,178 L474,214 L450,214" marker-end="url(#head)"/>
+		<path d="M736,178 L712,178 L712,214 L688,214" marker-end="url(#head)"/>
+	</g>
+	<!-- Last commit carried forward -->
+	<g stroke="#c27a2c" stroke-width="1.8" fill="none" stroke-dasharray="6 4">
+		<path d="M448,360 L470,360 L470,412 L496,412" marker-end="url(#head)"/>
+		<path d="M686,360 L708,360 L708,412 L734,412" marker-end="url(#head)"/>
+	</g>
+	<g stroke="#c27a2c" stroke-width="1.2" fill="none">
+		<path d="M686,274 L694,274 L694,404 L686,404"/>
+		<path d="M924,274 L932,274 L932,404 L924,404"/>
+	</g>
+
+	<!-- Legend -->
+	<g font-size="13" fill="#1f2933">
+		<line x1="32" y1="526" x2="72" y2="526" stroke="#3b6ea8" stroke-width="1.8" marker-end="url(#head)"/>
+		<text x="82" y="530">previous hash: the chain id for block 1, then the hash of the header before</text>
+		<line x1="32" y1="552" x2="72" y2="552" stroke="#c27a2c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#head)"/>
+		<text x="82" y="556">the certificate of a block is carried by the next one as its last commit, bound by its hash in the header</text>
+		<text x="32" y="582" fill="#3d4a57">The hash covers the header only, so a block keeps one identity however its signatures were gathered.</text>
+	</g>
+</svg>

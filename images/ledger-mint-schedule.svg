@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">When an entry of the mint storage spork is minted</title>
+	<desc id="desc">An entry for an old-style address names a height of the legacy chain. Heights at or below the snapshot tip, 3,172,666, are already in the snapshot balances and are claimed, never minted. A height above the tip becomes a time: the time of the tip block plus one minute per height, so 1440 heights after the tip is one day later. An entry for a ledger account names its time in seconds directly. Once its time has passed an entry is due, and due mints go into the next block ahead of the waiting transactions.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="500" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">When a mint entry is due</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">The ledger has no heights of its own: a legacy height becomes a time, and an entry for an account says its time.</text>
+
+	<!-- Height axis -->
+	<text x="32" y="112" font-size="15" font-weight="bold" fill="#1f2933">Legacy height</text>
+	<rect x="160" y="96" width="250" height="26" fill="#e3e6ea"/>
+	<text x="285" y="114" font-size="12" fill="#3d4a57" text-anchor="middle">in the snapshot balances</text>
+	<line x1="160" y1="122" x2="920" y2="122" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<g stroke="#4a5560" stroke-width="1.5">
+		<line x1="410" y1="114" x2="410" y2="130"/>
+		<line x1="560" y1="116" x2="560" y2="128"/>
+		<line x1="740" y1="116" x2="740" y2="128"/>
+	</g>
+	<g font-size="12" fill="#1f2933" text-anchor="middle">
+		<text x="410" y="146" font-weight="bold">tip 3,172,666</text>
+		<text x="560" y="146">tip + 1440</text>
+		<text x="740" y="146">tip + 10,080</text>
+	</g>
+
+	<!-- Mapping -->
+	<g stroke="#9aa4ae" stroke-width="1.2" stroke-dasharray="5 4">
+		<line x1="410" y1="152" x2="410" y2="282"/>
+		<line x1="560" y1="152" x2="560" y2="282"/>
+		<line x1="740" y1="152" x2="740" y2="184"/>
+		<line x1="740" y1="244" x2="740" y2="282"/>
+	</g>
+	<rect x="574" y="186" width="300" height="56" rx="6" fill="#ffffff" stroke="#9aa4ae"/>
+	<text x="586" y="206" font-size="13" fill="#1f2933">due time = tip time + (height − tip) × 60 s</text>
+	<text x="586" y="226" font-size="12" fill="#3d4a57">one minute per height, the old block spacing</text>
+
+	<!-- Time axis -->
+	<text x="32" y="300" font-size="15" font-weight="bold" fill="#1f2933">Time</text>
+	<line x1="160" y1="294" x2="920" y2="294" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<g stroke="#4a5560" stroke-width="1.5">
+		<line x1="410" y1="286" x2="410" y2="302"/>
+		<line x1="560" y1="288" x2="560" y2="300"/>
+		<line x1="740" y1="288" x2="740" y2="300"/>
+	</g>
+	<g font-size="12" fill="#1f2933" text-anchor="middle">
+		<text x="410" y="318" font-weight="bold">tip time</text>
+		<text x="560" y="318">one day later</text>
+		<text x="740" y="318">one week later</text>
+	</g>
+
+	<!-- Now -->
+	<line x1="650" y1="270" x2="650" y2="380" stroke="#c27a2c" stroke-width="2"/>
+	<text x="650" y="262" font-size="13" font-weight="bold" fill="#c27a2c" text-anchor="middle">now</text>
+	<rect x="160" y="336" width="490" height="30" fill="#edf6f0" stroke="#3d8b5a"/>
+	<text x="405" y="356" font-size="12" fill="#1f2933" text-anchor="middle">due: minted in the next block, ahead of the waiting transactions</text>
+	<rect x="650" y="336" width="270" height="30" fill="#ffffff" stroke="#9aa4ae"/>
+	<text x="785" y="356" font-size="12" fill="#3d4a57" text-anchor="middle">not yet due</text>
+
+	<!-- Entries -->
+	<g font-size="12" fill="#1f2933">
+		<circle cx="300" cy="122" r="7" fill="#9aa4ae" stroke="#5b6670" stroke-width="1.5"/>
+		<text x="300" y="168" text-anchor="middle">old-style entry at or below the tip:</text>
+		<text x="300" y="184" text-anchor="middle">claimed with the address, never minted</text>
+
+		<circle cx="560" cy="122" r="7" fill="#3b6ea8" stroke="#3b6ea8"/>
+		<circle cx="560" cy="294" r="7" fill="#3b6ea8" stroke="#3b6ea8"/>
+		<text x="474" y="256" text-anchor="middle">old-style entry</text>
+		<text x="474" y="272" text-anchor="middle">above the tip</text>
+
+		<path d="M840,286 L848,294 L840,302 L832,294 z" fill="#f8dcc0" stroke="#c27a2c" stroke-width="2"/>
+		<text x="840" y="270" text-anchor="middle">account entry:</text>
+		<text x="840" y="318" text-anchor="middle">its own time</text>
+	</g>
+
+	<g font-size="12" fill="#3d4a57">
+		<text x="32" y="404">Each entry is made once: its reference is derived from the address and the number, whatever node proposes it.</text>
+		<text x="32" y="422">A mint is offered only if it fits under the maximum of the mint supply spork on top of the supply, and the ledger</text>
+		<text x="32" y="440">takes at most 1000 due mints into one block. Entries behind them wait for the next block.</text>
+		<text x="32" y="466">The times come from the snapshot the genesis names, so every node computes the same due time for an entry.</text>
+	</g>
+</svg>

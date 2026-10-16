@@ -34,6 +34,24 @@ size of the frame, and `onPeerConnected` when a stream opens:
    only while a node is ready.
 5. `Gossip` and the node take the item.
 
+```mermaid
+flowchart LR
+    Net[network thread] --> Door{Door}
+    Door -->|penalised peer| Cut[dropped]
+    Door -->|plausible| Budget[QueueBudget]
+    Door -->|junk, a tenth of the room| Budget
+    Budget -->|no room| Counted[dropped and counted]
+    Budget --> Lanes[InboundLanes: control first, then 64 a run]
+    Lanes --> Limiter{PeerLimiter token}
+    Limiter -->|bucket empty| Refused[refused, maybe a point]
+    Limiter --> Gossip[Gossip]
+    Gossip --> Node[the node]
+    Gossip -->|new| Relay[up to 8 other peers]
+```
+
+Everything left of `Lanes` runs on the calling thread and only decides whether an item is queued at all; the
+rest runs one task at a time on the `Serial`.
+
 The driver also takes `submit(transaction)` from its own node's caller, which answers with the ledger's
 reason for a refusal, or empty when the transaction went in.
 
@@ -86,6 +104,22 @@ connects, and after a sync that moved the ledger. `SyncState` keeps at most 256 
 is at height H" and lets one lapse after twice the status interval. A peer that stays silent is doubted for
 the status interval, doubling with each failure in a row up to ten minutes; a peer that served a wrong
 block is doubted for ten.
+
+```mermaid
+sequenceDiagram
+    participant A as This node, at height 40
+    participant B as Peer B
+    participant C as Peer C
+    B->>A: status: height 90
+    A->>B: BlockRequest(41, 16)
+    B-->>A: BlockBatch: blocks 41 to 56
+    A->>A: each block checked in full, as a decision
+    A->>B: BlockRequest(57, 16), 250 ms later
+    Note over A,B: no answer within 3 seconds
+    A->>A: doubt B for a while
+    A->>C: BlockRequest(57, 16)
+    C-->>A: BlockBatch: blocks 57 to 72
+```
 
 `Syncer` runs one request at a time, to a peer chosen by: nodes this one dialled first, then the one that
 last delivered, then a salted hash. It starts on a tick when a claim is one block above the ledger, and on a

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The leaves and the tree of the state root</title>
+	<desc id="desc">The state root is a Merkle root over one leaf per value, each starting with a tag letter, in a fixed order: height, supply, unclaimed, pool, then every account, claim, used reference, validator, previous validator and open vote. The tree has the shape of RFC 6962 with SHA-512: leaves are hashed with a 0x00 prefix, nodes with 0x01, the left side takes the largest power of two below the count, and a lone leaf is not duplicated.</desc>
+
+	<rect x="0" y="0" width="960" height="540" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">What the state root commits to</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">One leaf per value, tagged by a letter, in a fixed order. A validator signs a block only if its own copy gives the same root.</text>
+
+	<text x="32" y="100" font-size="15" font-weight="bold" fill="#1f2933">The leaves of a small state, in order</text>
+	<g font-size="17" font-weight="bold" text-anchor="middle" fill="#1f2933">
+		<rect x="40" y="112" width="38" height="40" rx="4" fill="#edf6f0" stroke="#3d8b5a"/><text x="59" y="138">H</text>
+		<rect x="82" y="112" width="38" height="40" rx="4" fill="#edf6f0" stroke="#3d8b5a"/><text x="101" y="138">S</text>
+		<rect x="124" y="112" width="38" height="40" rx="4" fill="#edf6f0" stroke="#3d8b5a"/><text x="143" y="138">U</text>
+		<rect x="166" y="112" width="38" height="40" rx="4" fill="#edf6f0" stroke="#3d8b5a"/><text x="185" y="138">P</text>
+		<path d="M40,160 L40,166 L204,166 L204,160" stroke="#8a949e" fill="none"/><text x="122" y="184" font-size="12" font-weight="normal" fill="#3d4a57">four single values</text>
+		<rect x="216" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="235" y="138">A</text>
+		<rect x="258" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="277" y="138">A</text>
+		<rect x="300" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="319" y="138">A</text>
+		<path d="M216,160 L216,166 L338,166 L338,160" stroke="#8a949e" fill="none"/><text x="277" y="184" font-size="12" font-weight="normal" fill="#3d4a57">three accounts</text>
+		<rect x="350" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="369" y="138">R</text>
+		<path d="M350,160 L350,166 L388,166 L388,160" stroke="#8a949e" fill="none"/><text x="369" y="184" font-size="12" font-weight="normal" fill="#3d4a57">a claim</text>
+		<rect x="400" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="419" y="138">M</text>
+		<rect x="442" y="112" width="38" height="40" rx="4" fill="#ffffff" stroke="#3b6ea8"/><text x="461" y="138">M</text>
+		<path d="M400,160 L400,166 L480,166 L480,160" stroke="#8a949e" fill="none"/><text x="440" y="184" font-size="12" font-weight="normal" fill="#3d4a57">two mints</text>
+		<rect x="492" y="112" width="38" height="40" rx="4" fill="#cfe0f3" stroke="#3b6ea8"/><text x="511" y="138">V</text>
+		<rect x="534" y="112" width="38" height="40" rx="4" fill="#cfe0f3" stroke="#3b6ea8"/><text x="553" y="138">V</text>
+		<rect x="576" y="112" width="38" height="40" rx="4" fill="#cfe0f3" stroke="#3b6ea8"/><text x="595" y="138">V</text>
+		<rect x="618" y="112" width="38" height="40" rx="4" fill="#cfe0f3" stroke="#3b6ea8"/><text x="637" y="138">V</text>
+		<path d="M492,160 L492,166 L656,166 L656,160" stroke="#8a949e" fill="none"/><text x="574" y="184" font-size="12" font-weight="normal" fill="#3d4a57">four validators</text>
+		<rect x="668" y="112" width="38" height="40" rx="4" fill="#e3e6ea" stroke="#8a949e"/><text x="687" y="138">Q</text>
+		<rect x="710" y="112" width="38" height="40" rx="4" fill="#e3e6ea" stroke="#8a949e"/><text x="729" y="138">Q</text>
+		<rect x="752" y="112" width="38" height="40" rx="4" fill="#e3e6ea" stroke="#8a949e"/><text x="771" y="138">Q</text>
+		<rect x="794" y="112" width="38" height="40" rx="4" fill="#e3e6ea" stroke="#8a949e"/><text x="813" y="138">Q</text>
+		<path d="M668,160 L668,166 L832,166 L832,160" stroke="#8a949e" fill="none"/><text x="750" y="184" font-size="12" font-weight="normal" fill="#3d4a57">the set before</text>
+		<rect x="844" y="112" width="38" height="40" rx="4" fill="#f8dcc0" stroke="#c27a2c"/><text x="863" y="138">T</text>
+		<path d="M844,160 L844,166 L882,166 L882,160" stroke="#8a949e" fill="none"/><text x="863" y="184" font-size="12" font-weight="normal" fill="#3d4a57">a vote</text>
+	</g>
+
+	<!-- Key -->
+	<text x="32" y="250" font-size="15" font-weight="bold" fill="#1f2933">A leaf holds its letter and</text>
+	<g font-size="13" fill="#1f2933">
+		<text x="32" y="278" font-weight="bold">H</text><text x="56" y="278">the height</text>
+		<text x="32" y="300" font-weight="bold">S</text><text x="56" y="300">the supply</text>
+		<text x="32" y="322" font-weight="bold">U</text><text x="56" y="322">what the snapshot has left unclaimed</text>
+		<text x="32" y="344" font-weight="bold">P</text><text x="56" y="344">the fee pool</text>
+		<text x="32" y="366" font-weight="bold">A</text><text x="56" y="366">address, balance and nonce, sorted by address</text>
+		<text x="32" y="388" font-weight="bold">R</text><text x="56" y="388">a claimed legacy address and its claimer, sorted</text>
+		<text x="32" y="410" font-weight="bold">M</text><text x="56" y="410">a used reference, sorted</text>
+		<text x="32" y="432" font-weight="bold">V</text><text x="56" y="432">a validator, in proposing order</text>
+		<text x="32" y="454" font-weight="bold">Q</text><text x="56" y="454">a validator of the set before, in order</text>
+		<text x="32" y="476" font-weight="bold">T</text><text x="56" y="476">an open vote: candidate, action and voter</text>
+	</g>
+
+	<!-- Tree shape -->
+	<text x="500" y="250" font-size="15" font-weight="bold" fill="#1f2933">The tree, shown for five leaves</text>
+	<g stroke="#4a5560" stroke-width="1.4">
+		<line x1="790" y1="314" x2="680" y2="346"/>
+		<line x1="790" y1="314" x2="880" y2="460"/>
+		<line x1="680" y1="370" x2="600" y2="400"/>
+		<line x1="680" y1="370" x2="760" y2="400"/>
+		<line x1="600" y1="424" x2="560" y2="460"/>
+		<line x1="600" y1="424" x2="640" y2="460"/>
+		<line x1="760" y1="424" x2="720" y2="460"/>
+		<line x1="760" y1="424" x2="800" y2="460"/>
+	</g>
+	<g font-size="13" text-anchor="middle" fill="#1f2933">
+		<rect x="740" y="290" width="100" height="26" rx="5" fill="#3b6ea8" stroke="#3b6ea8"/>
+		<text x="790" y="308" fill="#ffffff" font-weight="bold">state root</text>
+		<g fill="#cfe0f3" stroke="#3b6ea8">
+			<rect x="650" y="346" width="60" height="24" rx="4"/>
+			<rect x="570" y="400" width="60" height="24" rx="4"/>
+			<rect x="730" y="400" width="60" height="24" rx="4"/>
+		</g>
+		<text x="680" y="363">node</text><text x="600" y="417">node</text><text x="760" y="417">node</text>
+		<g fill="#ffffff" stroke="#9aa4ae">
+			<rect x="534" y="460" width="52" height="24" rx="4"/><rect x="614" y="460" width="52" height="24" rx="4"/>
+			<rect x="694" y="460" width="52" height="24" rx="4"/><rect x="774" y="460" width="52" height="24" rx="4"/>
+			<rect x="854" y="460" width="52" height="24" rx="4"/>
+		</g>
+		<text x="560" y="477">leaf 0</text><text x="640" y="477">leaf 1</text><text x="720" y="477">leaf 2</text>
+		<text x="800" y="477">leaf 3</text><text x="880" y="477">leaf 4</text>
+	</g>
+	<g font-size="12" fill="#3d4a57">
+		<text x="500" y="508">leaf: SHA-512(0x00, leaf)</text>
+		<text x="680" y="508">node: SHA-512(0x01, left, right)</text>
+		<text x="500" y="526">The left side takes the largest power of two below the count.</text>
+		<text x="910" y="370" text-anchor="middle">a lone leaf</text>
+		<text x="910" y="384" text-anchor="middle">is not copied</text>
+	</g>
+</svg>

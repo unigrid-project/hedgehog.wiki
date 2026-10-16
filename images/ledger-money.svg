@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">Where the coins of the ledger come from and where they go</title>
+	<desc id="desc">A claim moves the snapshot balance of a legacy address, and what the ledger sent to it, to an account. A mint credits an entry of the mint storage spork to an account or a legacy address when it is due. A transfer moves coins between accounts and pays a fee into a pool, which the next block pays to the validators that signed the block before it. Only mints change the supply.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="560" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">Where coins come from and where they go</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Two ways in, a claim or a mint. Transfers move coins and pay their fees to the validators.</text>
+
+	<g font-size="13" fill="#1f2933">
+		<!-- Row 1 -->
+		<rect x="32" y="96" width="196" height="100" rx="10" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="46" y="120" font-size="15" font-weight="bold">Legacy snapshot</text>
+		<text x="46" y="142">balances of the old chain</text>
+		<text x="46" y="160">in bootstrap.dat, its hash</text>
+		<text x="46" y="178">and total in the genesis</text>
+
+		<rect x="260" y="96" width="196" height="100" rx="10" fill="#ffffff" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="274" y="120" font-size="15" font-weight="bold">Legacy address</text>
+		<text x="274" y="142">20-byte hash160</text>
+		<text x="274" y="160">its snapshot balance and</text>
+		<text x="274" y="178">what the ledger sent it</text>
+
+		<rect x="488" y="96" width="196" height="100" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="502" y="120" font-size="15" font-weight="bold">Claim</text>
+		<text x="502" y="142">signed by the legacy wallet</text>
+		<text x="502" y="160">amount from the snapshot</text>
+		<text x="502" y="178">held back by the blacklist</text>
+
+		<rect x="716" y="96" width="212" height="100" rx="10" fill="#ffffff" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="730" y="120" font-size="15" font-weight="bold">Account</text>
+		<text x="730" y="142">Ed25519 public key</text>
+		<text x="730" y="160">a balance, and a nonce:</text>
+		<text x="730" y="178">the transfers it has made</text>
+
+		<!-- Row 2 -->
+		<rect x="32" y="250" width="196" height="100" rx="10" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="46" y="274" font-size="15" font-weight="bold">Mint storage spork</text>
+		<text x="46" y="296">address, height or time,</text>
+		<text x="46" y="314">and amount per entry</text>
+		<text x="46" y="332">capped by the mint supply</text>
+
+		<rect x="260" y="250" width="196" height="100" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="274" y="274" font-size="15" font-weight="bold">Mint</text>
+		<text x="274" y="296">when the entry is due</text>
+		<text x="274" y="314">made once, by reference</text>
+		<text x="274" y="332">adds to the supply</text>
+
+		<!-- Row 3 -->
+		<rect x="32" y="410" width="196" height="100" rx="10" fill="#f1f2f4" stroke="#9aa4ae" stroke-width="1.2"/>
+		<text x="46" y="434" font-size="15" font-weight="bold">Supply</text>
+		<text x="46" y="456">snapshot total plus mints</text>
+		<text x="46" y="474">claims and transfers move</text>
+		<text x="46" y="492">coins and never make any</text>
+
+		<rect x="260" y="410" width="196" height="100" rx="10" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="274" y="434" font-size="15" font-weight="bold">Signers of the</text>
+		<text x="274" y="452" font-size="15" font-weight="bold">block before</text>
+		<text x="274" y="474">pool / n each, the rest one</text>
+		<text x="274" y="492">unit each to the first</text>
+
+		<rect x="488" y="410" width="196" height="100" rx="10" fill="#f8dcc0" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="502" y="434" font-size="15" font-weight="bold">Fee pool</text>
+		<text x="502" y="456">the fees of one block,</text>
+		<text x="502" y="474">paid out by the next one,</text>
+		<text x="502" y="492">which may then be empty</text>
+
+		<rect x="716" y="410" width="212" height="100" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="730" y="434" font-size="15" font-weight="bold">Transfer</text>
+		<text x="730" y="456">signed by the sender</text>
+		<text x="730" y="474">the next nonce</text>
+		<text x="730" y="492">balance covers amount + fee</text>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="1.6" fill="none">
+		<path d="M228,146 L258,146" marker-end="url(#head)"/>
+		<path d="M456,146 L486,146" marker-end="url(#head)"/>
+		<path d="M684,146 L714,146" marker-end="url(#head)"/>
+		<path d="M228,300 L258,300" marker-end="url(#head)"/>
+		<path d="M310,250 L310,198" marker-end="url(#head)"/>
+		<path d="M456,300 L700,300 L700,184 L714,184" marker-end="url(#head)"/>
+		<path d="M800,196 L800,408" marker-end="url(#head)"/>
+		<path d="M928,460 L944,460 L944,170 L930,170" marker-end="url(#head)"/>
+		<path d="M716,460 L686,460" marker-end="url(#head)"/>
+		<path d="M488,460 L458,460" marker-end="url(#head)"/>
+	</g>
+	<g font-size="12" fill="#3d4a57">
+		<text x="318" y="230">old-style entry, by height</text>
+		<text x="474" y="292">account entry, at its time</text>
+		<text x="808" y="300">sends</text>
+		<text x="808" y="316">amount + fee</text>
+		<text x="948" y="320" transform="rotate(90 948 320)" text-anchor="middle">amount to an account or legacy address</text>
+		<text x="701" y="452" text-anchor="middle">fee</text>
+		<text x="602" y="226" text-anchor="middle">later mints and transfers to a</text>
+		<text x="602" y="242" text-anchor="middle">claimed address go to the claimer</text>
+	</g>
+</svg>

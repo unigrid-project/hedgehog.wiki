@@ -50,6 +50,8 @@ Leave out `--ledger-key` to run an observer. The node logs, in order:
 3. Nothing more while all is well. The node replays its block log, starts as an observer, catches up with
    its peers, and after a grace period of 30 seconds a validator starts to vote.
 
+![The seven steps from the start of the daemon to the first vote, and where each can stop](images/ledger-node-start.svg)
+
 ## Options
 
 These go after `daemon`. They are checked before anything else starts, and a value that is wrong stops the

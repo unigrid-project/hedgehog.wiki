@@ -33,6 +33,8 @@ candidates in order on a scratch copy and keeps each one that is still valid aft
 9. `Q`, each validator of the set before this one, in order;
 10. `T`, each open vote: candidate, action and voter, in vote order.
 
+![The leaves of a small state in order, what each letter holds, and the shape of the tree over five leaves](images/ledger-state-root.svg)
+
 ## Deterministic rules and the authority
 
 The rules that every node must agree on are checked by the state itself: signatures, nonces, balances, the
@@ -91,6 +93,23 @@ A block is checked in this order, and the first failure is its reason:
 9. the end of a round, if this is its last block;
 10. the state root, which must equal the root of the copy.
 
+```mermaid
+flowchart TD
+    subgraph Cheap["1-4: by shape"]
+        direction LR
+        Place[place] --> Content[content] --> Cert[certificate] --> Last[last commit]
+    end
+    subgraph Signatures["5-6: signatures"]
+        direction LR
+        CertSig[of the certificate] --> LastSig[of the last commit]
+    end
+    subgraph Copy["7-10: on a copy of the state"]
+        direction LR
+        Fees[pay the fees] --> Txs[each transaction] --> Round[end of a round] --> Root[state root]
+    end
+    Cheap --> Signatures --> Copy --> Swap[the copy becomes the state]
+```
+
 The cheap checks come before the signatures, which come before the transactions. A validator about to
 vote runs `proposalRejection` instead: the place, the content, the last commit and its signatures, then
 the transactions with the node's own authority asked at the block's time, the end of a round and the root.
@@ -100,7 +119,9 @@ anyone.
 **Fees.** Every transfer adds its fee to the pool. At the start of the next block the pool is paid to the
 signers of that block's last commit: each gets `pool / n`, and the remainder `pool % n` goes one unit each
 to the first signers in key order. A signer can spend what it is paid in the same block. An empty block is
-allowed only while the pool is above zero.
+allowed only while the pool is above zero. For example, a pool of 10 units and three signers pays 4, 3 and 3
+units, the first signer in key order getting the extra unit. The whole path of a coin is drawn on
+[Ledger](Ledger#where-the-money-comes-from).
 
 **A round ends** with the block whose height is a multiple of the round length. The votes are counted per
 candidate and action, and a change passes when `votes * 3 > validators * 2`, so exactly two thirds is not

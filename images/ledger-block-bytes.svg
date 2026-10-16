@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The bytes of a block</title>
+	<desc id="desc">The 308-byte header drawn to scale: height 8, view 4, previous hash 64, time 8, state root 64, transaction root 64, last commit hash 64 and proposer 32. The block is the header, its certificate, the last commit, a count of 2 bytes and the transactions, up to 355,322 bytes. A certificate is a view of 4 bytes, a count of 2 and up to 1000 endorsements of 96 bytes, a signer and a signature.</desc>
+
+	<rect x="0" y="0" width="960" height="470" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">The bytes of a block</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Big-endian throughout. The SHA-512 of the header alone is the block hash.</text>
+
+	<text x="32" y="102" font-size="15" font-weight="bold" fill="#1f2933">The header, 308 bytes, to scale</text>
+	<g stroke="#3b6ea8" fill="#ffffff">
+		<rect x="40" y="134" width="22.9" height="44" fill="#cfe0f3"/>
+		<rect x="62.9" y="134" width="11.4" height="44" fill="#cfe0f3"/>
+		<rect x="74.3" y="134" width="182.9" height="44"/>
+		<rect x="257.1" y="134" width="22.9" height="44" fill="#cfe0f3"/>
+		<rect x="280" y="134" width="182.9" height="44"/>
+		<rect x="462.9" y="134" width="182.9" height="44"/>
+		<rect x="645.7" y="134" width="182.9" height="44"/>
+		<rect x="828.6" y="134" width="91.4" height="44" fill="#edf6f0" stroke="#3d8b5a"/>
+	</g>
+	<g font-size="12" fill="#1f2933" text-anchor="middle">
+		<text x="165.7" y="154" font-weight="bold">previous hash</text><text x="165.7" y="170">64</text>
+		<text x="371.4" y="154" font-weight="bold">state root</text><text x="371.4" y="170">64</text>
+		<text x="554.3" y="154" font-weight="bold">transaction root</text><text x="554.3" y="170">64</text>
+		<text x="737.1" y="154" font-weight="bold">last commit hash</text><text x="737.1" y="170">64</text>
+		<text x="874.3" y="154" font-weight="bold">proposer</text><text x="874.3" y="170">32</text>
+	</g>
+	<g font-size="12" fill="#3d4a57">
+		<text x="40" y="128">height 8, view 4</text>
+		<text x="257" y="128">time 8</text>
+	</g>
+	<g font-size="12" fill="#3d4a57" text-anchor="middle">
+		<text x="165.7" y="196">the block hash before</text>
+		<text x="165.7" y="210">or, for block 1, the chain id</text>
+		<text x="371.4" y="196">Merkle root of the state</text>
+		<text x="371.4" y="210">after this block</text>
+		<text x="554.3" y="196">Merkle root over the</text>
+		<text x="554.3" y="210">ids of the transactions</text>
+		<text x="737.1" y="196">SHA-512 of the</text>
+		<text x="737.1" y="210">last commit below</text>
+		<text x="874.3" y="196">key of the</text>
+		<text x="874.3" y="210">proposer</text>
+	</g>
+
+	<text x="32" y="254" font-size="15" font-weight="bold" fill="#1f2933">The block, up to 355,322 bytes</text>
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="40" y="268" width="130" height="44" fill="#cfe0f3" stroke="#3b6ea8"/>
+		<text x="105" y="287" font-weight="bold">header</text><text x="105" y="303" font-size="12">308</text>
+		<rect x="170" y="268" width="270" height="44" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="305" y="287" font-weight="bold">certificate</text><text x="305" y="303" font-size="12">6 + 96 per endorsement</text>
+		<rect x="440" y="268" width="270" height="44" fill="#ffffff" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="575" y="287" font-weight="bold">last commit</text><text x="575" y="303" font-size="12">a certificate of the block before</text>
+		<rect x="710" y="268" width="40" height="44" fill="#e3e6ea" stroke="#8a949e"/>
+		<text x="730" y="295" font-size="12">2</text>
+		<rect x="750" y="268" width="170" height="44" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="835" y="287" font-weight="bold">transactions</text><text x="835" y="303" font-size="12">up to 1000</text>
+	</g>
+	<text x="730" y="330" font-size="12" fill="#3d4a57" text-anchor="middle">count</text>
+
+	<text x="32" y="372" font-size="15" font-weight="bold" fill="#1f2933">A certificate</text>
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="40" y="386" width="80" height="40" fill="#e3e6ea" stroke="#8a949e"/>
+		<text x="80" y="405" font-weight="bold">view</text><text x="80" y="420" font-size="12">4</text>
+		<rect x="120" y="386" width="80" height="40" fill="#e3e6ea" stroke="#8a949e"/>
+		<text x="160" y="405" font-weight="bold">count</text><text x="160" y="420" font-size="12">2</text>
+		<rect x="200" y="386" width="100" height="40" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="250" y="405">signer 32</text><text x="250" y="420" font-size="12">signature 64</text>
+		<rect x="300" y="386" width="100" height="40" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="350" y="405">signer 32</text><text x="350" y="420" font-size="12">signature 64</text>
+		<rect x="400" y="386" width="60" height="40" fill="#ffffff" stroke="#3d8b5a" stroke-dasharray="4 3"/>
+		<text x="430" y="411">…</text>
+	</g>
+	<g font-size="12" fill="#3d4a57">
+		<text x="480" y="398">Endorsements sorted by signer, each signer once, at most 1000.</text>
+		<text x="480" y="414">Each signature is a precommit over the chain id, the height,</text>
+		<text x="480" y="430">the view and the block hash.</text>
+		<text x="40" y="456">The largest block holds two certificates of 1000 endorsements and 1000 claims of 163 bytes.</text>
+	</g>
+</svg>

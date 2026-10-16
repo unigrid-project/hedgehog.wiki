@@ -30,6 +30,8 @@ only then keeps the block in memory. If a write fails, the file is cut back to w
 the next block does not land behind half a record; if even that fails, the next open repairs it. `range`
 copies a window of the log for a peer.
 
+![One record of the block log, and the four kinds of damage that opening the file can find](images/ledger-block-log.svg)
+
 `open` creates the file and its directory if they are missing, reads the file from the start and decides
 what each record is:
 
@@ -73,7 +75,16 @@ signing node that replaces it, see [Ledger networking](Ledger-networking#promoti
 
 A save writes `<name>.tmp`, forces it, moves it over the real file in one atomic step and forces the
 directory, where the file system supports that, so a crash leaves the old state or the new one. A stale
-`.tmp` is ignored. The first load or save takes an exclusive lock on `<name>.lock` and holds it until the
+`.tmp` is ignored.
+
+```mermaid
+flowchart LR
+    Write[write sign.state.tmp] --> Force[force it to disk] --> Move[move it over sign.state in one step] --> Dir[force the directory]
+    Write -. crash .-> Old[the old state is on disk]
+    Force -. crash .-> Old
+    Move -. crash .-> Either[the old or the new state]
+    Dir --> New[the new state is on disk, messages may leave]
+``` The first load or save takes an exclusive lock on `<name>.lock` and holds it until the
 file is closed, so a second node over the same path gets `FileLockedException`. The set size is stored
 because the set can change, and the largest accepted file is computed from it, for up to 4096 views.
 

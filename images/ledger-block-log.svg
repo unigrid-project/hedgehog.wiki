@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The records of the block log and how a damaged file is opened</title>
+	<desc id="desc">A record is a length of 4 bytes, a CRC32C of the length, a CRC32C of the block and the block. On open, a record cut short at the end, a bad length followed only by zeros, and a bad block checksum on the very last record are torn writes, dropped with a warning. A bad record with more records behind it is damage, and the log refuses to open and leaves the file untouched.</desc>
+
+	<rect x="0" y="0" width="960" height="540" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">The block log</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">One append-only file. A block counts as stored only once its record has been forced to disk.</text>
+
+	<!-- Record layout -->
+	<text x="32" y="102" font-size="15" font-weight="bold" fill="#1f2933">One record</text>
+	<g font-size="13" text-anchor="middle" fill="#1f2933">
+		<rect x="40" y="116" width="120" height="40" fill="#cfe0f3" stroke="#3b6ea8"/>
+		<text x="100" y="134" font-weight="bold">length</text><text x="100" y="150" font-size="12">4 bytes</text>
+		<rect x="160" y="116" width="160" height="40" fill="#e3e6ea" stroke="#8a949e"/>
+		<text x="240" y="134" font-weight="bold">CRC32C of length</text><text x="240" y="150" font-size="12">4 bytes</text>
+		<rect x="320" y="116" width="160" height="40" fill="#e3e6ea" stroke="#8a949e"/>
+		<text x="400" y="134" font-weight="bold">CRC32C of block</text><text x="400" y="150" font-size="12">4 bytes</text>
+		<rect x="480" y="116" width="440" height="40" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="700" y="134" font-weight="bold">the block</text><text x="700" y="150" font-size="12">up to 355,322 bytes</text>
+	</g>
+	<text x="40" y="178" font-size="12" fill="#3d4a57">The checksum of the length is what tells a torn end, where only the last write is lost, from damage in the middle.</text>
+
+	<!-- Cases -->
+	<text x="32" y="216" font-size="15" font-weight="bold" fill="#1f2933">What opening the file finds</text>
+	<g font-size="12" fill="#1f2933">
+		<!-- helper: good record = header 24 + body -->
+		<!-- Row 1: cut short -->
+		<g transform="translate(40,232)">
+			<rect x="0" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="24" y="0" width="96" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="124" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="148" y="0" width="120" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="272" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="296" y="0" width="80" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="380" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3d8b5a" stroke-dasharray="4 3"/><rect x="404" y="0" width="56" height="30" fill="#edf6f0" stroke="#3d8b5a" stroke-dasharray="4 3"/>
+			<path d="M460,0 L452,8 L462,15 L452,22 L460,30" fill="none" stroke="#3d8b5a" stroke-width="1.5"/>
+		</g>
+		<text x="560" y="246" font-weight="bold" font-size="13">A record cut short at the end</text>
+		<text x="560" y="262" fill="#3d8b5a">torn last write: dropped, with a warning</text>
+
+		<!-- Row 2: bad length, zeros -->
+		<g transform="translate(40,292)">
+			<rect x="0" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="24" y="0" width="96" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="124" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="148" y="0" width="120" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="272" y="0" width="188" height="30" fill="#edf6f0" stroke="#3d8b5a" stroke-dasharray="4 3"/>
+			<text x="366" y="20" text-anchor="middle" fill="#3d8b5a">0 0 0 0 0 0 0 0 0 0 0 0</text>
+		</g>
+		<text x="560" y="306" font-weight="bold" font-size="13">A length that fails its checksum, then only zeros</text>
+		<text x="560" y="322" fill="#3d8b5a">torn last write: dropped, with a warning</text>
+
+		<!-- Row 3: last block checksum fails -->
+		<g transform="translate(40,352)">
+			<rect x="0" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="24" y="0" width="96" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="124" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="148" y="0" width="120" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="272" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="296" y="0" width="80" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="380" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3d8b5a" stroke-dasharray="4 3"/><rect x="404" y="0" width="100" height="30" fill="#edf6f0" stroke="#3d8b5a" stroke-dasharray="4 3"/>
+			<text x="454" y="20" text-anchor="middle" fill="#3d8b5a">bad block</text>
+		</g>
+		<text x="560" y="366" font-weight="bold" font-size="13">A block checksum that fails on the last record</text>
+		<text x="560" y="382" fill="#3d8b5a">torn last write: dropped</text>
+
+		<!-- Row 4: damage in the middle -->
+		<g transform="translate(40,412)">
+			<rect x="0" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="24" y="0" width="96" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="124" y="0" width="24" height="30" fill="#f8dcc0" stroke="#c27a2c" stroke-width="1.5"/><rect x="148" y="0" width="120" height="30" fill="#f8dcc0" stroke="#c27a2c" stroke-width="1.5"/>
+			<text x="208" y="20" text-anchor="middle" fill="#1f2933">bad checksum</text>
+			<rect x="272" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="296" y="0" width="80" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+			<rect x="380" y="0" width="24" height="30" fill="#cfe0f3" stroke="#3b6ea8"/><rect x="404" y="0" width="100" height="30" fill="#ffffff" stroke="#3b6ea8"/>
+		</g>
+		<text x="560" y="426" font-weight="bold" font-size="13">A bad record with more records behind it</text>
+		<text x="560" y="442" fill="#c27a2c">refused with CorruptLogException, file untouched</text>
+	</g>
+
+	<g font-size="12" fill="#3d4a57">
+		<text x="40" y="482">The same refusal meets a length above the largest block and a record whose checksums pass but which</text>
+		<text x="40" y="498">does not decode. Dropping one record in the middle would drop every block behind it, so the log stops instead.</text>
+		<text x="40" y="520">A failed append is cut back to where its record began, so the next block never lands behind half a record.</text>
+	</g>
+</svg>

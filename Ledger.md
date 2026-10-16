@@ -64,6 +64,8 @@ already in the snapshot balances and never mint here. An entry for an account sa
 instead. The reference of a mint is derived from the address and the number of the entry, so that an entry
 is made once whatever node proposes it.
 
+![A claim moves a legacy balance to an account, a mint credits a spork entry when it is due, and the fees of transfers go to the validators that signed the block before](images/ledger-money.svg)
+
 ## Transactions
 
 | Kind | What it does | Authorised by |
@@ -133,6 +135,8 @@ sequenceDiagram
 - **Commit.** The block is written to disk before the state changes, so a crash between the two replays to
   the same state. Waiting transactions that the new state no longer allows are dropped.
 
+![The genesis hashes to the chain id; each block names the hash of the header before it and carries the certificate of the block before as its last commit](images/ledger-chain.svg)
+
 Up to 10,000 transactions wait for a block. Beyond that, new ones are refused and nothing is evicted.
 
 **When the proposer is absent.** Every validator waits for a proposal for 3 seconds in the first view, and
@@ -140,6 +144,8 @@ half a second longer in each later one. With no proposal they vote nil, and when
 have precommitted without agreeing on a block, they move on to the next view, whose proposer is the next
 key. A validator that learns that more than a third of the validators are in a later view jumps there at
 once.
+
+![Four validators: the proposer of view 0 is offline, the other three wait, vote nil and decide the block of B in view 1](images/ledger-views.svg)
 
 **What keeps it safe.** A validator signs at most one proposal and one prevote and precommit in a view. It
 locks on a block when it precommits it, and leaves the lock only for a block that got a quorum of prevotes
@@ -196,6 +202,17 @@ peers claim.
 - **A trusted checkpoint.** An operator can name the block that a synced ledger must have. A block that
   differs from it, or two certified blocks at one height, stops the driver instead of letting the node
   follow a fork.
+
+```mermaid
+flowchart LR
+    Replay[log replayed] --> Observer["Observer<br/>follows, syncs, serves"]
+    Observer -->|"a key in the set,<br/>30 seconds, caught up"| Validator["Validator<br/>votes, signs, heartbeats"]
+    Observer -->|"wrong checkpoint,<br/>fork, failed twice"| Halted["Halted<br/>serves its blocks"]
+    Validator -->|"wrong checkpoint,<br/>fork, failed twice"| Halted
+```
+
+A validator is never turned back into an observer. A halted node no longer votes or follows, but peers can
+still sync the blocks it holds.
 
 ## On the network
 

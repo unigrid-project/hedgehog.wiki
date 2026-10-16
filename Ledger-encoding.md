@@ -11,6 +11,8 @@ signs, stores or sends, what each signature covers, and how hashes, roots and re
 All integers are big-endian. Every fixed-size field is checked on construction and copied in and out, so a
 record cannot be changed through an array it handed out.
 
+![The 308-byte header to scale, the parts of a block and the layout of a certificate](images/ledger-block-bytes.svg)
+
 | Item | Layout | Bytes |
 | --- | --- | ---: |
 | Address | type `1` and a key of 32, or type `2` and a legacy address of 20 | 33 or 21 |
@@ -49,6 +51,15 @@ certificates of 1000 validators and 1000 claims.
 
 Each signature starts from `SHA-512(tag, chain id, …)`, so none can be replayed on another chain:
 
+```mermaid
+flowchart LR
+    Genesis[genesis encoding] -->|SHA-512| Chain[chain id]
+    Tag["tag, such as Unigrid transfer v1"] --> Digest
+    Chain --> Digest["SHA-512(tag, chain id, fields)"]
+    Fields[fields of the record] --> Digest
+    Digest -->|Ed25519 with the signer's key| Signature[64-byte signature]
+```
+
 | Signature | Tag | Covers after the chain id |
 | --- | --- | --- |
 | Vote | `Unigrid vote v1` | voter, candidate, action, round |
@@ -79,7 +90,7 @@ different addresses. The key must hash (RIPEMD-160 of SHA-256) to the address be
   the last commit through its hash in the header.
 - **The chain id** is the SHA-512 of the genesis encoding, which includes the snapshot hash and total. The
   tip of an empty chain is the chain id, so the first block names the chain in its previous hash, and
-  every later block names it through the one before.
+  every later block names it through the one before, see the figure on [Ledger](Ledger#how-a-block-is-made).
 - **The snapshot hash** in the genesis is the SHA-512 of the bootstrap snapshot without its signature, the
   same digest that the foundation signs, see [Legacy chain snapshot](Legacy-chain-snapshot).
 - **Endorsements** are kept sorted by signer, so the same signatures always give the same bytes.

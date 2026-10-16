@@ -41,6 +41,28 @@ node that missed the vote catches up. A precommit's signature is exactly an endo
 | Timers | Once more than two thirds of the prevotes of the view are in, a prevote timer starts, and on expiry the node precommits nil. Once more than two thirds of the precommits are in, a precommit timer starts, and on expiry the node starts the next view. On a propose timeout the node prevotes nil |
 | Skip | If more than one third of the validators are heard in a higher view, go to the highest such view |
 
+The steps of one view, as one validator sees them:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Propose: start the view, set the propose timer
+    Propose --> Prevote: proposal arrives, prevote the block or nil
+    Propose --> Prevote: propose timer, prevote nil
+    Prevote --> Precommit: more than 2/3 prevotes for the block, lock and precommit it
+    Prevote --> Precommit: more than 2/3 nil prevotes, precommit nil
+    Prevote --> Precommit: prevote timer, precommit nil
+    Precommit --> Decided: more than 2/3 precommits for the block
+    Precommit --> NextView: precommit timer
+    NextView --> [*]: view + 1, the next key proposes
+    Decided --> [*]: commit, start the next height
+```
+
+A decision can come in any step: more than two thirds of precommits for a block of a proposal the node holds
+decide it at once, which is how a node that missed a view catches up. Below, four validators decide a height
+in its second view after the first proposer went offline.
+
+![Four validators: the proposer of view 0 is offline, the other three wait, vote nil and decide the block of B in view 1](images/ledger-views.svg)
+
 A ballot or proposal more than 32 views ahead is not stored, only noted as proof that its sender has
 reached that view. A proposal is accepted only for this height, as the first of its view, from the
 proposer of that view, with a valid signature and a block whose view agrees. The ballot box counts the
@@ -79,6 +101,21 @@ clock)`, where a null seed makes an observer that follows and decides but never 
 **Save before send.** The node calls `persist()` after every event and before the actions go back to the
 driver, so nothing leaves the node that is not on disk. A write is skipped if the state equals what is on
 disk.
+
+```mermaid
+sequenceDiagram
+    participant D as LedgerDriver
+    participant N as LedgerNode
+    participant C as Consensus
+    participant F as SignStateFile
+    D->>N: an event: a message, a timeout or work
+    N->>C: hand on the event
+    C-->>N: actions: broadcast, schedule, decide
+    N->>N: commit what is decided
+    N->>F: save the sign state, forced to disk
+    N-->>D: the actions
+    D->>D: send the messages, set the timers
+```
 
 **Commit** is done by the node, not the engine. For each `Decide` it calls `ledger.commit(block)`, starts
 the engine at the next height, loops while that height decides at once (a network of one validator), and

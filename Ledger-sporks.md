@@ -27,6 +27,25 @@ this node has not stored yet, the node answers no for that spork until it has st
 also holds for a newer version that the node turned down, for example a rival version of the history, until
 the network settles on one. A peer without a network key cannot make a node wait.
 
+A proposal counts too. While a change waits for its second signature, every node that receives the proposal
+from a peer knows that a newer version is on its way, and answers no for that spork until the change is
+co-signed or the proposal lapses after 60 minutes. Only the node it was proposed on does not wait:
+
+```mermaid
+sequenceDiagram
+    participant A as Board member A
+    participant B as Board member B
+    participant N as The other ledger nodes
+    A->>N: propose a new fee, signed once
+    Note over N: the fee spork is behind: no new transfer is taken
+    B->>N: co-sign the proposal
+    N->>N: store the new fee spork
+    Note over N: transfers are judged on the new fee
+```
+
+Agree on a change before it is proposed, and co-sign it soon after, so that the part of the ledger it governs
+is not held up for long.
+
 ## Before the ledger can run
 
 These are not in the code and are for the foundation to do:
@@ -47,6 +66,8 @@ number says when, and what it means depends on the address:
 | --- | --- | --- | --- |
 | An old-style Unigrid address, base58 | A height of the legacy chain | The time of the snapshot's last block, plus one minute for every height after it | `Uexample1111111111111111111111111/1263520` |
 | A ledger account: its public key as 64 lower-case hex characters | Unix time in whole seconds, from 0 to 4,294,967,295 (1970 to 2106) | That time | `3f2a…c9/1796083200` |
+
+![A legacy height above the snapshot tip becomes a time one minute per height after the tip time; an account entry names its time; entries whose time has passed are due](images/ledger-mint-schedule.svg)
 
 - **An entry at or below the snapshot's last height never mints.** Its amount is already in the snapshot
   balances and reaches the ledger through a claim.

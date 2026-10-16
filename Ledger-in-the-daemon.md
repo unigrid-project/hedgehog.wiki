@@ -106,6 +106,30 @@ The replay of the block log runs on the events thread of the driver, not on the 
 A task of a timer that throws would be lost without a word, so every task is wrapped and its failure is
 turned into the refusal above.
 
+```mermaid
+sequenceDiagram
+    participant W as Container thread
+    participant S as LedgerService
+    participant T as ledger-timers
+    participant B as BootstrapSnapshot
+    participant E as ledger-events
+    participant D as LedgerDriver
+    W->>S: start()
+    S->>S: load the genesis, log the chain id
+    S->>T: poll now
+    S-->>W: back at once
+    loop every 5 seconds until it is there
+        T->>B: getReader()
+    end
+    T->>T: SnapshotCheck: hash and total
+    T->>D: build, attach to the gateway, start
+    D->>E: build the observer: open and replay the log
+    E->>E: sync, then promote to a signing node
+    loop every 5 seconds
+        T->>D: halted?
+    end
+```
+
 **Reading.** `height()`, `supply()`, `balanceOf(address)` and `tipHash()` read the newest ledger the driver
 has built, from any thread, and are empty before there is one. They still answer after the driver halted or
 the service stopped. `submit(transaction)` hands a transaction to the driver and answers with the ledger's
@@ -172,6 +196,23 @@ stands whatever it says.
 | `authorizes(mint, time, supply)` | The mint is exactly one of the entries due by `time` for its recipient, and its amount fits under the maximum supply on top of `supply` |
 | `authorizes(claim)` | The blacklist spork is set and does not list the claimed address |
 | `authorizes(transfer)` | The fee spork is set and the transfer pays at least its minimum |
+
+How `authorizes(mint, time, supply)` decides:
+
+```mermaid
+flowchart TD
+    Ask[a mint to judge] --> Db{spork database there?}
+    Db -->|no| No[no]
+    Db -->|yes| Supply{mint supply spork set<br/>and not behind?}
+    Supply -->|no| No
+    Supply -->|yes| Room{amount within<br/>maximum minus supply?}
+    Room -->|no| No
+    Room -->|yes| Storage{mint storage spork set<br/>and not behind?}
+    Storage -->|no| No
+    Storage -->|yes| Entry{an entry for this recipient<br/>that is due by the time<br/>and gives exactly this mint?}
+    Entry -->|no| No
+    Entry -->|yes| Yes[yes]
+```
 
 **A node that does not know answers no**, which only delays a block:
 
