@@ -84,7 +84,9 @@ flowchart LR
     Force -. crash .-> Old
     Move -. crash .-> Either[the old or the new state]
     Dir --> New[the new state is on disk, messages may leave]
-``` The first load or save takes an exclusive lock on `<name>.lock` and holds it until the
+```
+
+The first load or save takes an exclusive lock on `<name>.lock` and holds it until the
 file is closed, so a second node over the same path gets `FileLockedException`. The set size is stored
 because the set can change, and the largest accepted file is computed from it, for up to 4096 views.
 
