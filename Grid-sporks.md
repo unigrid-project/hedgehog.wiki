@@ -31,11 +31,18 @@ change can remove an entry.
 
 ### Mint storage (1000)
 
-Holds amounts that are promised but not yet minted: a map from an address and a chain height to an amount
-of coins. One entry credits that amount to the address at that height. Hedgehog adds the amounts whose
-height lies above the current chain height to the balance that `/bootstrap/address` reports, see
-[Legacy chain snapshot](Legacy-chain-snapshot). Nothing checks the addresses, heights or amounts of an
-entry, and an entry with the same address and height as an existing one replaces its amount.
+Holds amounts to be credited later: a map from an address and a block height of the legacy chain to an
+amount of coins. One entry credits that amount to the address at that height. The legacy chain does not
+mint these amounts, so Hedgehog adds those whose height lies above the current chain height to the
+balance that `/bootstrap/address` reports, see [Legacy chain snapshot](Legacy-chain-snapshot).
+
+The new [Ledger](Ledger) has no block heights, so it turns each height into a time: the time of the last
+block of the snapshot plus one minute for every height after it. It mints the amount when that time
+comes. Entries at or below the snapshot's last height are already in the snapshot balances and are never
+minted again. The part of the node that answers the ledger from this spork is not built yet.
+
+Nothing checks the addresses, heights or amounts of an entry, and an entry with the same address and
+height as an existing one replaces its amount.
 
 Read it with `gridspork-get mint-storage`. Propose an entry with
 `gridspork-grow mint-storage --address <address> --height <height> -D <amount> -k <key>`, or with
@@ -193,6 +200,65 @@ Peers pass on only what they have not seen before, so a spork spreads through th
 stops. Nodes also publish their stored sporks, except the statistics key, to each peer every three
 minutes and whenever a connection comes up, which is how a node that was offline, or is new, catches up.
 The transport is described in [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
+
+### Examples
+
+The keys, address, digests and times below are made up, a digest is 128 hex characters and is shortened,
+and the output is abbreviated. Both members work on their own node.
+
+**Mint storage.** Member A wants 500 coins credited to an address at 00:00 UTC on 1 December 2026. An
+entry is keyed by a height of the legacy chain, so A converts the time the way the [Ledger](Ledger) does:
+the height is the snapshot's last height plus one for every minute since the time of its last block. Say
+the snapshot ends at height 1000000 at 2026-06-01T00:00:00Z. The due time is 183 days, or 263520 minutes,
+later, so the height is 1263520:
+
+```console
+$ hedgehog cli gridspork-grow mint-storage --address Uexample1111111111111111111111111 --height 1263520 \
+    -D 500 -k <key of A>
+{
+  "type" : "MINT_STORAGE",
+  "timeStamp" : "2026-10-16T10:00:00Z",
+  "expires" : "2026-10-16T11:00:00Z",
+  "signer" : "<public key of A>",
+  "digest" : "9c41d7e0…",
+  "data" : { "mints" : { "Uexample1111111111111111111111111/1263520" : 500 } }
+}
+```
+
+A sends B the digest together with the address, the amount and the date. B converts the date in the same
+way, checks that the pending height is the same, and co-signs:
+
+```console
+$ hedgehog cli gridspork-pending
+$ hedgehog cli gridspork-cosign -k <key of B> 9c41d7e0…
+Co-signed 9c41d7e0…
+```
+
+**Storage.** Member A raises the quota of a gridnode from 10 GiB to 20 GiB. A *set* replaces the whole
+value, so the JSON carries every parameter:
+
+```console
+$ hedgehog cli gridspork-set storage -k <key of A> -D '{
+    "maxBytesPerNode": 21474836480, "chunkSize": 1048576, "fragmentSize": 65536,
+    "outerParityPercent": 50, "maxOuterDataChunks": 32, "innerParityPercent": 50,
+    "maxParityPercent": 100, "repairIntervalMinutes": 60, "tombstoneDays": 30,
+    "manifestCopies": 3, "placementSlack": 8, "repairThresholdPercent": 50,
+    "extraPoolPercent": 20 }'
+Accepted
+```
+
+The storage command prints only a reason phrase, so A reads the digest from the pending list, and B
+compares `data` with the agreed values before co-signing:
+
+```console
+$ hedgehog cli gridspork-pending
+$ hedgehog cli gridspork-cosign -k <key of B> e208ab55…
+Co-signed e208ab55…
+$ hedgehog cli gridspork-get storage
+```
+
+If B had co-signed with A's key, the command would have printed
+`Co-signing e208ab55… refused: A second, different network key has to co-sign the spork`.
 
 ## When a replacement is accepted
 
