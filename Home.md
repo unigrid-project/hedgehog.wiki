@@ -29,8 +29,8 @@ pages that describe them say so.
   gridnodes rebuild missing fragments among themselves while the owner is offline. See
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
-  by more than two thirds of them. It is on the `ledger` branch and not part of a release. See
-  [Ledger](Ledger).
+  by more than two thirds of them. It is on the `ledger-node` branch and not part of a release, and the
+  daemon does not run it yet. See [Ledger](Ledger).
 
 ## Where to start
 
