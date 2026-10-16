@@ -29,8 +29,9 @@ pages that describe them say so.
   gridnodes rebuild missing fragments among themselves while the owner is offline. See
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
-  by more than two thirds of them. It is on the `ledger-node` branch and not part of a release, and the
-  daemon does not run it yet. See [Ledger](Ledger).
+  by more than two thirds of them. It is on the `ledger-node` branch and not part of a release. A daemon
+  started with `--ledger` runs it, taking its mints, blacklist and fees from the sporks. See [Ledger](Ledger)
+  and [Running a ledger node](Running-a-ledger-node).
 
 ## Where to start
 
@@ -40,6 +41,7 @@ pages that describe them say so.
 | The whole picture in ten minutes | [Architecture overview](Architecture-overview) |
 | What makes the storage durable and private | [Network storage](Network-storage), then [Erasure coding](Erasure-coding) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
+| To run a node of the upcoming ledger | [Running a ledger node](Running-a-ledger-node) |
 | To talk to a node | [REST interface](REST-interface) |
 | To build, test or package the code | [Build, testing and native image](Build-testing-and-native-image) |
 | To add or change a component | [CDI container and component lifecycle](CDI-container-and-component-lifecycle) |

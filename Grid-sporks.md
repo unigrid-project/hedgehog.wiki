@@ -25,6 +25,9 @@ node keeps at most one spork of each type.
 | [Storage](#storage-1030) | 1030 | The parameters of [Network storage](Network-storage) | A *set*: replaces the value |
 | [Statistics public key](#statistics-public-key-2001) | 2001 | A public key held as text | Cannot be changed from Hedgehog |
 
+The upcoming `ledger-node` branch adds two more, the ledger blacklist (1040) and the ledger fee (1050), and
+gives the mint sporks a use, see [Ledger sporks](Ledger-sporks).
+
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
 proposal still waiting for its second signature, so several changes can go into one co-signature. No
 change can remove an entry.
@@ -36,10 +39,11 @@ amount of coins. One entry credits that amount to the address at that height. Th
 mint these amounts, so Hedgehog adds those whose height lies above the current chain height to the
 balance that `/bootstrap/address` reports, see [Legacy chain snapshot](Legacy-chain-snapshot).
 
-The new [Ledger](Ledger) has no block heights, so it turns each height into a time: the time of the last
-block of the snapshot plus one minute for every height after it. It mints the amount when that time
+The upcoming [Ledger](Ledger) has no block heights, so it turns each height into a time: the time of the
+last block of the snapshot plus one minute for every height after it. It mints the amount when that time
 comes. Entries at or below the snapshot's last height are already in the snapshot balances and are never
-minted again. The part of the node that answers the ledger from this spork is not built yet.
+minted again. On the `ledger-node` branch an entry may also name a ledger account, with a time in seconds
+in place of the height, see [Ledger sporks](Ledger-sporks#mint-storage).
 
 Nothing checks the addresses, heights or amounts of an entry, and an entry with the same address and
 height as an existing one replaces its amount.
@@ -51,8 +55,9 @@ Read it with `gridspork-get mint-storage`. Propose an entry with
 ### Mint supply (1010)
 
 Holds one number, the maximum coin supply, which is zero until a value is set. Hedgehog stores and
-distributes it and shows it in `GET /gridspork`, but nothing enforces it. It is the only spork with the
-*governed* flag, which is meant to send a change to a vote of the network. Nothing checks that flag yet.
+distributes it and shows it in `GET /gridspork`, but nothing enforces it; the upcoming ledger mints
+nothing beyond it. It is the only spork of a release with the *governed* flag, which is meant to send a
+change to a vote of the network. Nothing checks that flag yet.
 
 Read it with `gridspork-get mint-supply`. Propose a value with
 `gridspork-set mint-supply -D <number> -k <key>`, or with `PUT /gridspork/mint-supply`.

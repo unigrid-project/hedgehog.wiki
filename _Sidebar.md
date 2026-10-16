@@ -18,6 +18,14 @@
 
 **Upcoming**
 - [Network storage](Network-storage)
-- [Erasure coding](Erasure-coding)
+  - [Erasure coding](Erasure-coding)
 - [Ledger](Ledger)
-- [Ledger implementation](Ledger-implementation)
+  - [Running a ledger node](Running-a-ledger-node)
+  - [Ledger sporks](Ledger-sporks)
+  - [Ledger implementation](Ledger-implementation)
+    - [Encoding](Ledger-encoding)
+    - [State and rules](Ledger-state-and-rules)
+    - [Consensus engine](Ledger-consensus-engine)
+    - [Storage](Ledger-storage)
+    - [Networking](Ledger-networking)
+    - [In the daemon](Ledger-in-the-daemon)

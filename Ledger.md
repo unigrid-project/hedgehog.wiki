@@ -1,18 +1,23 @@
 # Ledger
 
 > **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change. The ledger, its consensus engine and the transport that carries its traffic are written and
-> tested, but the daemon does not start a ledger yet, see [Not there yet](#not-there-yet).
+> change. A daemon started with `--ledger` runs the ledger, but no genesis comes with the node and nothing
+> outside the node can read or use the ledger yet, see [Not there yet](#not-there-yet).
 
 The ledger is a small chain that Hedgehog nodes keep together: a record of account balances and of the
 validators that maintain it. Every block carries a certificate, the signatures of more than two thirds of
 the validators, so a node that holds the blocks can check the whole history on its own. The rules and the
-consensus engine are in their own Maven module, `ledger`. The `application` module depends on it and
-carries its messages over the node's QUIC connections.
+consensus engine are in their own Maven module, `ledger`. The `application` module depends on it, carries
+its messages over the node's QUIC connections and answers its questions from the [Grid sporks](Grid-sporks).
 
 The name is unrelated to the ledger entries of the [Legacy chain snapshot](Legacy-chain-snapshot), which
-hold the history of the earlier chain. The classes, byte layouts and checks behind this page are on
-[Ledger implementation](Ledger-implementation).
+hold the history of the earlier chain.
+
+| Page | For |
+| --- | --- |
+| [Running a ledger node](Running-a-ledger-node) | Operators: the options, the genesis, the files and what the log says |
+| [Ledger sporks](Ledger-sporks) | Board members: the sporks that decide what the ledger mints and takes |
+| [Ledger implementation](Ledger-implementation) | Developers: the classes, byte layouts and checks, on six further pages |
 
 ## What it records
 
@@ -51,12 +56,13 @@ can be held back by a node's policy, for example for a blacklisted address.
 
 **A mint** credits an amount to an account or a legacy address under a 32-byte reference that can be used
 once. A mint has no signature. Whether it may be made is the question the node answers, see below. The
-mints the ledger is meant to make come from the mint storage spork of [Grid sporks](Grid-sporks), whose
-entries sit at block heights of the legacy chain. This chain has no such heights, so a height becomes a
-time: the time of the last block of the snapshot plus one minute for every height after it. Entries at or
-below the snapshot's last height are already in the snapshot balances and never mint here. The reference
-of such a mint is meant to be derived from the address and the height, so that an entry is made once
-whatever node proposes it.
+mints come from the entries of the mint storage spork, and none passes the maximum of the mint supply
+spork, see [Ledger sporks](Ledger-sporks). An entry for a legacy address sits at a block height of the
+legacy chain. This chain has no such heights, so a height becomes a time: the time of the last block of the
+snapshot plus one minute for every height after it. Entries at or below the snapshot's last height are
+already in the snapshot balances and never mint here. An entry for an account says its time in seconds
+instead. The reference of a mint is derived from the address and the number of the entry, so that an entry
+is made once whatever node proposes it.
 
 ## Transactions
 
@@ -77,11 +83,13 @@ are the node's own policy and may differ between nodes. They are asked only of w
 a block that more than two thirds of the validators signed stands whatever the answers are, which is what
 keeps a change of policy from forking the chain. A node that does not know yet answers no, which only
 delays a block. The rules that every node must agree on, such as signatures, nonces, balances and the
-supply, are checked by the ledger itself.
+supply, are checked by the ledger itself. A node answers from its sporks: the mint storage and mint supply
+sporks for mints, the blacklist spork for claims and the fee spork for transfers. A spork that is not set,
+or that the node knows a newer version of, is a no.
 
-**Fees.** The minimum fee is not a rule of the chain. The fees of a block collect in a pool and are paid
-in the next block, evenly to the validators that signed the block before it. The remainder goes one unit
-each to the first signers.
+**Fees.** The minimum fee is not a rule of the chain but a spork. The fees of a block collect in a pool and
+are paid in the next block, evenly to the validators that signed the block before it. The remainder goes one
+unit each to the first signers.
 
 ## How a block is made
 
@@ -116,9 +124,9 @@ sequenceDiagram
 - **The certificate.** A block is valid with the precommits of more than two thirds of the validators,
   each once. A precommit covers the chain, the height, the view and the block hash, so it is worth nothing
   in another view or on another chain. The block hash covers the header only, which includes the view, so
-  a block has one identity however its signatures were gathered. The proposer need not be among the signers: a block proposed
-  in one view can be committed in a later one after its proposer has gone. Each block also carries the
-  certificate of the block before it, whose signers are paid the fees.
+  a block has one identity however its signatures were gathered. The proposer need not be among the
+  signers: a block proposed in one view can be committed in a later one after its proposer has gone. Each
+  block also carries the certificate of the block before it, whose signers are paid the fees.
 - **A certified block is trusted for the authority's questions.** More than two thirds of the validators
   asked their authorities before they precommitted, so a node does not ask its own again. This is what
   lets a node replay old blocks after a restart, whatever its authority knows by then.
@@ -135,7 +143,8 @@ once.
 
 **What keeps it safe.** A validator signs at most one proposal and one prevote and precommit in a view. It
 locks on a block when it precommits it, and leaves the lock only for a block that got a quorum of prevotes
-in a view no earlier than the lock's, proved by the proposal. A quiet chain rests with no timers and wakes when work arrives.
+in a view no earlier than the lock's, proved by the proposal. A quiet chain rests with no timers and wakes
+when work arrives. The engine is described on [Ledger consensus engine](Ledger-consensus-engine).
 
 ## Not signing twice
 
@@ -192,9 +201,10 @@ peers claim.
 
 The ledger uses the node's existing QUIC connections and the same port, 52883, with no ports or channels
 of its own. A connection speaks the ledger only if both ends settled on the protocol
-`hedgehog-ledger/0.0.1`, which a node offers before `hedgehog/0.0.4` and `gridspork/0.0.4`. A node from a
-release before it settles on the older protocol and is never treated as a ledger peer. There are six
-kinds of message: transaction, consensus, heartbeat, status, block request and block batch.
+`hedgehog-ledger/0.0.1`, which a node started with `--ledger` offers before `hedgehog/0.0.4` and
+`gridspork/0.0.4`. A node without `--ledger`, or from a release before it, settles on the older protocol and
+is never treated as a ledger peer. There are six kinds of message: transaction, consensus, heartbeat,
+status, block request and block batch. The detail is on [Ledger networking](Ledger-networking).
 
 - **Gossip.** A transaction, vote or heartbeat that a node takes in as new is passed on to at most 8
   other peers, never back to the sender.
@@ -217,30 +227,31 @@ forced to disk.
 - **A failed write is rolled back**, so the next block does not land behind half a record.
 
 The state is not stored. A node rebuilds it on start by replaying every block with all checks, so a log
-that was tampered with does not come up as a state.
+that was tampered with does not come up as a state. The files are described on
+[Ledger storage](Ledger-storage).
 
-## Options
+## In the daemon
 
-The daemon accepts these options, and checks them when it starts:
+A daemon started with `--ledger` runs the ledger beside everything else, and the node runs on without it
+whatever goes wrong with the ledger. It loads the genesis, waits for the bootstrap snapshot and checks that
+it is the one the genesis names, since every claim is judged against it. Then it replays its block log,
+joins as an observer and, given the key of a genesis validator, starts to vote once it has caught up.
 
 | Option | Meaning |
 | --- | --- |
 | `--ledger` | Run the ledger. Off by default |
-| `--ledger-key <file>` | A file with the validator's seed: one line of 64 hexadecimal characters, readable by its owner only. `hedgehog util ledger-key-generate <file>` makes one and prints the public key to put in a genesis |
-| `--ledger-genesis <file>` | The genesis to use |
+| `--ledger-genesis <file>` | The genesis of the chain, a JSON file |
+| `--ledger-key <file>` | The validator's seed, made by `hedgehog util ledger-key-generate <file>`. Without it the node never signs |
 | `--ledger-trusted <height>:<hash>` | The block a synced ledger must have, with the hash as 128 hexadecimal characters |
 
-The daemon does not act on them yet.
+How to run one, the genesis format and what the log says are on
+[Running a ledger node](Running-a-ledger-node).
 
 ## Not there yet
 
-- **A running ledger.** Nothing in the daemon builds the driver, opens the block log and sign state,
-  loads a genesis or attaches the driver to the network, so a node receives ledger messages and drops
-  them. There is no genesis that comes with the node.
-- **An authority in the node.** Nothing answers the ledger's four questions from the mint sporks, the
-  snapshot, a blacklist or a fee policy. Only test doubles do. The conversion of a spork height to a time
-  and the snapshot are in the module without a user.
-- **REST endpoints and commands** to read balances, send a transfer or follow the chain.
+- **A genesis that comes with the node.** A ledger runs only on a genesis given with `--ledger-genesis`.
+- **REST endpoints and commands** to read balances, send a transfer, claim, vote or follow the chain.
+  The node holds the answers, but nothing outside it can ask yet.
 - **A use for heartbeats.** Nothing reads whether the chain is progressing.
 - **A consequence for signing twice.** The engine records a validator that signs two different ballots in
   one view, but nothing penalises it.
@@ -271,7 +282,9 @@ The daemon does not act on them yet.
 | Blocks per sync request | 16 |
 | Log record header | 12 bytes: the length and two CRC32C checksums |
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
-| Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883 |
+| Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered only with `--ledger` |
+| Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
+| Files | `ledger/blocks.log` and, for a validator, `ledger/sign.state` in the data directory |
 
 ## In the source
 
@@ -285,5 +298,7 @@ The daemon does not act on them yet.
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/Block.java`: the header, the transactions and the certificates
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/BlockLog.java`: the append-only file and its recovery
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/SignStateFile.java`: the file of what was signed
+- `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerService.java`: runs the ledger in the daemon
+- `application/src/main/java/org/unigrid/hedgehog/service/ledger/SporkLedgerAuthority.java`: answers the ledger from the sporks
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerGateway.java`: carries the ledger over the node's connections
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerSetup.java`: checks the ledger options at start
