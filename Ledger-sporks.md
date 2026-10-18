@@ -29,22 +29,28 @@ the network settles on one. A peer without a network key cannot make a node wait
 
 A proposal counts too. While a change waits for its second signature, every node that receives the proposal
 from a peer knows that a newer version is on its way, and answers no for that spork until the change is
-co-signed or the proposal lapses after 60 minutes. Only the node it was proposed on does not wait:
+co-signed or the proposal lapses after 60 minutes. The node that the change is proposed on, through REST,
+waits as well, from the moment it signs the proposal, and does not rely on a copy coming back from its peers.
+For a blacklist that matters: claims are held back on every node, the proposing one too, so none is taken on
+the old list while the new one waits for its second signature.
 
 ```mermaid
 sequenceDiagram
     participant A as Board member A
+    participant NA as Node of A
     participant B as Board member B
     participant N as The other ledger nodes
-    A->>N: propose a new fee, signed once
-    Note over N: the fee spork is behind: no new transfer is taken
+    A->>NA: propose a new fee, signed once
+    NA->>N: the proposal
+    Note over NA,N: the fee spork is behind on every node: no new transfer is taken
     B->>N: co-sign the proposal
     N->>N: store the new fee spork
-    Note over N: transfers are judged on the new fee
+    Note over NA,N: transfers are judged on the new fee
 ```
 
-Agree on a change before it is proposed, and co-sign it soon after, so that the part of the ledger it governs
-is not held up for long.
+A renewal proposes every stored spork at once, so it holds all four until it is co-signed. Agree on a change
+before it is proposed, and co-sign it soon after, so that the part of the ledger it governs is not held up
+for long. A short lockout is the price of a blacklist that takes effect quickly.
 
 ## Before the ledger can run
 

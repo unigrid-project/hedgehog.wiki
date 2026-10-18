@@ -306,6 +306,12 @@ before it decides on it, so a spork that this node turns down still tells it tha
 `isBehind(type, database)` is true when that time stamp is newer than the stored spork's, or when the type
 is not stored at all.
 
+A spork that this node proposes itself is recorded too, at once, with the source `local`: the REST resources
+that propose a spork, and the renewal, all do it. The proposing node therefore waits for the co-signature
+like every other node, and does not judge by the old spork meanwhile. That matters most for the blacklist,
+where a claim taken on the old list cannot be taken back; the price is a temporary lockout of what the spork
+governs.
+
 - A spork counts only when the signature check that acceptance relies on passes: signed by two different
   current network keys, or, as a proposal, signed once by a current network key while a proposal of that
   age would still be held. A peer without a network key cannot make a node wait.
