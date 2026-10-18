@@ -92,7 +92,8 @@ number says when, and what it means depends on the address:
   counting under its own address, and what fits is still paid to the claimer.
 - **An entry that cannot be minted is skipped** and logged once at debug level: an address of neither form,
   upper-case hex, or an amount that is not a whole number of 1e-8 units above zero. Amounts are cut at eight
-  decimals, never rounded up.
+  decimals, never rounded up. The REST interface does not let such an entry be proposed: it answers 400 with
+  the reason, so that no node finds out only when the entry is due.
 - **An amount in a spork has at most 8 decimals and 12 digits before the point.** A frame with a larger
   number is dropped as corrupt, and the REST interface answers 400 with the reason before it signs one.
 
@@ -112,7 +113,9 @@ $ hedgehog cli gridspork-grow mint-storage --address <account, 64 hex> --time 20
 ```
 
 The entry appears under the key `<account>/1796083200`, and the ledger mints it at that moment. An instant is
-refused for an old-style address, which takes a height in digits only. Over REST the number goes in the path:
+refused for an old-style address, which takes a height in digits only. A time that has passed is refused for
+an account unless `--allow-past` is given, since it would mint at once and a date written in digits, such as
+20260601, is easily taken for seconds. Over REST the number goes in the path:
 `PUT /gridspork/mint-storage/{address}/{height}`, with the seconds in place of the height for an account.
 A number outside the range of its kind of address is answered with 400 and the reason.
 
