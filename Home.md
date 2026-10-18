@@ -21,8 +21,7 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
 
 ## Upcoming
 
-Release 0.0.8 does not have gridnodes or network storage yet. They are on the `master` branch, and the
-pages that describe them say so.
+Release 0.0.8 does not have gridnodes or network storage yet.
 
 - **Network storage.** A file is encrypted on the owner's node, cut into fragments and spread over the
   gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
