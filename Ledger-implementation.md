@@ -100,6 +100,7 @@ Errors are `InvalidBlockException`, `CorruptLogException`, `CorruptSignStateExce
 | `LedgerSnapshot`, `SnapshotCheck` | The bootstrap snapshot as the ledger's `Snapshot`, and whether it is the one of the genesis |
 | `SporkLedgerAuthority` | The `LedgerAuthority` over the sporks |
 | `LedgerGateway`, `LedgerProtocol`, `NettyLedgerNetwork`, `NettyLedgerPeer` | The transport: the gate, the protocol, the peers and one stream |
+| `OutboundQueue` | What waits to be written to one stream, in two lanes with the votes first |
 
 Beside them are `MintEntry` and `LedgerText` in `model.bootstrap`, the sporks `LedgerBlacklist` and `LedgerFee`
 and the tracker `SporkLag` in `model.spork`, and `LedgerOptions` in `command.option`.

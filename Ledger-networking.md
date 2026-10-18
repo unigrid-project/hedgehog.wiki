@@ -201,10 +201,29 @@ same UDP port and the same QUIC connections as the other protocols, 52883 by def
 - **The peers.** `NettyLedgerNetwork` implements `LedgerNetwork`: the open streams of the topology's nodes,
   plus the newest inbound streams that have spoken the ledger, at most 64 and two per id, each filtered by
   the protocol gate. One id is one peer, and the stream this node opened wins. `NettyLedgerPeer` is one
-  stream: it sends a transaction, message, heartbeat or status as its packet, drops it quietly when the
-  stream cannot take it, and pairs a block request with its batch. A peer's id is the IP address, the
-  first 64 bits of an IPv6 address with `/64`, or `ip:port` on the loopback address, where the port is the
-  socket's until the peer's Hello gives the port it listens on.
+  stream: it sends a transaction, message, heartbeat or status as its packet, queues what the stream cannot
+  take yet (see [The send queue](#the-send-queue)), and pairs a block request with its batch. A peer's id is
+  the IP address, the first 64 bits of an IPv6 address with `/64`, or `ip:port` on the loopback address,
+  where the port is the socket's until the peer's Hello gives the port it listens on.
+
+### The send queue
+
+A QUIC stream takes about as much as its window allows at a time, and at the start of a connection that is
+less than one block. A proposal or a decision with many transactions fills it, and the votes that the others
+wait for would be stuck behind it. Each `NettyLedgerPeer` therefore keeps an `OutboundQueue` of two lanes,
+and writes whenever the stream says it is writable again:
+
+| Lane | Holds | Limit | When it is full |
+| --- | --- | --- | --- |
+| Votes | Ballots, heartbeats and statuses | 512 messages of up to 256 bytes | Drops its oldest, since a newer vote stands for an older one |
+| Bulk | Proposals, decisions and transactions | Two of the largest messages a decoder takes | Refuses the new message and keeps what it has, since a block waits for the ones before it |
+
+The votes are always written before the bulk. Both lanes are bounded in bytes, so a peer that never reads
+cannot make this node queue without end, and at most 512 messages wait to be put in a queue from another
+thread. A message that is lost to a full lane or to that bound is counted, by
+`NettyLedgerNetwork.droppedOutbound`, and the protocol copes with a lost message as it did before: votes are
+sent again and a node that misses a block syncs it. What waits for a stream is dropped when the stream
+closes. A block request does not use the queue.
 
 ## In the source
 
@@ -217,4 +236,5 @@ same UDP port and the same QUIC connections as the other protocols, 52883 by def
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/ChainGuard.java`: the checkpoint and fork checks
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerGateway.java`: where the pipeline hands packets to the driver
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/NettyLedgerNetwork.java`: the peers, with `NettyLedgerPeer.java` for one stream
+- `application/src/main/java/org/unigrid/hedgehog/service/ledger/OutboundQueue.java`: what waits to be written to one stream, votes first
 - `application/src/main/java/org/unigrid/hedgehog/model/Network.java`: the protocols a node offers

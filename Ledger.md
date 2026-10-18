@@ -230,6 +230,9 @@ status, block request and block batch. The detail is on [Ledger networking](Ledg
 
 - **Gossip.** A transaction, vote or heartbeat that a node takes in as new is passed on to at most 8
   other peers, never back to the sender.
+- **Votes first.** A node keeps a send queue for each peer, and writes its ballots, heartbeats and statuses
+  before blocks and transactions. A big block that fills the stream therefore does not hold up the votes
+  that the others wait for, see [Ledger networking](Ledger-networking#the-send-queue).
 - **Limits.** Every peer has a rate limit per kind of message, and the node has shared limits. A peer that
   sends what is plainly forged, or too much, collects points and is cut off for a minute. The limits
   protect the node and do not authenticate anyone: a local forwarder that hands every connection to the
