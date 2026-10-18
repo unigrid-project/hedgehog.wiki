@@ -285,6 +285,14 @@ again must not be signed. The decoders refuse a blacklist of more than 4096 entr
 read unsigned, so a value with the high bit set is not taken for a small fee. The lower-case hex gives one
 spelling per address, so equal lists sign the same bytes.
 
+**Amounts are bounded.** The amounts of the mint storage, mint supply and vesting storage sporks are text on
+the wire, and anyone can send a frame. A number such as `1E+999999999` is a few bytes, but writes out as a
+billion digits when it is signed, which takes gigabytes. `SporkAmount` therefore takes an amount of at most
+8 decimals, not counting trailing zeros, and 12 digits before the point, in at most 48 characters, and
+refuses a scale that would write out longer than that. A frame that holds more is corrupt. Real amounts fit
+with room to spare, since the ledger counts in units of 1e-8 in a long. The REST resource of the mint storage
+refuses such an amount with the reason before it signs anything.
+
 `GridSpork.Type` now carries a factory for each type, and `SporkDatabase` reads and writes each type through
 a table of slots instead of a switch. Its fields are `volatile`, since network threads store sporks while the
 ledger's threads read them. An older `spork.db` still loads.
@@ -318,6 +326,13 @@ governs.
 - The checks that compare a spork with the stored one, a log that extends the stored log and a newer time,
   are left out on purpose: a validly signed spork that fails them is a rival version of the history, and the
   node waits for it to settle.
+- A check costs a signature verification and anyone can send a frame, so it is made only for a spork newer
+  than the stored one, and only when `VerifySlots` gives a turn: one check a second for each spork type and
+  sending peer, and at most 32 a second for a type whoever sends. A flood of forged sporks from one peer uses
+  up only that peer's turns. A spork that is turned away is not recorded, and since every peer sends the
+  sporks again and again, a genuine one gets its turn. A spork recorded as `local`, the node's own proposal,
+  takes no turn: it is asked for by the holder of the REST token and of a network key, and a proposal that is
+  turned away would not be sent again by anyone.
 - A time stamp more than 10 minutes ahead of the node's clock is recorded as 10 minutes ahead, and a proposal
   counts only for the 60 minutes a node holds it, so a replayed old proposal cannot hold a node back.
 - The memory is not stored. A restarted node learns it again from the sporks its peers send on every new
@@ -360,7 +375,8 @@ resource and command tests of the two new sporks, and `DaemonTest`.
 - `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/MintEntry.java`: an entry of the mint spork as a mint
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/LedgerBlacklist.java` and `LedgerFee.java`: the two sporks, with their encoders and decoders beside them
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkLag.java`: which sporks are known to be out of date
-- `application/src/main/java/org/unigrid/hedgehog/service/ledger/SporkRecipients.java`: which streams may receive a spork
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkAmount.java` and `VerifySlots.java`: the bounds on an amount in a spork, and the turns for checking signatures
+- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java`: which streams may receive a spork
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerBlacklistResource.java`, `LedgerFeeResource.java` and `MintStorageResource.java`: the REST side of the sporks
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/LedgerBlacklist.java`, `LedgerFee.java` and `MintStorage.java`: the commands
 - `application/src/main/java/org/unigrid/hedgehog/command/option/LedgerOptions.java`: the command-line options

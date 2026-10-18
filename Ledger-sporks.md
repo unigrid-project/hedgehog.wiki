@@ -93,6 +93,8 @@ number says when, and what it means depends on the address:
 - **An entry that cannot be minted is skipped** and logged once at debug level: an address of neither form,
   upper-case hex, or an amount that is not a whole number of 1e-8 units above zero. Amounts are cut at eight
   decimals, never rounded up.
+- **An amount in a spork has at most 8 decimals and 12 digits before the point.** A frame with a larger
+  number is dropped as corrupt, and the REST interface answers 400 with the reason before it signs one.
 
 Propose an entry for an old-style address with a height:
 
