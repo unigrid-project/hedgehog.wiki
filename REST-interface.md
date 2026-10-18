@@ -68,6 +68,11 @@ described in [Grid sporks](Grid-sporks).
 them, so a large file does not need to fit in memory. The fingerprint returned on upload is the only key to
 the file and is sent in a header rather than in the URL.
 
+**Body limits.** The server bounds every request body before a resource reads it: 1 MiB on every path but the
+storage uploads (`/storage` and the S3-style buckets), which take up to 64 GiB, or `--restmaxupload` if that is
+larger. A body above its limit is answered with 413 and the connection is closed. A body of any other path
+that is not complete within 30 seconds is answered with 408.
+
 ## The ledger endpoints
 
 Four endpoints under `/ledger` let a program read the ledger of the node and send a transaction to it. They
@@ -200,6 +205,8 @@ all 16 for good.
 | Authentication | Bearer token on every request (`--resttoken`, `HEDGEHOG_REST_TOKEN` or `rest.token`) |
 | Largest file through `/storage` | 64 GiB |
 | Largest upload to the S3-style buckets | 1 GiB by default (`--restmaxupload`) |
+| Largest request body | 1 MiB, 64 GiB on the storage uploads; 413 above it |
+| Time to send a body other than an upload | 30 seconds, then 408 |
 | Largest body of `POST /ledger/transaction` | 4096 bytes, answered with 413 above it |
 | Submits that may wait at once | 16, and a place is freed after 60 seconds at the latest |
 | Wait for the ledger's answer to a submit | 10 seconds, then 504 |
