@@ -16,6 +16,7 @@ hold the history of the earlier chain.
 | Page | For |
 | --- | --- |
 | [Running a ledger node](Running-a-ledger-node) | Operators: the options, the genesis, the files and what the log says |
+| [Ledger command line](Ledger-command-line) | Holders and validators: read the ledger, send coins, claim a legacy balance and vote |
 | [Ledger sporks](Ledger-sporks) | Board members: the sporks that decide what the ledger mints and takes |
 | [Ledger implementation](Ledger-implementation) | Developers: the classes, byte layouts and checks, on six further pages |
 

@@ -42,6 +42,7 @@ pages that describe them say so.
 | What makes the storage durable and private | [Network storage](Network-storage), then [Erasure coding](Erasure-coding) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
 | To run a node of the upcoming ledger | [Running a ledger node](Running-a-ledger-node) |
+| To read the ledger, send coins, claim or vote | [Ledger command line](Ledger-command-line) |
 | To talk to a node | [REST interface](REST-interface) |
 | To build, test or package the code | [Build, testing and native image](Build-testing-and-native-image) |
 | To add or change a component | [CDI container and component lifecycle](CDI-container-and-component-lifecycle) |

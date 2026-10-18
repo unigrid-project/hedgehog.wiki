@@ -21,6 +21,7 @@
   - [Erasure coding](Erasure-coding)
 - [Ledger](Ledger)
   - [Running a ledger node](Running-a-ledger-node)
+  - [Ledger command line](Ledger-command-line)
   - [Ledger sporks](Ledger-sporks)
   - [Ledger implementation](Ledger-implementation)
     - [Encoding](Ledger-encoding)
