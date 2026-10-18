@@ -309,7 +309,7 @@ sent by anyone: it comes from the sporks.
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
 | Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered only with `--ledger` |
 | Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
-| Files | `ledger/blocks.log` and, for a validator, `ledger/sign.state` in the data directory |
+| Files | `blocks.log` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
 
 ## In the source
 

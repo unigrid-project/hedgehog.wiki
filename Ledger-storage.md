@@ -10,17 +10,19 @@ The state itself is not stored.
 ## The files of a node
 
 The daemon keeps both files in the folder `ledger` of the data directory, see
-[Running Hedgehog](Running-Hedgehog#where-the-data-lives):
+[Running Hedgehog](Running-Hedgehog#where-the-data-lives), in a folder of its own for each chain, named by the
+first 16 characters of the chain id:
 
 | File | Holds | Who writes it |
 | --- | --- | --- |
-| `ledger/blocks.log` | Every block, in order | Every node with `--ledger` |
-| `ledger/sign.state` | What this validator signed for the height it works on | A validator only |
-| `ledger/sign.state.lock` | The lock that keeps a second node off the sign state | A validator only |
-| `ledger/sign.state.tmp` | A save in progress; a stale one is ignored | A validator only |
+| `ledger/<chain>/blocks.log` | Every block, in order | Every node with `--ledger` |
+| `ledger/<chain>/sign.state` | What this validator signed for the height it works on | A validator only |
+| `ledger/<chain>/sign.state.lock` | The lock that keeps a second node off the sign state | A validator only |
+| `ledger/<chain>/sign.state.tmp` | A save in progress; a stale one is ignored | A validator only |
 
-The folder is the same whatever the genesis. A node that is moved to another genesis must have the old files
-moved away first, or it replays the old blocks against the new chain and refuses them.
+A sign state says what a validator signed on one chain, and a block log holds that chain, so the files of
+another chain must never meet them. A node that is given another genesis has another chain id, opens a folder
+of its own, and leaves the folders of the chains it had as they were.
 
 ## The block log
 

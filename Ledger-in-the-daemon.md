@@ -167,7 +167,8 @@ interrupted.
 ## The nodes
 
 `LedgerNodes` is the `NodeFactory` of the driver, over the files `blocks.log` and `sign.state` in the folder
-`ledger` of the data directory, see [Ledger storage](Ledger-storage#the-files-of-a-node). Each `create`
+of the chain below `ledger` in the data directory, named by the first 16 characters of the chain id
+(`LedgerService.chainDirectoryOf`), see [Ledger storage](Ledger-storage#the-files-of-a-node). Each `create`
 closes the block log of the node before, opens it again, replays it into a fresh `LedgerState` built from the
 genesis, the authority and the snapshot, and opens the sign state only for a signing node. The replay is the
 cost of a node, and a failure to open or replay names the file. The newest ledger is kept for the readers of

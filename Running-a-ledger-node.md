@@ -47,7 +47,9 @@ Leave out `--ledger-key` to run an observer. The node logs, in order:
    operators to know that you are on the same chain.
 2. `Waiting for the bootstrap snapshot <file> before the ledger starts`, once a minute while the snapshot
    is missing. The ledger looks for it every 5 seconds.
-3. Nothing more while all is well. The node replays its block log, starts as an observer, catches up with
+3. `The ledger keeps its block log and its sign state in <folder>`, once the snapshot is there and is the
+   one of the genesis. The folder is the one of this chain, see [Where the files are](#where-the-files-are).
+4. Nothing more while all is well. The node replays its block log, starts as an observer, catches up with
    its peers, and after a grace period of 30 seconds a validator starts to vote.
 
 ![The seven steps from the start of the daemon to the first vote, and where each can stop](images/ledger-node-start.svg)
@@ -104,12 +106,14 @@ order of the fields do not matter, the order of the validators does.
 ## Where the files are
 
 The ledger keeps its files in the folder `ledger` of the data directory, see
-[Running Hedgehog](Running-Hedgehog#where-the-data-lives):
+[Running Hedgehog](Running-Hedgehog#where-the-data-lives), in a folder of its own for each chain. The name of
+that folder is the first 16 characters of the chain id, and the node logs it at start as
+`The ledger keeps its block log and its sign state in <folder>`:
 
 | File | Holds |
 | --- | --- |
-| `ledger/blocks.log` | Every block of the chain |
-| `ledger/sign.state` | What this validator signed for the height it works on, with `sign.state.lock` beside it |
+| `ledger/<chain>/blocks.log` | Every block of the chain |
+| `ledger/<chain>/sign.state` | What this validator signed for the height it works on, with `sign.state.lock` beside it |
 
 - **Never delete or roll back `sign.state`** of a validator. It is what keeps the validator from signing two
   different blocks at one height after a restart, and a deleted or older copy is not noticed.
@@ -117,8 +121,9 @@ The ledger keeps its files in the folder `ledger` of the data directory, see
   state needs stops the node, which asks for the tail of the log to be restored from a peer.
 - **The state is not stored.** At every start the node replays the whole log and checks every block again,
   so a long chain takes a while to start. A validator replays it twice.
-- **One chain per data directory.** The folder is the same whatever the genesis, so move the old `ledger`
-  folder away before the node joins another chain.
+- **Another genesis, another folder.** A genesis with other values has another chain id, so the node starts
+  on an empty folder and never meets the files of the chain it had. The folders of chains that are left stay
+  as they were.
 
 ## When the ledger does not run
 
@@ -137,7 +142,7 @@ What goes wrong later leaves the node running without its ledger, and the node l
 | Log line | Cause | What to do |
 | --- | --- | --- |
 | `The ledger is not running, the node goes on without it: The snapshot <file> has the content hash …` | The snapshot is not the one of the genesis | Fetch the snapshot release that the genesis names |
-| `The ledger driver halted: The ledger node could not be built: … Cannot replay the block log …` | The log does not fit this genesis or snapshot, or is damaged in the middle | Check the genesis; move the `ledger` folder away to start over |
+| `The ledger driver halted: The ledger node could not be built: … Cannot replay the block log …` | The log does not fit this genesis or snapshot, or is damaged in the middle | Check the genesis; move the folder of the chain away to start over |
 | `The ledger driver halted: …` | The checkpoint differs, two certified blocks were seen at one height, or the node failed twice within 10 seconds | Read the reason; a fork needs an operator |
 
 After a halt the service also says once:

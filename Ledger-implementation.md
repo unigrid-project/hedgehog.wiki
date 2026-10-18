@@ -248,8 +248,6 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
 ## What the implementation does not do yet
 
 - **No bundled genesis.** A node runs a ledger only with `--ledger-genesis`.
-- **One folder for every chain.** The block log and sign state sit in `ledger/` of the data directory
-  whatever the genesis, so a node moved to another genesis must have the old files moved away.
 - **A node whose ledger did not start** still offers the ledger protocol, and drops what its peers send.
 - **Heartbeats go unused.** `isProgressing` has no caller.
 - **No penalty for equivocation.** The evidence is recorded and lost at the next start.
