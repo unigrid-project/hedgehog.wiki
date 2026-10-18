@@ -146,13 +146,26 @@ After a halt the service also says once:
 A halted ledger still serves the blocks it holds, so its peers can go on syncing from it. Restart the
 daemon to try again.
 
+## Using a running node
+
+A node that runs the ledger answers over the [REST interface](REST-interface#the-ledger-endpoints), and the
+commands of [Ledger command line](Ledger-command-line) use it. This one shows that the node is up and on
+your chain:
+
+```console
+$ hedgehog cli ledger info
+```
+
+It shows `"running" : true`, the chain id to compare with other operators, the height of the tip, and a
+`signing` of `true` once a validator that holds a key the genesis lists has caught up and votes. Its `unsetSporks` and `laggingSporks`
+name the [ledger sporks](Ledger-sporks) the node still waits for. While one is listed, what depends on it is
+not minted, claimed or taken, and a chain on a running node may stand still. A transfer, a claim and a vote
+are sent with the same command, signed on the machine that runs it.
+
 ## What a node cannot do yet
 
-- **Read the ledger.** There is no REST endpoint or command yet for a balance, a block or the state of the
-  chain, nor for sending a transfer, a claim or a vote. The [legacy wallet](Ledger#where-the-money-comes-from)
-  signs a claim, but nothing submits it.
 - **Start without a genesis file.** No genesis comes with the node.
-- **Keep waiting transactions.** They are lost on restart.
+- **Keep waiting transactions across a restart.** They are lost when the process stops.
 
 ## In the source
 
@@ -160,3 +173,4 @@ daemon to try again.
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerSetup.java`: the checks at start
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/GenesisFile.java`: the genesis
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerService.java`: what the node does with the ledger
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerResource.java`: how the ledger is read and used over REST

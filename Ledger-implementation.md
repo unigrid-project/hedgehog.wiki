@@ -54,7 +54,7 @@ choosing, no options and no threads. The `application` module depends on it
 | --- | --- |
 | `Transaction`, `Mint`, `Vote`, `Claim`, `Transfer` | The four kinds of transaction. `Transaction` is sealed, so there are no others |
 | `Address`, `AccountKey`, `LegacyAddress` | An Ed25519 public key or a 20-byte legacy address, and the sealed type over both |
-| `LegacySignature` | Verifies a signature of the legacy wallet |
+| `LegacySignature` | Verifies a signature of the legacy wallet, and recovers the public key that made it, which the wallet does not print |
 | `Reference` | A 32-byte single-use mint reference, and the two ways to derive one |
 | `Block`, `Certificate`, `Endorsement`, `Precommit` | A header with its certificates and transactions, a view with its signatures, one signature, and what it covers |
 | `Heartbeat`, `Status` | A validator's signed statement that it sees a tip, and an unsigned claim of where a chain stands |
@@ -101,8 +101,20 @@ Errors are `InvalidBlockException`, `CorruptLogException`, `CorruptSignStateExce
 | `SporkLedgerAuthority` | The `LedgerAuthority` over the sporks |
 | `LedgerGateway`, `LedgerProtocol`, `NettyLedgerNetwork`, `NettyLedgerPeer` | The transport: the gate, the protocol, the peers and one stream |
 
-Beside them are `MintEntry` in `model.bootstrap`, the sporks `LedgerBlacklist` and `LedgerFee` and the
-tracker `SporkLag` in `model.spork`, and `LedgerOptions` in `command.option`.
+Beside them are `MintEntry` and `LedgerText` in `model.bootstrap`, the sporks `LedgerBlacklist` and `LedgerFee`
+and the tracker `SporkLag` in `model.spork`, and `LedgerOptions` in `command.option`.
+
+**Reading and using the ledger from outside**, see [REST interface](REST-interface#the-ledger-endpoints) and
+[Ledger command line](Ledger-command-line)
+
+| Class | Job |
+| --- | --- |
+| `LedgerResource` | The REST resource under `/ledger`: state, account, block and the submit of a transaction. It reads the newest ledger through `LedgerService.read` and submits through `LedgerService.submit` |
+| `LedgerInfo`, `LedgerAccount`, `LedgerBlock`, `LedgerTransactionView` | The JSON records of the answers, in `server.rest.entity`. A field that does not apply is left out |
+| `LedgerSubmission`, `LedgerSubmitted` | The body of a submit, and the answer to it |
+| `LedgerText` | How an address and an amount of coins are written and read, shared by the resource, the commands and the mint spork |
+| `LedgerCommand` and the six commands beside it | `hedgehog cli ledger info`, `balance`, `block`, `transfer`, `claim` and `vote`, in `command.cli.ledger` |
+| `LedgerClient`, `ChainOption` | The requests of the commands to a node and their exit codes, and the `--chain` option |
 
 ```mermaid
 flowchart TD
@@ -151,9 +163,11 @@ adds:
 | --- | --- |
 | `submit(Transaction)`, `submit(Heartbeat)` | Empty when accepted, the reason otherwise |
 | `blocksFrom(from, max)`, `hashAt(height)` | Read the log for peers, without waiting for a commit |
+| `block(height)` | One block of the log, empty below 1 and above the tip |
 | `status()` | The chain id, height and tip hash, as a `Status` |
 | `validators()`, `height()`, `tipHash()`, `chainId()`, `round()` | Where the chain stands |
 | `supply()`, `balanceOf(Address)`, `stateRoot()`, `pending()` | What it holds |
+| `nonceOf(AccountKey)`, `claimedBy(LegacyAddress)`, `claimable(LegacyAddress)`, `mintedTo(Address)` | What the outside needs to build a transaction and show an account: the next nonce, who claimed an address, what a claim would move, and the sum of the mints made to an address |
 | `isProgressing(now, window)` | Whether more than two thirds of the validators sent a recent heartbeat |
 
 `commit(block)` is package-private: only `LedgerNode` commits. Every public method except `blocksFrom` and
@@ -224,10 +238,15 @@ a wrong checkpoint; `NettyLedgerNetworkTest` covers peer naming, ordering and li
 protocol gate, the pipeline and the options. `LedgerFleetTest` runs several daemons with their
 `LedgerService` in one process, see [Ledger in the daemon](Ledger-in-the-daemon#tests).
 
+The REST resource is tested by `LedgerResourceTest` on real ledgers, with every status of every endpoint, the
+limit of 16 waiting submits and the body limit. The commands are tested by `LedgerReadCommandsTest`,
+`LedgerTransferCommandTest`, `LedgerClaimCommandTest`, `LedgerVoteCommandTest` and `LedgerClientTest` against
+a fake node, and `LedgerTextTest` covers how addresses and amounts are read.
+`LedgerCommandsAcceptanceTest` runs the commands against the REST servers of a fleet of daemons, with a
+transfer, a claim signed as the legacy wallet signs it, a vote and a node without a ledger.
+
 ## What the implementation does not do yet
 
-- **No REST endpoints or commands** for the ledger itself: nothing reads `LedgerService.status()`, a
-  balance or a block, and nothing submits a transaction from outside the node.
 - **No bundled genesis.** A node runs a ledger only with `--ledger-genesis`.
 - **One folder for every chain.** The block log and sign state sit in `ledger/` of the data directory
   whatever the genesis, so a node moved to another genesis must have the old files moved away.
@@ -256,6 +275,9 @@ protocol gate, the pipeline and the options. `LedgerFleetTest` runs several daem
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/LedgerAuthority.java`: the questions the node answers
 - `ledger/src/main/java/org/unigrid/hedgehog/ledger/LedgerDriver.java`: a node run against a network
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/`: the ledger in the daemon
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerResource.java`: the `/ledger` endpoints, with their records in `server/rest/entity/`
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/ledger/`: the commands of `hedgehog cli ledger`
+- `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/LedgerText.java`: addresses and coin amounts as people write them
 - `ledger/src/test/java/org/unigrid/hedgehog/ledger/` and `application/src/test/java/org/unigrid/hedgehog/service/ledger/`: the tests and their fixtures
 
 Each subpage ends with the files of its part.

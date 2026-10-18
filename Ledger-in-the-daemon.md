@@ -130,20 +130,27 @@ sequenceDiagram
     end
 ```
 
-**Reading.** `height()`, `supply()`, `balanceOf(address)` and `tipHash()` read the newest ledger the driver
-has built, from any thread, and are empty before there is one. They still answer after the driver halted or
-the service stopped. `submit(transaction)` hands a transaction to the driver and answers with the ledger's
-reason for a refusal, or `The ledger is not running`. `status()` gives a `Report`:
+**Reading.** `read(function)` applies a function to the newest ledger the driver has built, on the thread of
+the caller, and is empty before there is one. It is for reads only. `height()`, `supply()`, `balanceOf(address)`
+and `tipHash()` are reads of this kind. They still answer after the driver halted or the service stopped.
+`submit(transaction)` is the only way in: it hands a transaction to the driver, which also gossips it, and
+answers with the ledger's reason for a refusal, or `The ledger is not running`. The answer is a future. A
+submit that is made while the driver closes is answered `The ledger is not running` and not left waiting.
+`status()` gives a `Report`:
 
 | Field | Meaning |
 | --- | --- |
 | `running` | A driver is started, the service has not stopped and the driver has not halted |
 | `halted`, `haltReason` | Whether the driver halted, and why |
-| `signing` | Running, and the newest node was built to sign |
+| `signing` | Running, the key is one of the validators of the genesis, and the newest node was built to sign |
 | `height`, `tipHash` | Of the newest ledger, 0 and empty before there is one |
 | `droppedInbound` | What the driver's queue has dropped |
+| `unsetSporks`, `laggingSporks` | While running, the ledger sporks that are not set, and those of which a newer version is known and not here yet. Nothing that depends on them is minted, claimed or paid for |
 
-Nothing in the REST interface or the command line reads them yet.
+`LedgerResource` reads all of this: `GET /ledger` is the report together with the chain, the supply, the
+round, the validators and the minimum fee of the fee spork, see
+[REST interface](REST-interface#the-ledger-endpoints). A key that is not one of the genesis validators gives
+a node that follows the chain and does not sign, and `signing` says so.
 
 **Stopping.** On shutdown, in this order: the gateway lets go of the driver, so that nothing new reaches a
 driver that is closing; the driver closes its node and is waited for, up to 10 seconds; the threads end, also
@@ -320,6 +327,9 @@ resource and command tests of the two new sporks, and `DaemonTest`.
 ## In the source
 
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerService.java`: the ledger as a part of the daemon
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerResource.java`: the REST side of reading the ledger and submitting to it
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/ledger/`: the commands of `hedgehog cli ledger`
+- `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/LedgerText.java`: addresses and coin amounts as people write them
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerNodes.java`: the node factory over the files
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerRuntime.java`: the two threads
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerSetup.java`: the checks before the container starts
