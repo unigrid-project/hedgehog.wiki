@@ -52,7 +52,9 @@ flowchart LR
 for paths that do not exist. The token is taken from `--resttoken` or the environment variable
 `HEDGEHOG_REST_TOKEN`. When neither is set, the node generates a random token at each start and writes it to
 a file named `rest.token` in its data directory, readable only by its owner, so a `hedgehog cli` on the same
-machine works without configuration. A client on another machine passes the token explicitly.
+machine works without configuration. A client on another machine passes the token explicitly. The token is
+checked as soon as the head of a request arrives: a request without it is answered with 401 before any of its
+body is read, and its connection is closed.
 
 **Encryption.** The server uses a self-signed certificate created at each start. The bundled client accepts
 any certificate, so the connection is encrypted but the server is not authenticated. For this reason the
