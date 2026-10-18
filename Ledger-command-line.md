@@ -140,7 +140,7 @@ A transfer that the node refuses ends with the node's own reason on standard err
 
 A claim moves what a legacy address holds to a ledger account. Its owner proves it with a signature of the
 old wallet, which a command cannot make: the private key of a legacy address is never asked for. The claim is
-made in two steps, with the wallet in between:
+made in two runs of the command, with the wallet in between:
 
 ```mermaid
 sequenceDiagram
@@ -160,7 +160,7 @@ sequenceDiagram
     N-->>C: accepted, or the reason
 ```
 
-**Step one.** Give the legacy address and the account that gets the coins. The command asks the node for
+**The first run.** Give the legacy address and the account that gets the coins. The command asks the node for
 the chain, prints the text to sign and the line to run in the legacy wallet, and stops. Nothing is sent:
 
 ```console
@@ -174,7 +174,7 @@ The text is `claim <chain id> <account>`, with the chain id as 128 hex character
 case, as printed. It names the chain and the recipient, so the signature is good for this claim only: it cannot
 be replayed on another chain or used to pay another account.
 
-**Step two.** Run the `signmessage` line in the console of the legacy wallet. It prints the signature as base64.
+**The second run.** Run the `signmessage` line in the console of the legacy wallet. It prints the signature as base64.
 Run the command again with it:
 
 ```console
@@ -233,7 +233,7 @@ per candidate and casts at most 64 votes in a round.
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Done. The node answered, or step one of a claim printed the text to sign |
+| 0 | Done. The node answered, or the first run of a claim printed the text to sign |
 | 1 | The node refused, or could not be reached. The reason is on standard error: the ledger's own words for a refused transaction, or `Could not reach the node at <host>:<port>`, or that there is no REST token to read |
 | 2 | The command was misused and nothing was sent: a missing or malformed option, an amount that is not valid, an address of the wrong kind, a key file that others can read, a signature that does not fit the text or the address, or a vote that cannot be cast |
 
