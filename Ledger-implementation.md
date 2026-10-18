@@ -264,7 +264,7 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
   replays every block and verifies every signature, twice for a validator.
 - **Work is repeated.** A block is checked with its certificate when the engine decides, again when the
   ledger commits it and a third time when the state applies it, and every waiting transaction is checked
-  again afterwards. The authority decodes every entry of the mint spork each time it is asked.
+  again afterwards.
 - **No lock on the log file.** Two processes could open the same block log.
 
 ## In the source

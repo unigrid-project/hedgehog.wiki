@@ -232,8 +232,13 @@ flowchart TD
   spork stored in between is read in its newer form;
 - any trouble while answering. No exception leaves: a failure is logged once at debug level and answered no.
 
-Nothing is cached, since a spork can change at any time: each call reads the database once. A cause that is
-logged once a second would fill the log, so each is told once, up to 256 of them.
+A spork can change at any time, so each call reads the database once. One thing is kept between calls: the
+entries of the mint storage spork, decoded and found by reference, together with their due times and the
+grant of each address. The ledger asks about every due mint at every tick and for every block it checks, and
+decoding thousands of entries each time would take seconds. The slot is kept for the spork object it was made
+from and found again only by that same object. That is safe because a spork is replaced whole when a newer one
+is accepted and never changed in place. A cause that is logged once a second would fill the log, so each is
+told once, up to 256 of them.
 
 **What an address is granted** is the sum of the amounts of all the entries of the mint storage spork that can
 mint for it: every entry of an account, and for a legacy address those above the snapshot tip. A mint is
