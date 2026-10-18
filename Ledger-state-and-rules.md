@@ -50,7 +50,11 @@ never forks a replay. The authority the daemon uses is described on
 **A mint** is refused when its reference is already used (`Reference already used`), when the supply would
 overflow (`Supply would overflow`), and when the authority does not authorise it (`Mint is not
 authorized`). The authority is told the supply of the state the mint would be made on, which already holds
-the mints before it in the same block, so a limit on the supply holds for the block as a whole. A mint
+the mints before it in the same block, so a limit on the supply holds for the block as a whole. It is also
+told the sum of the mints made to the recipient so far, so the sum that the mint spork grants an address can
+be kept in the same way. The state counts that sum under the address the mint names, before any redirect to a
+claimer, so a claimed legacy address goes on counting under its own address. It is not part of the state root,
+since the transaction roots already commit to the mints, and a replay of the blocks builds it again. A mint
 credits the recipient, or the claimer if the recipient is a claimed legacy address, and adds to the supply.
 
 **A claim** is refused, in this order, when the address is already claimed, when its snapshot balance is

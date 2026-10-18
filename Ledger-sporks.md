@@ -75,6 +75,15 @@ number says when, and what it means depends on the address:
   rest of the address's balance, and once the address is claimed, later mints to it go to the claimer.
 - **An entry mints once.** Its reference is derived from the address and the number, so whatever node
   proposes it, it is made once. A second entry for the same address with another number is a second grant.
+- **An address is minted what the spork grants it, and no more.** The grant is the sum of the amounts of all
+  the entries of the address that can mint: every entry of an account, and for an old-style address those
+  above the snapshot's last height. A mint is refused once the mints made to the address so far, plus this
+  one, would pass that sum. That closes a gap: a later version of the spork can replace an entry by another
+  for the same address, with a new number and so a new reference, and without the cap the address would be paid
+  twice for what the spork grants it once. A spork that only moves an entry that was paid, to another height or
+  time, therefore mints nothing more. The total is counted from the blocks, so every node and a replay of the
+  log agree, and it counts under the address the entry names: a legacy address that has been claimed goes on
+  counting under its own address, and what fits is still paid to the claimer.
 - **An entry that cannot be minted is skipped** and logged once at debug level: an address of neither form,
   upper-case hex, or an amount that is not a whole number of 1e-8 units above zero. Amounts are cut at eight
   decimals, never rounded up.

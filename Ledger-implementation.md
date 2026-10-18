@@ -178,7 +178,7 @@ adds:
 | Method | Asked |
 | --- | --- |
 | `due(time)` | When a block is proposed or work is looked for. The mints this node knows to be due, in a fixed order; the ledger leaves out the ones already made |
-| `authorizes(Mint, time, supply)` | When a mint is submitted, proposed or checked before a vote. The time is the node's clock on submit and the block's time otherwise, and the supply is that of the state the mint would be made on |
+| `authorizes(Mint, time, supply, minted)` | When a mint is submitted, proposed or checked before a vote. The time is the node's clock on submit and the block's time otherwise. The supply, and the sum of the mints made to the recipient so far as the mints named it, are those of the state the mint would be made on |
 | `authorizes(Claim)` | The same, for a claim |
 | `authorizes(Transfer)` | The same, for the fee a transfer pays |
 

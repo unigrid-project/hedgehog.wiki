@@ -200,12 +200,12 @@ stands whatever it says.
 
 | Question | Answered yes when |
 | --- | --- |
-| `due(time)` | Lists every entry of the mint storage spork that is due by `time`, can be minted, and fits alone under the maximum supply on top of the committed supply. Sorted by reference |
-| `authorizes(mint, time, supply)` | The mint is exactly one of the entries due by `time` for its recipient, and its amount fits under the maximum supply on top of `supply` |
+| `due(time)` | Lists every entry of the mint storage spork that is due by `time`, can be minted, and fits alone under the maximum supply on top of the committed supply and under what its address is granted on top of what it has had. Sorted by reference |
+| `authorizes(mint, time, supply, minted)` | The mint is exactly one of the entries due by `time` for its recipient, its amount fits under the maximum supply on top of `supply`, and under what the spork grants the recipient on top of `minted`, the mints made to it so far |
 | `authorizes(claim)` | The blacklist spork is set and does not list the claimed address |
 | `authorizes(transfer)` | The fee spork is set and the transfer pays at least its minimum |
 
-How `authorizes(mint, time, supply)` decides:
+How `authorizes(mint, time, supply, minted)` decides:
 
 ```mermaid
 flowchart TD
@@ -219,7 +219,9 @@ flowchart TD
     Storage -->|no| No
     Storage -->|yes| Entry{an entry for this recipient<br/>that is due by the time<br/>and gives exactly this mint?}
     Entry -->|no| No
-    Entry -->|yes| Yes[yes]
+    Entry -->|yes| Grant{amount within what the<br/>spork grants the address<br/>minus what it has had?}
+    Grant -->|no| No
+    Grant -->|yes| Yes[yes]
 ```
 
 **A node that does not know answers no**, which only delays a block:
@@ -232,6 +234,17 @@ flowchart TD
 
 Nothing is cached, since a spork can change at any time: each call reads the database once. A cause that is
 logged once a second would fill the log, so each is told once, up to 256 of them.
+
+**What an address is granted** is the sum of the amounts of all the entries of the mint storage spork that can
+mint for it: every entry of an account, and for a legacy address those above the snapshot tip. A mint is
+refused when the mints made to the address so far plus this one would pass that sum. An entry already mints
+once, by its reference, but a later spork can replace an entry by another for the same address, with a new
+number and so a new reference, and the cap keeps that from paying the address twice for what the spork grants
+it once. The total comes from `Ledger.mintedTo`, which the service passes in as a supplier for the listing, and
+the ledger passes in for a mint it checks. Each spork object is summed once, each reference once, and a sum
+that a `long` cannot hold is cut at the largest. So a spork that moves an entry of an address that was paid,
+to another height or time, mints nothing more. Only an entry that fits whole in what the spork grants the
+address beyond what it has had is minted.
 
 **The maximum supply** of the mint supply spork is cut at eight decimals, so it is never above what the spork
 says, and a maximum that a `long` cannot count is more than there can be. The room is

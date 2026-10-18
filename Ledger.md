@@ -61,7 +61,8 @@ can be held back by a node's policy, for example for a blacklisted address.
 **A mint** credits an amount to an account or a legacy address under a 32-byte reference that can be used
 once. A mint has no signature. Whether it may be made is the question the node answers, see below. The
 mints come from the entries of the mint storage spork, and none passes the maximum of the mint supply
-spork, see [Ledger sporks](Ledger-sporks). An entry for a legacy address sits at a block height of the
+spork, nor, added to the mints made to its address before, the sum that the spork grants that address, see
+[Ledger sporks](Ledger-sporks#mint-storage). An entry for a legacy address sits at a block height of the
 legacy chain. This chain has no such heights, so a height becomes a time: the time of the last block of the
 snapshot plus one minute for every height after it. Entries at or below the snapshot's last height are
 already in the snapshot balances and never mint here. An entry for an account says its time in seconds
