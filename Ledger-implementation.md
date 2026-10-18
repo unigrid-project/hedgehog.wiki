@@ -249,7 +249,8 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
 ## What the implementation does not do yet
 
 - **No bundled genesis.** A node runs a ledger only with `--ledger-genesis`.
-- **A node whose ledger did not start** still offers the ledger protocol, and drops what its peers send.
+- **A node whose ledger did not start** still offers the ledger protocol. It drops what its peers send, and
+  answers a request for blocks with an empty batch at once.
 - **Heartbeats go unused.** `isProgressing` has no caller.
 - **No penalty for equivocation.** The evidence is recorded and lost at the next start.
 - **Waiting transactions are not stored.** A restart of the process drops them. A node that replaces another

@@ -203,7 +203,9 @@ same UDP port and the same QUIC connections as the other protocols, 52883 by def
   length, and a request and its batch carry an 8-byte request id that pairs them. A malformed frame closes
   only its stream, and so does a ledger packet on a stream that did not settle on the protocol.
 - **The gateway.** `LedgerGateway` is an application-scoped bean that hands what the handlers receive to the
-  attached driver, and drops it when none is attached. `attach(driver)` and `detach()` are called by
+  attached driver, and drops it when none is attached. A request for blocks is answered at once with an empty
+  batch, so a peer that syncs does not wait for its timeout on a node that has no ledger running, but asks
+  another; the node says so in its log at most once a minute. `attach(driver)` and `detach()` are called by
   `LedgerService`. It also answers `speaks(stream)` and announces a stream to the driver on its first word.
 - **The peers.** `NettyLedgerNetwork` implements `LedgerNetwork`: the open streams of the topology's nodes,
   plus the newest inbound streams that have spoken the ledger, at most 64 and two per id, each filtered by
