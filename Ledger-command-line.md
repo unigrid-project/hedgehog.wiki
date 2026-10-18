@@ -33,8 +33,21 @@ machine of the node cannot know that it speaks to the right node. A node that is
 hands, could tell a command the wrong chain, fee and nonce. `--chain <chain id>` guards against that: the
 command signs only if the node reports that chain id. Get the id from `info` on a node you trust, or compare
 it with other operators. `--chain` is required by `transfer`, `vote` and `claim` when `--resthost` is not
-`localhost` or another loopback address, and optional on the same machine. A command that signs prints the
-chain it signed for, and for a transfer the fee and the nonce, so you can see what was sent.
+`localhost` or another loopback address, and optional on the same machine. Without it such a command exits
+with 2 before it connects:
+
+```text
+Pass --chain: a node at node.example.org cannot prove which chain it is on; `cli ledger info` on a node you trust shows it
+```
+
+A command that signs writes what it signed on standard error, before the answer of the node, and leaves
+standard output to the JSON of the answer:
+
+```text
+Signed for chain 9c41…e7: transfer 12.50000000 to 8be0…14 fee 0.00100000 nonce 3
+Signed for chain 9c41…e7: vote to add 5d7c…02 in round 12
+Signed for chain 9c41…e7: claim of Uexample1111111111111111111111111 to 8be0…14
+```
 
 ## Reading
 
