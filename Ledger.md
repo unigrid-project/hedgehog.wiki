@@ -284,7 +284,8 @@ sent by anyone: it comes from the sporks.
 - **A use for heartbeats.** Nothing reads whether the chain is progressing.
 - **A consequence for signing twice.** The engine records a validator that signs two different ballots in
   one view, but nothing penalises it.
-- **Lasting waiting transactions.** The transactions that wait for a block are lost on restart.
+- **Lasting waiting transactions.** The transactions that wait for a block survive the promotion of an
+  observer to a validator, but are lost when the process restarts.
 - **Less in memory.** The log holds every block, the state every used reference, and a start replays every
   block and verifies every signature.
 

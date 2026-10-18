@@ -136,6 +136,13 @@ is outstanding. A status with another chain id costs its sender 10 points and is
 the observer is closed and a signing node is built and started; if that fails, the observer stays and the
 driver tries again with a delay that doubles to 60 seconds. A voting node is never demoted.
 
+**The waiting transactions are handed over.** The transactions that wait for a block are in the ledger and not
+on disk, and every node the supervisor builds has a ledger of its own. A new node therefore takes over the
+transactions that waited in the one it replaces, before it starts and asks for work (`Ledger.takeWaitingFrom`),
+whether the replacement is a promotion or follows a failure. What the new state no longer allows is left out.
+Without it a transaction that nodes had taken in would be lost when its node was promoted, and would wait
+until its sender sent it again. A restart of the process still loses them.
+
 ### Supervision and halting
 
 `NodeSupervisor` holds the single node and never reuses one that threw. A failure of the node itself

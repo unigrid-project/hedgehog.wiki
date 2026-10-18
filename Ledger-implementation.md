@@ -252,7 +252,8 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
 - **A node whose ledger did not start** still offers the ledger protocol, and drops what its peers send.
 - **Heartbeats go unused.** `isProgressing` has no caller.
 - **No penalty for equivocation.** The evidence is recorded and lost at the next start.
-- **Waiting transactions are not stored.** A restart drops them.
+- **Waiting transactions are not stored.** A restart of the process drops them. A node that replaces another
+  in the same process takes over its waiting transactions, so a promotion keeps them.
 - **Signed heights depend on the file.** A sign state that is deleted or replaced by an older copy is not
   noticed, and the directory is not flushed on Windows or an in-memory file system.
 - **A fork among an earlier validator set goes unseen.** `ChainGuard` checks certificates against the

@@ -161,6 +161,10 @@ its balance covered. `propose` takes the oldest 1000, with each sender's transfe
 keeps those that fit together. After a commit the transactions of the block leave, every remaining one is
 checked again against the new state, and every heartbeat is dropped, since each was for the old tip.
 
+The pool is in memory only. A `Ledger` that replaces another in the same process, as a signing node replaces
+an observer, takes in the waiting transactions of the old one with `takeWaitingFrom`, in the order they were
+waiting, and what the new state refuses is left out. Heartbeats are not handed over.
+
 ## Heartbeats
 
 A heartbeat is accepted when its validator is in the set, it names the current height and tip hash, it is
