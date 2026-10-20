@@ -26,7 +26,8 @@ node keeps at most one spork of each type.
 | [Statistics public key](#statistics-public-key-2001) | 2001 | A public key held as text | Cannot be changed from Hedgehog |
 
 The upcoming `ledger-node` branch adds two more, the ledger blacklist (1040) and the ledger fee (1050), and
-gives the mint sporks a use, see [Ledger sporks](Ledger-sporks).
+gives the mint sporks a use, see [Ledger sporks](Ledger-sporks). The upcoming `socks-proxy` branch uses the
+id 1040 for the communication spork instead, which switches on the [SOCKS proxy](SOCKS-proxy).
 
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
 proposal still waiting for its second signature, so several changes can go into one co-signature. No

@@ -94,6 +94,7 @@ the node.
 | 52883, UDP | Other nodes, over QUIC | Allow inbound traffic if you want others to connect to you |
 | 52884, TCP | The REST interface | Leave it on `localhost`, the default |
 | 52885, TCP | The [S3 endpoint](S3-endpoint), on the `s3` branch only | Leave it on `localhost`, the default |
+| `--socks-port`, TCP, off by default | The [SOCKS proxy](SOCKS-proxy), on the `socks-proxy` branch only; each UDP association gets a port of its own on the same address | Leave it on `127.0.0.1`, the default, as it asks for no credentials |
 
 The REST interface controls the node and its certificate is not verified by clients, so do not expose it
 beyond the machine, see [REST interface](REST-interface). Change the ports with `--netport` and `--restport`.

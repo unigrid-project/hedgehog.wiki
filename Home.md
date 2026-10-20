@@ -30,6 +30,9 @@ Release 0.0.8 does not have gridnodes or network storage yet.
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **An S3 endpoint.** The Amazon S3 API over network storage, for the AWS SDKs, rclone, restic and other S3
   clients. It is on the `s3` branch and not part of a release. See [S3 endpoint](S3-endpoint).
+- **A SOCKS5 proxy.** A local SOCKS5 server whose TCP and UDP traffic leaves the network at a gridnode,
+  sealed between the client and that exit. It is on the `socks-proxy` branch and not part of a release. See
+  [SOCKS proxy](SOCKS-proxy).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
   by more than two thirds of them. It is on the `ledger-node` branch and not part of a release. A daemon
   started with `--ledger` runs it, taking its mints, blacklist and fees from the sporks. See [Ledger](Ledger)
@@ -43,6 +46,7 @@ Release 0.0.8 does not have gridnodes or network storage yet.
 | The whole picture in ten minutes | [Architecture overview](Architecture-overview) |
 | What makes the storage durable and private | [Network storage](Network-storage), then [Erasure coding](Erasure-coding) |
 | To use network storage from S3 clients | [S3 endpoint](S3-endpoint) |
+| To send traffic through the network | [SOCKS proxy](SOCKS-proxy) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
 | To run a node of the upcoming ledger | [Running a ledger node](Running-a-ledger-node) |
 | To read the ledger, send coins, claim or vote | [Ledger command line](Ledger-command-line) |
