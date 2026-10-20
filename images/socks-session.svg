@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">A CONNECT session through the SOCKS5 proxy</title>
+	<desc id="desc">The client node sends JOIN_CHAIN to the attached members, which answer JOIN_REPLY with the heads. The client node posts OPEN with its key and the exit's id; the exit member answers ACCEPT with its key and the confirmation. The client sends Connect with CONNECT and host and port; the exit applies its policy and connects to the destination, then answers Connected with SUCCESS and the bound address. Data flows both ways between client and exit, and bytes between exit and destination. The exit ends with Close DONE. Every entry passes through the members, and the messages after ACCEPT are SEALED entries.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+		<marker id="tail" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M10,0 L0,5 L10,10 z" fill="#4a5560"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="600" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">A CONNECT session</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">A session lives on one chain under one fingerprint; the client node joins that chain first.</text>
+
+	<rect x="28" y="318" width="640" height="204" rx="10" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="30" y="86" width="180" height="44" rx="6" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="120" y="113" font-weight="bold">client node</text>
+		<rect x="280" y="86" width="180" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="370" y="113" font-weight="bold">attached members</text>
+		<rect x="530" y="86" width="180" height="44" rx="6" fill="#fdf3e6" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="620" y="113" font-weight="bold">exit member</text>
+		<rect x="770" y="86" width="180" height="44" rx="6" fill="#eef0f3" stroke="#7a8591" stroke-width="1.5"/>
+		<text x="860" y="113" font-weight="bold">destination</text>
+	</g>
+
+	<g stroke="#7a8591" stroke-width="1.5">
+		<line x1="120" y1="130" x2="120" y2="540"/>
+		<line x1="370" y1="130" x2="370" y2="540"/>
+		<line x1="620" y1="130" x2="620" y2="540"/>
+		<line x1="860" y1="130" x2="860" y2="540"/>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="2" fill="none" marker-end="url(#head)">
+		<line x1="122" y1="168" x2="367" y2="168"/>
+		<line x1="368" y1="206" x2="123" y2="206"/>
+		<line x1="122" y1="254" x2="617" y2="254"/>
+		<line x1="618" y1="294" x2="123" y2="294"/>
+		<line x1="122" y1="344" x2="617" y2="344"/>
+		<line x1="622" y1="382" x2="857" y2="382"/>
+		<line x1="618" y1="420" x2="123" y2="420"/>
+		<line x1="123" y1="460" x2="617" y2="460" marker-start="url(#tail)"/>
+		<line x1="623" y1="460" x2="857" y2="460" marker-start="url(#tail)"/>
+		<line x1="618" y1="500" x2="123" y2="500"/>
+	</g>
+	<g fill="#3d8b5a">
+		<circle cx="370" cy="254" r="4.5"/>
+		<circle cx="370" cy="294" r="4.5"/>
+		<circle cx="370" cy="344" r="4.5"/>
+		<circle cx="370" cy="420" r="4.5"/>
+		<circle cx="370" cy="460" r="4.5"/>
+		<circle cx="370" cy="500" r="4.5"/>
+	</g>
+
+	<g font-size="12" fill="#1f2933" text-anchor="middle">
+		<text x="245" y="160" font-weight="bold">JOIN_CHAIN</text>
+		<text x="245" y="198"><tspan font-weight="bold">JOIN_REPLY</tspan>, heads</text>
+		<text x="245" y="246"><tspan font-weight="bold">OPEN</tspan>: client key, exit id</text>
+		<text x="495" y="286"><tspan font-weight="bold">ACCEPT</tspan>: exit key, confirmation</text>
+		<text x="245" y="336"><tspan font-weight="bold">Connect</tspan>(CONNECT, host:port)</text>
+		<text x="740" y="374">policy, connect</text>
+		<text x="495" y="412"><tspan font-weight="bold">Connected</tspan>(SUCCESS, bound)</text>
+		<text x="245" y="452" font-weight="bold">Data</text>
+		<text x="740" y="452">bytes</text>
+		<text x="495" y="492"><tspan font-weight="bold">Close</tspan>(DONE)</text>
+	</g>
+
+	<g font-size="13" fill="#1f2933">
+		<rect x="32" y="558" width="40" height="16" rx="4" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="82" y="571">messages after ACCEPT are SEALED entries</text>
+		<circle cx="470" cy="566" r="4.5" fill="#3d8b5a"/>
+		<text x="484" y="571">the entry passes through the attached members</text>
+	</g>
+</svg>
