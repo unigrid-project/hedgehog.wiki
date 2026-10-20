@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">One session through the SOCKS5 proxy</title>
+	<desc id="desc">A SOCKS client such as curl or a browser talks SOCKS5 to the local node. There SocksServer hands the connection to ChainTunnel and its ClientSession, which write to and read from the chain replica that ChainHost follows. The local node attaches over QUIC stream 4 to two members of a shard group, whose members keep chains c0 to c3 and flood entries to each other. One member is the exit and talks TCP or UDP to the destination.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+		<marker id="tail" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M10,0 L0,5 L10,10 z" fill="#4a5560"/>
+		</marker>
+		<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#3d8b5a"/>
+		</marker>
+		<marker id="greentail" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+			<path d="M10,0 L0,5 L10,10 z" fill="#3d8b5a"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="500" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">One proxy session</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">A client's traffic goes to the members of one shard group. One member, chosen per session, is the exit.</text>
+
+	<rect x="184" y="96" width="192" height="298" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="198" y="120" font-size="15" font-weight="bold" fill="#1f2933">Local node</text>
+	<rect x="496" y="96" width="278" height="298" rx="10" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="510" y="120" font-size="15" font-weight="bold" fill="#1f2933">Shard group, chains c₀ … c₃</text>
+
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="16" y="134" width="108" height="52" rx="6" fill="#eef0f3" stroke="#7a8591" stroke-width="1.5"/>
+		<text x="70" y="156" font-weight="bold">SOCKS client</text>
+		<text x="70" y="174" font-size="12" fill="#3d4a57">curl, browser</text>
+
+		<rect x="198" y="134" width="164" height="52" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="280" y="156" font-weight="bold">SocksServer</text>
+		<text x="280" y="174" font-size="12" fill="#3d4a57">pipeline, UDP socket</text>
+		<rect x="198" y="230" width="164" height="52" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="280" y="252" font-weight="bold">ChainTunnel</text>
+		<text x="280" y="270" font-size="12" fill="#3d4a57">ClientSession</text>
+		<rect x="198" y="326" width="164" height="52" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="280" y="348" font-weight="bold">ChainHost</text>
+		<text x="280" y="366" font-size="12" fill="#3d4a57">followed replica</text>
+
+		<rect x="508" y="134" width="102" height="52" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="559" y="156" font-weight="bold">member</text>
+		<text x="559" y="174" font-size="12" fill="#3d4a57">attached</text>
+		<rect x="660" y="134" width="102" height="52" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="711" y="165" font-weight="bold">member</text>
+		<rect x="508" y="326" width="102" height="52" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="559" y="348" font-weight="bold">member</text>
+		<text x="559" y="366" font-size="12" fill="#3d4a57">attached</text>
+		<rect x="660" y="326" width="102" height="52" rx="6" fill="#fdf3e6" stroke="#c27a2c" stroke-width="1.5"/>
+		<text x="711" y="348" font-weight="bold">member</text>
+		<text x="711" y="366" font-size="12" fill="#3d4a57">exit</text>
+
+		<rect x="848" y="326" width="96" height="52" rx="6" fill="#eef0f3" stroke="#7a8591" stroke-width="1.5"/>
+		<text x="896" y="357" font-weight="bold">destination</text>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="2" fill="none" marker-end="url(#head)">
+		<line x1="127" y1="160" x2="195" y2="160" marker-start="url(#tail)"/>
+		<line x1="280" y1="186" x2="280" y2="227"/>
+		<line x1="280" y1="285" x2="280" y2="323" marker-start="url(#tail)"/>
+		<line x1="365" y1="340" x2="505" y2="166" marker-start="url(#tail)"/>
+		<line x1="365" y1="358" x2="505" y2="358" marker-start="url(#tail)"/>
+		<line x1="765" y1="352" x2="845" y2="352" marker-start="url(#tail)"/>
+	</g>
+	<g stroke="#3d8b5a" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-start="url(#greentail)" marker-end="url(#green)">
+		<line x1="613" y1="160" x2="657" y2="160"/>
+		<line x1="613" y1="352" x2="657" y2="352"/>
+		<line x1="559" y1="189" x2="559" y2="323"/>
+		<line x1="711" y1="189" x2="711" y2="323"/>
+		<line x1="613" y1="189" x2="657" y2="323"/>
+	</g>
+	<g font-size="12" fill="#3d4a57" text-anchor="middle">
+		<text x="152" y="150">SOCKS5</text>
+		<text x="429" y="248" transform="rotate(-51 429 248)">stream 4</text>
+		<text x="435" y="376">QUIC</text>
+		<text x="805" y="342">TCP, UDP</text>
+	</g>
+
+	<g font-size="13" fill="#1f2933">
+		<line x1="32" y1="426" x2="72" y2="426" stroke="#4a5560" stroke-width="2" marker-end="url(#head)"/>
+		<text x="82" y="430">SOCKS5, QUIC stream 4, TCP and UDP</text>
+		<line x1="400" y1="426" x2="440" y2="426" stroke="#3d8b5a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#green)"/>
+		<text x="450" y="430">entries flooded between members</text>
+		<text x="32" y="462" fill="#3d4a57">The local node attaches a writer to a chain at two members and follows the chain through them.</text>
+		<text x="32" y="482" fill="#3d4a57">The members flood entries to each other and reconcile once a second.</text>
+	</g>
+</svg>
