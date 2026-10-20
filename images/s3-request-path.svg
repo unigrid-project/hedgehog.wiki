@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">A request through the S3 gateway</title>
+	<desc id="desc">On the Netty event loop a request passes the optional SslHandler, the HttpServerCodec, the keep-alive handler and the S3RequestHandler, which hands it to the Jersey executor. There it passes SignatureFilter and VirtualHostFilter, route matching with Subresource, the resource and the Namespace, RequestIdFilter and CorsFilter, and the S3ResponseWriter, whose response goes back out through the pipeline. An exception on the way goes to S3ExceptionMapper.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="460" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">A request through the gateway</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">The Netty pipeline reads the request on an event loop; Jersey runs it on its own executor.</text>
+
+	<rect x="28" y="86" width="668" height="112" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="40" y="108" font-size="15" font-weight="bold" fill="#1f2933">Netty pipeline, event loop</text>
+	<path d="M770,86 H922 Q932,86 932,96 V352 Q932,362 922,362 H38 Q28,362 28,352 V246 Q28,236 38,236 H750 Q760,236 760,226 V96 Q760,86 770,86 Z" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="772" y="108" font-size="15" font-weight="bold" fill="#1f2933">Jersey executor</text>
+
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="40" y="122" width="146" height="56" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="113" y="145" font-weight="bold">SslHandler</text>
+		<text x="113" y="163" font-size="12" fill="#3d4a57">optional</text>
+		<rect x="206" y="122" width="146" height="56" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="279" y="145" font-weight="bold">HttpServerCodec</text>
+		<text x="279" y="163" font-size="12" fill="#3d4a57">16 KiB line, headers</text>
+		<rect x="372" y="122" width="146" height="56" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="445" y="145" font-weight="bold">KeepAlive</text>
+		<text x="445" y="163" font-size="12" fill="#3d4a57">handler</text>
+		<rect x="538" y="122" width="146" height="56" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="611" y="145" font-weight="bold">S3RequestHandler</text>
+		<text x="611" y="163" font-size="12" fill="#3d4a57">one request at a time</text>
+
+		<rect x="772" y="122" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="846" y="145" font-weight="bold">SignatureFilter</text>
+		<text x="846" y="163" font-size="12" fill="#3d4a57">pre-matching</text>
+
+		<rect x="772" y="250" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="846" y="273" font-weight="bold">VirtualHostFilter</text>
+		<text x="846" y="291" font-size="12" fill="#3d4a57">pre-matching</text>
+		<rect x="589" y="250" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="663" y="273" font-weight="bold">matching</text>
+		<text x="663" y="291" font-size="12" fill="#3d4a57">Subresource</text>
+		<rect x="406" y="250" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="480" y="273" font-weight="bold">resource</text>
+		<text x="480" y="291" font-size="12" fill="#3d4a57">Namespace</text>
+		<rect x="223" y="250" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="297" y="273" font-weight="bold">RequestIdFilter,</text>
+		<text x="297" y="291" font-weight="bold">CorsFilter</text>
+		<rect x="40" y="250" width="148" height="56" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="114" y="282" font-weight="bold">S3ResponseWriter</text>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="2" fill="none" marker-end="url(#head)">
+		<line x1="186" y1="150" x2="204" y2="150"/>
+		<line x1="352" y1="150" x2="370" y2="150"/>
+		<line x1="518" y1="150" x2="536" y2="150"/>
+		<line x1="684" y1="150" x2="770" y2="150"/>
+		<line x1="846" y1="178" x2="846" y2="248"/>
+		<line x1="772" y1="278" x2="739" y2="278"/>
+		<line x1="589" y1="278" x2="556" y2="278"/>
+		<line x1="406" y1="278" x2="373" y2="278"/>
+		<line x1="223" y1="278" x2="190" y2="278"/>
+		<line x1="112" y1="250" x2="112" y2="180"/>
+	</g>
+	<text x="728" y="142" font-size="12" fill="#3d4a57" text-anchor="middle">executor</text>
+	<text x="122" y="221" font-size="12" fill="#3d4a57">response</text>
+
+	<text x="480" y="338" font-size="12" fill="#3d4a57" text-anchor="middle">An exception on the way goes to S3ExceptionMapper</text>
+
+	<g font-size="13" fill="#3d4a57">
+		<text x="32" y="394">The two pre-matching filters run before any route is chosen.</text>
+		<text x="32" y="414">100 Continue is sent on the event loop as the request is handed to Jersey, before SignatureFilter has run.</text>
+		<text x="32" y="434">Anything pipelined behind a request waits in held until its response commits, so responses never interleave.</text>
+	</g>
+</svg>
