@@ -19,6 +19,12 @@
 **Upcoming**
 - [Network storage](Network-storage)
   - [Erasure coding](Erasure-coding)
+- [S3 endpoint](S3-endpoint)
+  - [S3 implementation](S3-implementation)
+    - [Server and authentication](S3-server-and-authentication)
+    - [Namespace index](S3-namespace-index)
+    - [Blob layer and cache](S3-blob-layer-and-cache)
+    - [Features](S3-features)
 - [Ledger](Ledger)
   - [Running a ledger node](Running-a-ledger-node)
   - [Ledger command line](Ledger-command-line)
