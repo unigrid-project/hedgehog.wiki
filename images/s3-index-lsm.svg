@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The namespace index as a log-structured merge tree</title>
+	<desc id="desc">A write is appended to the journal and forced, then applied to the active memtable. Journal, memtables and the root file are node-local. A flush turns the frozen memtable into the newest run, an immutable blob in network storage. The root file names the manifest blob, which lists the runs. A read asks the active memtable, the frozen memtable, then the runs newest first, and the first hit wins.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+		<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#3d8b5a"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="500" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">The namespace index</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">A read asks the memtables, then the runs newest first, and the first hit wins. A flush turns the frozen memtable into the newest run.</text>
+
+	<rect x="200" y="86" width="200" height="308" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="214" y="110" font-size="15" font-weight="bold" fill="#1f2933">Node-local</text>
+	<rect x="440" y="86" width="488" height="308" rx="10" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="454" y="110" font-size="15" font-weight="bold" fill="#1f2933">Network storage, immutable blobs</text>
+
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="24" y="157" width="72" height="44" rx="6" fill="#eef0f3" stroke="#7a8591" stroke-width="1.5"/>
+		<text x="60" y="184" font-weight="bold">write</text>
+
+		<rect x="214" y="124" width="172" height="44" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="300" y="142" font-weight="bold">journal files</text>
+		<text x="300" y="159" font-size="12" fill="#3d4a57">journal, journal.frozen</text>
+		<rect x="214" y="190" width="172" height="44" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="300" y="208" font-weight="bold">active memtable</text>
+		<text x="300" y="225" font-size="12" fill="#3d4a57">takes new writes</text>
+		<rect x="214" y="258" width="172" height="44" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="300" y="276" font-weight="bold">frozen memtable</text>
+		<text x="300" y="293" font-size="12" fill="#3d4a57">being flushed</text>
+		<rect x="214" y="336" width="172" height="44" rx="6" fill="#ffffff" stroke="#3b6ea8"/>
+		<text x="300" y="354" font-weight="bold">root file</text>
+		<text x="300" y="371" font-size="12" fill="#3d4a57">id of the manifest</text>
+
+		<rect x="456" y="258" width="110" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="511" y="276" font-weight="bold">run 0</text>
+		<text x="511" y="293" font-size="12" fill="#3d4a57">newest</text>
+		<rect x="606" y="258" width="110" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="661" y="285" font-weight="bold">run 1</text>
+		<text x="761" y="285" font-weight="bold">⋯</text>
+		<rect x="806" y="258" width="110" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="861" y="276" font-weight="bold">run k</text>
+		<text x="861" y="293" font-size="12" fill="#3d4a57">oldest</text>
+		<rect x="600" y="336" width="180" height="44" rx="6" fill="#ffffff" stroke="#3d8b5a"/>
+		<text x="690" y="354" font-weight="bold">manifest blob</text>
+		<text x="690" y="371" font-size="12" fill="#3d4a57">runs, pending blobs</text>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="2" fill="none" marker-end="url(#head)">
+		<line x1="96" y1="170" x2="212" y2="148"/>
+		<line x1="96" y1="188" x2="212" y2="210"/>
+		<line x1="386" y1="358" x2="598" y2="358"/>
+	</g>
+	<g stroke="#4a5560" stroke-width="2" fill="none" stroke-dasharray="2 4" marker-end="url(#head)">
+		<line x1="300" y1="234" x2="300" y2="256"/>
+		<line x1="386" y1="280" x2="454" y2="280"/>
+		<line x1="566" y1="280" x2="604" y2="280"/>
+		<line x1="716" y1="280" x2="744" y2="280"/>
+		<line x1="778" y1="280" x2="804" y2="280"/>
+	</g>
+	<g stroke="#3d8b5a" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#green)">
+		<path d="M386,266 C430,212 505,212 511,256"/>
+		<line x1="640" y1="336" x2="530" y2="304"/>
+		<line x1="680" y1="336" x2="664" y2="304"/>
+		<line x1="740" y1="336" x2="846" y2="304"/>
+	</g>
+	<g font-size="12" fill="#3d4a57">
+		<text x="102" y="146">append, force</text>
+		<text x="132" y="218">apply</text>
+		<text x="420" y="298" text-anchor="middle">read</text>
+		<text x="463" y="214" text-anchor="middle">flush</text>
+		<text x="420" y="346" text-anchor="middle">names</text>
+		<text x="546" y="336">lists</text>
+	</g>
+
+	<g font-size="13" fill="#1f2933">
+		<line x1="32" y1="428" x2="72" y2="428" stroke="#4a5560" stroke-width="2" marker-end="url(#head)"/>
+		<text x="82" y="432">a write, and the root naming the manifest</text>
+		<line x1="400" y1="428" x2="440" y2="428" stroke="#4a5560" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#head)"/>
+		<text x="450" y="432">the order a read asks in</text>
+		<line x1="660" y1="428" x2="700" y2="428" stroke="#3d8b5a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#green)"/>
+		<text x="710" y="432">flush, and what a manifest lists</text>
+		<text x="32" y="470" fill="#3d4a57">Writers queue on one lock, flushes and compactions on another, and readers take the current snapshot without a lock.</text>
+	</g>
+</svg>
