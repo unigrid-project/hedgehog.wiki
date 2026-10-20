@@ -32,7 +32,8 @@ The interface is a set of web resources, grouped by purpose:
   the node down.
 * **S3-style buckets.** A small subset of the Amazon S3 object-store operations (create, list and delete
   buckets; put, get, copy, list and delete objects) kept in the node's own data directory. These files stay
-  on the one node and are not replicated.
+  on the one node and are not replicated. On the `s3` branch they are gone, replaced by the
+  [S3 endpoint](S3-endpoint) on a port of its own.
 
 ## How it works
 
@@ -73,7 +74,8 @@ the file and is sent in a header rather than in the URL.
 **Body limits.** The server bounds every request body before a resource reads it: 1 MiB on every path but the
 storage uploads (`/storage` and the S3-style buckets), which take up to 64 GiB, or `--restmaxupload` if that is
 larger. A body above its limit is answered with 413 and the connection is closed. A body of any other path
-that is not complete within 30 seconds is answered with 408.
+that is not complete within 30 seconds is answered with 408. On the `s3` branch the S3-style buckets and
+`--restmaxupload` are gone.
 
 ## The ledger endpoints
 
@@ -206,13 +208,13 @@ all 16 for good.
 | Peer-to-peer port, for comparison | `52883`, listening on all addresses by default |
 | Authentication | Bearer token on every request (`--resttoken`, `HEDGEHOG_REST_TOKEN` or `rest.token`) |
 | Largest file through `/storage` | 64 GiB |
-| Largest upload to the S3-style buckets | 1 GiB by default (`--restmaxupload`) |
+| Largest upload to the S3-style buckets | 1 GiB by default (`--restmaxupload`); gone on the `s3` branch, see [S3 endpoint](S3-endpoint) |
 | Largest request body | 1 MiB, 64 GiB on the storage uploads; 413 above it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
 | Largest body of `POST /ledger/transaction` | 4096 bytes, answered with 413 above it |
 | Submits that may wait at once | 16, and a place is freed after 60 seconds at the latest |
 | Wait for the ledger's answer to a submit | 10 seconds, then 504 |
-| Data format | JSON; XML for the S3-style buckets |
+| Data format | JSON; XML for the S3-style buckets, which the `s3` branch removes |
 | Protocol versions reported by `/version` | `hedgehog/0.0.4`, `gridspork/0.0.4` |
 
 ## In the source

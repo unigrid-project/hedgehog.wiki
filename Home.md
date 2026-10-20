@@ -15,7 +15,8 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
   them. See
   [Grid sporks](Grid-sporks).
 - **A REST interface.** A node is controlled over HTTPS, which also serves an S3-compatible object
-  store, and the command-line client is built on it. See [REST interface](REST-interface).
+  store, and the command-line client is built on it. See [REST interface](REST-interface). On the `s3`
+  branch the object store is replaced by the [S3 endpoint](S3-endpoint) on a port of its own.
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
 
@@ -27,6 +28,8 @@ Release 0.0.8 does not have gridnodes or network storage yet.
   gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
   gridnodes rebuild missing fragments among themselves while the owner is offline. See
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
+- **An S3 endpoint.** The Amazon S3 API over network storage, for the AWS SDKs, rclone, restic and other S3
+  clients. It is on the `s3` branch and not part of a release. See [S3 endpoint](S3-endpoint).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
   by more than two thirds of them. It is on the `ledger-node` branch and not part of a release. A daemon
   started with `--ledger` runs it, taking its mints, blacklist and fees from the sporks. See [Ledger](Ledger)
@@ -39,6 +42,7 @@ Release 0.0.8 does not have gridnodes or network storage yet.
 | To run a node | [Running Hedgehog](Running-Hedgehog) |
 | The whole picture in ten minutes | [Architecture overview](Architecture-overview) |
 | What makes the storage durable and private | [Network storage](Network-storage), then [Erasure coding](Erasure-coding) |
+| To use network storage from S3 clients | [S3 endpoint](S3-endpoint) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
 | To run a node of the upcoming ledger | [Running a ledger node](Running-a-ledger-node) |
 | To read the ledger, send coins, claim or vote | [Ledger command line](Ledger-command-line) |

@@ -58,7 +58,8 @@ flowchart LR
 
 Three Maven modules make up the project: `application` holds nearly everything, `common` holds only the
 version and data-directory helpers, and `native-image` wraps the program and a Java runtime into one
-executable. The component wiring and startup order are described in
+executable. The `s3` branch adds a fourth, `s3/` (`hedgehog-s3`), with the [S3 endpoint](S3-endpoint), see
+[S3 implementation](S3-implementation). The component wiring and startup order are described in
 [CDI container and component lifecycle](CDI-container-and-component-lifecycle), and the build and test
 tooling in [Build, testing and native image](Build-testing-and-native-image).
 
@@ -85,8 +86,9 @@ tooling in [Build, testing and native image](Build-testing-and-native-image).
 | Change signed by one key | Expires after 60 minutes unless a second key co-signs it |
 | Gridnode announcement | Renewed every 5 minutes |
 | Storage sizes | 1 MiB chunks cut into 64 KiB fragments, the storage spork defaults |
-| Largest REST upload | 1 GiB, set with `--restmaxupload` |
-| Data directory on Linux | `~/.local/share/hedgehog`, holding `spork.db`, `rest.token` and `s3data/` |
+| Largest REST upload | 1 GiB, set with `--restmaxupload`; the option is gone on the `s3` branch |
+| Data directory on Linux | `~/.local/share/hedgehog`, holding `spork.db`, `rest.token` and `s3data/`, which the `s3` branch replaces with `s3/` |
+| S3 endpoint | On the `s3` branch only: port 52885, see [S3 endpoint](S3-endpoint) |
 
 ## In the source
 
