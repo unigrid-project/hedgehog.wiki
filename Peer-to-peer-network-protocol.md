@@ -57,6 +57,8 @@ sequenceDiagram
 
 - **Peers.** Every three minutes each node sends its whole list of known nodes to every connection.
   Receivers add the ones they have not seen, so knowledge of the network spreads without any directory.
+  On the `s3` branch, a `HELLO` from a known peer replaces the connection that peer made before, while a
+  connection the node dialed itself stays.
 - **Sporks.** A spork is accepted only when it carries two signatures from different network keys and
   extends the signature history of the one it replaces. A node that accepts one passes it on to all of its
   connections. Proposals that have only one signature are held and forwarded in the same way.
@@ -65,7 +67,9 @@ sequenceDiagram
   one it already has. It then forwards the entry to every peer except the sender. Entries that are not
   refreshed for 30 minutes expire.
 - **Latency.** Both sides ping every three minutes. The node that dialed records the round trip, and the
-  REST interface reports it with each node (see [REST interface](REST-interface)).
+  REST interface reports it with each node (see [REST interface](REST-interface)). On the `s3` branch the
+  pings go out every 20 seconds and the QUIC idle timeout is 1 minute, so a dead or restarted peer is noticed
+  within about a minute.
 
 ## Security
 
@@ -85,8 +89,8 @@ peer address and become invalid when the node restarts.
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
 | Protocol identifiers | `hedgehog/0.0.4`, `gridspork/0.0.4` |
 | Frame | 8-byte header, magic `0xBABE`, at most 256 MiB |
-| Connection limits | 512 streams, 15 minutes idle timeout, 2 second connect timeout |
-| Ping, peers, sporks | Every 3 minutes |
+| Connection limits | 512 streams, 15 minutes idle timeout (1 minute on the `s3` branch), 2 second connect timeout |
+| Ping, peers, sporks | Every 3 minutes; pings every 20 seconds on the `s3` branch |
 | Gridnode announcements | Every 5 minutes; expire after 30 minutes |
 | Reconnect pause | 30 seconds plus 3 seconds per known node |
 | Storage request timeout | 10 seconds |
