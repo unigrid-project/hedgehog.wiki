@@ -20,7 +20,8 @@ page is a first overview of how that communication works, for readers who want t
   returns if a seed or another peer announces it again.
 - **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.4` and `gridspork/0.0.4`
   during the handshake. A node that shares none of them cannot connect, and the other side logs that it
-  is running an incompatible release.
+  is running an incompatible release. The `socks-proxy` branch offers other identifiers, see
+  [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
 
 ## What nodes say to each other
 
@@ -87,7 +88,7 @@ peer address and become invalid when the node restarts.
 | Default port | `52883` (`--netport` or `-p`) |
 | Default bind address | `0.0.0.0` (`--nethost` or `-H`) |
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
-| Protocol identifiers | `hedgehog/0.0.4`, `gridspork/0.0.4` |
+| Protocol identifiers | `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog/0.0.5` first on the `socks-proxy` branch |
 | Frame | 8-byte header, magic `0xBABE`, at most 256 MiB |
 | Connection limits | 512 streams, 15 minutes idle timeout (1 minute on the `s3` branch), 2 second connect timeout |
 | Ping, peers, sporks | Every 3 minutes; pings every 20 seconds on the `s3` branch |
