@@ -93,6 +93,7 @@ the node.
 | --- | --- | --- |
 | 52883, UDP | Other nodes, over QUIC | Allow inbound traffic if you want others to connect to you |
 | 52884, TCP | The REST interface | Leave it on `localhost`, the default |
+| 52885, TCP | The [S3 endpoint](S3-endpoint), on the `s3` branch only | Leave it on `localhost`, the default |
 
 The REST interface controls the node and its certificate is not verified by clients, so do not expose it
 beyond the machine, see [REST interface](REST-interface). Change the ports with `--netport` and `--restport`.
@@ -112,7 +113,7 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
 | `--resttoken` | see below | Bearer token every REST request must carry |
-| `--restmaxupload` | 1 GiB | Largest upload accepted by the S3-compatible store, in bytes |
+| `--restmaxupload` | 1 GiB | Largest upload accepted by the S3-compatible store, in bytes; gone on the `s3` branch, whose options are on [S3 endpoint](S3-endpoint#options) |
 | `-s`, `--snapshot` | `bootstrap.dat` in the data directory | Snapshot file, for the `bootstrap` commands |
 | `-h`, `--help` | | Show the options of a command |
 | `-V`, `--version` | | Print the version |
@@ -134,7 +135,7 @@ The command line is the whole configuration.
 | `bootstrap.dat` | The legacy chain snapshot, about 556 MB |
 | `spork.db` | The signed network settings the node has accepted |
 | `rest.token` | The REST token, readable only by its owner |
-| `s3data/` | Buckets and objects of the local S3-compatible store |
+| `s3data/` | Buckets and objects of the local S3-compatible store; on the `s3` branch `s3/` instead, see [S3 endpoint](S3-endpoint#files) |
 | a folder named by a long hash | The unpacked runtime of an executable, safe to delete |
 
 Deleting `bootstrap.dat` makes the next start download it again. On Linux, set `XDG_DATA_HOME` to keep the

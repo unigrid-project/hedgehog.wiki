@@ -109,7 +109,8 @@ history. Pieces travel over the existing peer connections described in
 * Placement ignores where gridnodes run, so nothing keeps a file's pieces within one country or the EU.
 * A delete relies on gridnodes obeying it. One that ignores it keeps its pieces and still serves them.
 * The S3-compatible `/bucket` and `/storage-object` endpoints are a separate feature. They keep plain
-  files in the local data directory and do not use this network storage.
+  files in the local data directory and do not use this network storage. On the `s3` branch the
+  [S3 endpoint](S3-endpoint) replaces them and stores its objects in network storage.
 
 ## In the source
 

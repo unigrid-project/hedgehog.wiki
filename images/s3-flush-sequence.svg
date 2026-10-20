@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The flush sequence of the namespace index</title>
+	<desc id="desc">A flush freezes the journal and memtable, stores the run blob, stores the manifest blob, replaces the root file, swaps the snapshot and releases the frozen journal. Replacing the root is the commit point. A crash before it leaves the old root, and both journals replay every write; a run or manifest already stored is named by nothing. A crash after it leaves the new root holding the writes, and the frozen journal replays once more, harmlessly.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
+		</marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="400" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">The flush sequence</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Tree.flush runs these steps in order. Moving the root file is the single step that commits.</text>
+
+	<text x="634" y="102" font-size="12" font-weight="bold" fill="#c27a2c" text-anchor="middle">commit point</text>
+
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<rect x="32" y="114" width="126" height="90" rx="6" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="95" y="140" font-weight="bold">1. freeze</text>
+		<text x="95" y="162" font-size="12" fill="#3d4a57">rename journal,</text>
+		<text x="95" y="179" font-size="12" fill="#3d4a57">new memtable</text>
+		<rect x="186" y="114" width="126" height="90" rx="6" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="249" y="140" font-weight="bold">2. store</text>
+		<text x="249" y="162" font-size="12" fill="#3d4a57">the run blob</text>
+		<rect x="340" y="114" width="126" height="90" rx="6" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="403" y="140" font-weight="bold">3. store</text>
+		<text x="403" y="162" font-size="12" fill="#3d4a57">the manifest blob</text>
+		<rect x="494" y="114" width="126" height="90" rx="6" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
+		<text x="557" y="140" font-weight="bold">4. replace</text>
+		<text x="557" y="162" font-size="12" fill="#3d4a57">root: write tmp,</text>
+		<text x="557" y="179" font-size="12" fill="#3d4a57">force, move, sync</text>
+		<rect x="648" y="114" width="126" height="90" rx="6" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="711" y="140" font-weight="bold">5. swap</text>
+		<text x="711" y="162" font-size="12" fill="#3d4a57">the snapshot</text>
+		<rect x="802" y="114" width="126" height="90" rx="6" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
+		<text x="865" y="140" font-weight="bold">6. release</text>
+		<text x="865" y="162" font-size="12" fill="#3d4a57">delete the</text>
+		<text x="865" y="179" font-size="12" fill="#3d4a57">frozen journal</text>
+	</g>
+
+	<g stroke="#4a5560" stroke-width="2" fill="none" marker-end="url(#head)">
+		<line x1="158" y1="159" x2="184" y2="159"/>
+		<line x1="312" y1="159" x2="338" y2="159"/>
+		<line x1="466" y1="159" x2="492" y2="159"/>
+		<line x1="620" y1="159" x2="646" y2="159"/>
+		<line x1="774" y1="159" x2="800" y2="159"/>
+	</g>
+	<line x1="634" y1="108" x2="634" y2="222" stroke="#c27a2c" stroke-width="2" stroke-dasharray="6 4"/>
+
+	<path d="M32,220 v6 H620 v-6" fill="none" stroke="#3b6ea8" stroke-width="1.5"/>
+	<path d="M648,220 v6 H928 v-6" fill="none" stroke="#3d8b5a" stroke-width="1.5"/>
+	<g font-size="13" fill="#1f2933" text-anchor="middle">
+		<text x="326" y="250" font-weight="bold">A crash in here</text>
+		<text x="326" y="270">leaves the old root, and both journals replay every write.</text>
+		<text x="326" y="288">A run or manifest already stored is named by nothing.</text>
+		<text x="788" y="250" font-weight="bold">A crash in here</text>
+		<text x="788" y="270">leaves the new root holding the writes.</text>
+		<text x="788" y="288">The frozen journal replays</text>
+		<text x="788" y="306">once more, harmlessly.</text>
+	</g>
+
+	<g font-size="13" fill="#3d4a57">
+		<text x="32" y="348">A journal.frozen found at open means a flush was interrupted: it takes in the active journal's records and replaces it.</text>
+		<text x="32" y="368">Records hold absolute values, so replaying one twice does no harm. The next flush first finishes a frozen memtable left behind.</text>
+	</g>
+</svg>
