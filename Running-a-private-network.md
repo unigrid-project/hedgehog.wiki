@@ -22,10 +22,15 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
 
 1. Make a key for each validator, `hedgehog util ledger-key-generate <file>`, and keep the public keys it prints.
 2. Put a snapshot in the data directory of every node as `bootstrap.dat`. A snapshot that is there is not
-   downloaded again.
+   downloaded again. A node uses it only if one of its own board keys signed it, so the published snapshot,
+   signed by the real keys, does not do: cut its signature off a copy and sign the copy with
+   `hedgehog bootstrap sign`. The genesis commits to the content, which stays the same.
 3. Make the genesis from the snapshot and the public keys with `hedgehog util ledger-genesis`, see
    [Running a ledger node](Running-a-ledger-node#the-genesis), and give the same file to every node.
 4. Start each node with `--ledger --ledger-genesis <file> --ledger-key <file>`.
 5. Set the mint supply, mint storage, fee and blacklist sporks with the private board keys, the second key
    co-signing, see [Ledger sporks](Ledger-sporks). Until then `hedgehog cli ledger info` lists them as unset.
 6. Check that every node shows the same chain id, that it is running and that the validators sign.
+
+`rehearsal/ledger-rehearsal.sh` in the source does all of this for four nodes on one machine, and sends a mint
+and a transfer through them.
