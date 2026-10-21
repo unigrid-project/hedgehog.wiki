@@ -63,10 +63,10 @@ spork applies to the streams and associations that start after it arrives.
 | `sessionIdleSeconds` | 300 | 1 to 65535 | Time without traffic after which a connection is closed |
 | `communicationFlags` | 3 | 0 to 3 | `0x01` allows `CONNECT`, `0x02` allows `UDP ASSOCIATE` |
 
-### The same id on the ledger branch
+### The same id on master
 
-On the `ledger-node` branch the id 1040 belongs to the ledger blacklist, see [Ledger sporks](Ledger-sporks). The
-two branches have not been reconciled, so a network cannot run both as they stand.
+On the `master` branch the id 1040 belongs to the ledger blacklist, see [Ledger sporks](Ledger-sporks). The two
+branches have not been reconciled, so a network cannot run both as they stand.
 
 ## Using it from a client
 

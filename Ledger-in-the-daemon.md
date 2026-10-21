@@ -1,8 +1,5 @@
 # Ledger in the daemon
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). The ledger module knows nothing of options, files,
 sporks or threads; it asks for them through interfaces. This page covers the classes of the `application`
 module that supply them: the options and their checks, the genesis and key files, the snapshot, the

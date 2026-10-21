@@ -1,8 +1,5 @@
 # Ledger encoding
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). This page gives the bytes of everything the ledger
 signs, stores or sends, what each signature covers, and how hashes, roots and references are made.
 

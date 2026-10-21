@@ -1,8 +1,5 @@
 # Ledger implementation
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 These pages are for a reader who wants to open the code of the ledger or to build on it. The concepts, what
 the ledger records, how a block is agreed and why it needs more than two thirds of the validators, are on
 the [Ledger](Ledger) page. This page gives the module, its classes and its API. The detail is on these

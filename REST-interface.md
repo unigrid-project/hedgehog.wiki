@@ -1,8 +1,7 @@
 # REST interface
 
-> **After 0.0.8.** The gridnode endpoints, file storage through `/storage` with its 64 GiB limit, and the
-> storage settings spork are on the `master` branch and not in release 0.0.8. The `/ledger` endpoints are on
-> the `ledger-node` branch only, see [Ledger](Ledger).
+> **After 0.0.8.** The gridnode endpoints, file storage through `/storage` with its 64 GiB limit, the
+> storage settings spork and the `/ledger` endpoints are on the `master` branch and not in release 0.0.8.
 
 A running Hedgehog node can be controlled and queried over HTTPS, on a port separate from the one it uses
 to talk to other nodes. Operators use it to manage the network settings the board maintains, to inspect

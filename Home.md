@@ -19,6 +19,10 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
   branch the object store is replaced by the [S3 endpoint](S3-endpoint) on a port of its own.
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
+- **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
+  by more than two thirds of them. A daemon started with `--ledger` runs it, taking its mints, blacklist and
+  fees from the sporks. It is on the `master` branch and not in release 0.0.8. See [Ledger](Ledger) and
+  [Running a ledger node](Running-a-ledger-node).
 
 ## Upcoming
 
@@ -33,10 +37,6 @@ Release 0.0.8 does not have gridnodes or network storage yet.
 - **A SOCKS5 proxy.** A local SOCKS5 server whose TCP and UDP traffic leaves the network at a gridnode,
   sealed between the client and that exit. It is on the `socks-proxy` branch and not part of a release. See
   [SOCKS proxy](SOCKS-proxy).
-- **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
-  by more than two thirds of them. It is on the `ledger-node` branch and not part of a release. A daemon
-  started with `--ledger` runs it, taking its mints, blacklist and fees from the sporks. See [Ledger](Ledger)
-  and [Running a ledger node](Running-a-ledger-node).
 
 ## Where to start
 
@@ -48,7 +48,7 @@ Release 0.0.8 does not have gridnodes or network storage yet.
 | To use network storage from S3 clients | [S3 endpoint](S3-endpoint) |
 | To send traffic through the network | [SOCKS proxy](SOCKS-proxy) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
-| To run a node of the upcoming ledger | [Running a ledger node](Running-a-ledger-node) |
+| To run a ledger node | [Running a ledger node](Running-a-ledger-node) |
 | To read the ledger, send coins, claim or vote | [Ledger command line](Ledger-command-line) |
 | To talk to a node | [REST interface](REST-interface) |
 | To build, test or package the code | [Build, testing and native image](Build-testing-and-native-image) |

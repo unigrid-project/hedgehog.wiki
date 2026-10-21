@@ -1,14 +1,12 @@
 # Ledger
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change. A daemon started with `--ledger` runs the ledger, but no genesis comes with the node, see
-> [Not there yet](#not-there-yet).
-
 The ledger is a small chain that Hedgehog nodes keep together: a record of account balances and of the
 validators that maintain it. Every block carries a certificate, the signatures of more than two thirds of
 the validators, so a node that holds the blocks can check the whole history on its own. The rules and the
 consensus engine are in their own Maven module, `ledger`. The `application` module depends on it, carries
 its messages over the node's QUIC connections and answers its questions from the [Grid sporks](Grid-sporks).
+It is on the `master` branch and not in release 0.0.8. A daemon started with `--ledger` runs the ledger, but
+no genesis comes with the node, see [Not there yet](#not-there-yet).
 
 The name is unrelated to the ledger entries of the [Legacy chain snapshot](Legacy-chain-snapshot), which
 hold the history of the earlier chain.

@@ -2,7 +2,8 @@
 
 > **After 0.0.8.** The storage spork, type 1030, with its REST resource and `gridspork-get` and
 > `gridspork-set` support, is on the `master` branch and not in release 0.0.8. So are the `block`, `cliff`
-> and `percent` fields of a vesting schedule. Release 0.0.8 has the mint storage, mint supply, vesting
+> and `percent` fields of a vesting schedule, the ledger blacklist and ledger fee sporks, and the mint
+> storage entries that name a ledger account. Release 0.0.8 has the mint storage, mint supply, vesting
 > storage and statistics key sporks, and all of the co-signing described below.
 
 A *grid spork* is a small, signed settings record that every node on the Unigrid network holds and
@@ -25,8 +26,8 @@ node keeps at most one spork of each type.
 | [Storage](#storage-1030) | 1030 | The parameters of [Network storage](Network-storage) | A *set*: replaces the value |
 | [Statistics public key](#statistics-public-key-2001) | 2001 | A public key held as text | Cannot be changed from Hedgehog |
 
-The upcoming `ledger-node` branch adds two more, the ledger blacklist (1040) and the ledger fee (1050), and
-gives the mint sporks a use, see [Ledger sporks](Ledger-sporks). The upcoming `socks-proxy` branch uses the
+The [Ledger](Ledger) adds two more, the ledger blacklist (1040) and the ledger fee (1050), and gives the
+mint sporks a use, see [Ledger sporks](Ledger-sporks). The upcoming `socks-proxy` branch uses the
 id 1040 for the communication spork instead, which switches on the [SOCKS proxy](SOCKS-proxy).
 
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
@@ -40,11 +41,11 @@ amount of coins. One entry credits that amount to the address at that height. Th
 mint these amounts, so Hedgehog adds those whose height lies above the current chain height to the
 balance that `/bootstrap/address` reports, see [Legacy chain snapshot](Legacy-chain-snapshot).
 
-The upcoming [Ledger](Ledger) has no block heights, so it turns each height into a time: the time of the
-last block of the snapshot plus one minute for every height after it. It mints the amount when that time
-comes. Entries at or below the snapshot's last height are already in the snapshot balances and are never
-minted again. On the `ledger-node` branch an entry may also name a ledger account, with a time in seconds
-in place of the height, see [Ledger sporks](Ledger-sporks#mint-storage).
+The [Ledger](Ledger) has no block heights, so it turns each height into a time: the time of the last block
+of the snapshot plus one minute for every height after it. It mints the amount when that time comes.
+Entries at or below the snapshot's last height are already in the snapshot balances and are never minted
+again. An entry may also name a ledger account, with a time in seconds in place of the height, see
+[Ledger sporks](Ledger-sporks#mint-storage).
 
 Nothing checks the addresses, heights or amounts of an entry, and an entry with the same address and
 height as an existing one replaces its amount.
@@ -56,9 +57,9 @@ Read it with `gridspork-get mint-storage`. Propose an entry with
 ### Mint supply (1010)
 
 Holds one number, the maximum coin supply, which is zero until a value is set. Hedgehog stores and
-distributes it and shows it in `GET /gridspork`, but nothing enforces it; the upcoming ledger mints
-nothing beyond it. It is the only spork of a release with the *governed* flag, which is meant to send a
-change to a vote of the network. Nothing checks that flag yet.
+distributes it and shows it in `GET /gridspork`, and the [Ledger](Ledger) mints nothing beyond it. Release
+0.0.8 enforces nothing of it. It is the only spork of a release with the *governed* flag, which is meant to
+send a change to a vote of the network. Nothing checks that flag yet.
 
 Read it with `gridspork-get mint-supply`. Propose a value with
 `gridspork-set mint-supply -D <number> -k <key>`, or with `PUT /gridspork/mint-supply`.

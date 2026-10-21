@@ -1,8 +1,5 @@
 # Ledger sporks
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change. The blacklist and fee sporks exist only on that branch.
-
 Part of [Ledger](Ledger). The ledger takes its policy from four [Grid sporks](Grid-sporks): what to mint and
 when, how much may exist, which legacy addresses may not claim, and the lowest fee of a transfer. Each is
 changed by two board keys like any other spork. This page says what each one means to the ledger and how to

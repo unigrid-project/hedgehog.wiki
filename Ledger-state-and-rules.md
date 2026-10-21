@@ -1,8 +1,5 @@
 # Ledger state and rules
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). This page covers what `LedgerState` holds, the order
 in which it checks every transaction and block, how fees and rounds are settled, and how the waiting
 transactions and heartbeats are kept. Why the rules are what they are is on the [Ledger](Ledger) page.

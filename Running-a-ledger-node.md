@@ -1,18 +1,16 @@
 # Running a ledger node
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change. No genesis comes with the node yet, so a ledger runs only on a genesis that is given to it.
-
 Part of [Ledger](Ledger). A node runs the ledger when it is started with `--ledger`. It then follows the
 chain, checks every block and serves the blocks it holds to its peers. Given the key of a validator that the
-genesis lists, it also votes and signs blocks. Without `--ledger` a node behaves as one of the earlier
-release, and nothing on this page applies.
+genesis lists, it also votes and signs blocks. No genesis comes with the node yet, so a ledger runs only on a
+genesis that is given to it. Without `--ledger` a node behaves as one of the earlier release, and nothing on
+this page applies.
 
 ## What a ledger node needs
 
 | | Observer | Validator |
 | --- | :---: | :---: |
-| A build of the `ledger-node` branch, see [Build, testing and native image](Build-testing-and-native-image) | yes | yes |
+| A build of the `master` branch, see [Build, testing and native image](Build-testing-and-native-image) | yes | yes |
 | `--ledger` | yes | yes |
 | The genesis of the chain, given with `--ledger-genesis` | yes | yes |
 | The bootstrap snapshot that the genesis names, `bootstrap.dat` in the data directory | yes | yes |

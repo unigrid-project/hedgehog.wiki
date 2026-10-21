@@ -1,8 +1,5 @@
 # Ledger storage
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). The ledger keeps two files: the block log, which
 holds every block, and the sign state, which holds what a validator has signed for the height it works on.
 The state itself is not stored.

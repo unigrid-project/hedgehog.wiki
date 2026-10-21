@@ -1,8 +1,5 @@
 # Ledger command line
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger](Ledger). The command `hedgehog cli ledger` reads the ledger of a running node and sends it
 transfers, claims and votes. It is a client of the `/ledger` endpoints of the [REST interface](REST-interface),
 so it works on any node that runs the ledger, also one on another machine. Every transaction is signed by the

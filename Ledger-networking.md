@@ -1,8 +1,5 @@
 # Ledger networking
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). This page covers `LedgerDriver`, which runs a node
 against a network, and the classes of the `application` module that carry the ledger over the node's QUIC
 connections. The ledger module has no socket code: the driver sees the network only through

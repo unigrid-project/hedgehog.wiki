@@ -1,8 +1,5 @@
 # Ledger consensus engine
 
-> **Upcoming.** This page describes the `ledger-node` branch. It is not part of a release, and details may
-> change.
-
 Part of [Ledger implementation](Ledger-implementation). This page covers `Consensus`, the voting side of one
 validator, the sign state that keeps it from signing twice, and `LedgerNode`, which ties both to a ledger.
 How a block is agreed, in words, is on the [Ledger](Ledger#how-a-block-is-made) page.

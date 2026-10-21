@@ -13,6 +13,19 @@
 - [Grid sporks](Grid-sporks)
 - [REST interface](REST-interface)
 
+**Ledger**
+- [Ledger](Ledger)
+  - [Running a ledger node](Running-a-ledger-node)
+  - [Ledger command line](Ledger-command-line)
+  - [Ledger sporks](Ledger-sporks)
+  - [Ledger implementation](Ledger-implementation)
+    - [Encoding](Ledger-encoding)
+    - [State and rules](Ledger-state-and-rules)
+    - [Consensus engine](Ledger-consensus-engine)
+    - [Storage](Ledger-storage)
+    - [Networking](Ledger-networking)
+    - [In the daemon](Ledger-in-the-daemon)
+
 **Releases**
 - [Legacy chain snapshot](Legacy-chain-snapshot)
 
@@ -28,14 +41,3 @@
 - [SOCKS proxy](SOCKS-proxy)
   - [Implementation](SOCKS-proxy-implementation)
   - [Chains](SOCKS-proxy-chains)
-- [Ledger](Ledger)
-  - [Running a ledger node](Running-a-ledger-node)
-  - [Ledger command line](Ledger-command-line)
-  - [Ledger sporks](Ledger-sporks)
-  - [Ledger implementation](Ledger-implementation)
-    - [Encoding](Ledger-encoding)
-    - [State and rules](Ledger-state-and-rules)
-    - [Consensus engine](Ledger-consensus-engine)
-    - [Storage](Ledger-storage)
-    - [Networking](Ledger-networking)
-    - [In the daemon](Ledger-in-the-daemon)
