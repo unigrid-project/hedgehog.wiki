@@ -20,16 +20,13 @@ vote for some blocks, which delays them.
 
 **A node that does not know waits.** A spork that is not set is a no, as the table shows. So is a spork that
 the node knows to be out of date: when a peer passes on a newer version, signed by the network keys, that
-this node has not stored yet, the node answers no for that spork until it has stored the newer one. This
-also holds for a newer version that the node turned down, for example a rival version of the history, until
+this node has not stored yet, the node answers no for that spork until it has stored the newer one. Only a
+version signed by two network keys counts. This also holds for a newer version that the node turned down, for example a rival version of the history, until
 the network settles on one. A peer without a network key cannot make a node wait.
 
-A proposal counts too. While a change waits for its second signature, every node that receives the proposal
-from a peer knows that a newer version is on its way, and answers no for that spork until the change is
-co-signed or the proposal lapses after 60 minutes. The node that the change is proposed on, through REST,
-waits as well, from the moment it signs the proposal, and does not rely on a copy coming back from its peers.
-For a blacklist that matters: claims are held back on every node, the proposing one too, so none is taken on
-the old list while the new one waits for its second signature.
+**A proposal changes nothing.** While a change waits for its second signature the nodes go on under the spork
+in force, so a single board key cannot hold the ledger back. The change takes effect on a node when it has
+stored the co-signed spork.
 
 ```mermaid
 sequenceDiagram
@@ -39,23 +36,23 @@ sequenceDiagram
     participant N as The other ledger nodes
     A->>NA: propose a new fee, signed once
     NA->>N: the proposal
-    Note over NA,N: the fee spork is behind on every node: no new transfer is taken
+    Note over NA,N: transfers are still judged on the old fee
     B->>N: co-sign the proposal
     N->>N: store the new fee spork
     Note over NA,N: transfers are judged on the new fee
 ```
 
-A renewal proposes every stored spork at once, so it holds all four until it is co-signed. Agree on a change
-before it is proposed, and co-sign it soon after, so that the part of the ledger it governs is not held up
-for long. A short lockout is the price of a blacklist that takes effect quickly.
+Agree on a change before it is proposed and co-sign it soon after: until the second signature the old rule
+stays in force, so a blacklist entry does not stop a claim of the listed address before then. A renewal
+proposes every stored spork at once and is no different.
 
 ## Before the ledger can run
 
-These are not in the code and are for the foundation to do:
+These are for the foundation to do:
 
-- make the Ed25519 keys of the validators, with `hedgehog util ledger-key-generate`, and put their public keys
-  in the genesis;
-- pin the snapshot release whose hash and total go into the genesis;
+- make the Ed25519 keys of the validators, with `hedgehog util ledger-key-generate`;
+- pin the snapshot release, and make the genesis from it and the public keys with `hedgehog util
+  ledger-genesis`, which writes the file and prints the snapshot hash, the total and the chain id;
 - set the mint supply spork, and the blacklist spork with the 67 addresses of legacy spork 18, so that claims
   can be taken;
 - set the fee spork, so that transfers can be taken.

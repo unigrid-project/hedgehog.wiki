@@ -101,6 +101,12 @@ cannot pass. The file is public: it holds no secret. Every node of a chain must 
 the chain id is computed from them and every signature on the chain covers the chain id. Spacing and the
 order of the fields do not matter, the order of the validators does.
 
+Make the file with `hedgehog util ledger-genesis <snapshot> --validator <key> --time <ms> --round-length <blocks>
+--output <file>`, giving `--validator` once for each validator in proposer order. It reads the snapshot for the
+hash and the total, refuses a malformed or repeated key and an output file that exists, writes the genesis and
+prints `snapshotHash`, `snapshotTotal`, `validators` and `chainId`. Operators compare the chain id with the one
+`hedgehog cli ledger info` shows.
+
 ## Where the files are
 
 The ledger keeps its files in the folder `ledger` of the data directory, see

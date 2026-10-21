@@ -111,6 +111,7 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `--no-seeds` | seeds on | Do not dial the seed nodes, `--seeds` turns them back on |
 | `--network-keys` | the four board keys | Replace the built-in board keys, comma-separated |
 | `--retired-network-keys` | three retired keys | Keys trusted only for reading old entries in the signature log |
+| `--ledger`, `--ledger-genesis`, `--ledger-key`, `--ledger-trusted` | ledger off | Run the ledger, see [Running a ledger node](Running-a-ledger-node#starting) |
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
 | `--resttoken` | see below | Bearer token every REST request must carry |
@@ -136,6 +137,7 @@ The command line is the whole configuration.
 | `bootstrap.dat` | The legacy chain snapshot, about 556 MB |
 | `spork.db` | The signed network settings the node has accepted |
 | `rest.token` | The REST token, readable only by its owner |
+| `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are) |
 | `s3data/` | Buckets and objects of the local S3-compatible store; on the `s3` branch `s3/` instead, see [S3 endpoint](S3-endpoint#files) |
 | a folder named by a long hash | The unpacked runtime of an executable, safe to delete |
 

@@ -278,7 +278,8 @@ sent by anyone: it comes from the sporks.
 
 ## Not there yet
 
-- **A genesis that comes with the node.** A ledger runs only on a genesis given with `--ledger-genesis`.
+- **A genesis that comes with the node.** A ledger runs only on a genesis given with `--ledger-genesis`, made
+  with `hedgehog util ledger-genesis`.
 - **A use for heartbeats.** Nothing reads whether the chain is progressing.
 - **A consequence for signing twice.** The engine records a validator that signs two different ballots in
   one view, but nothing penalises it.

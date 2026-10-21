@@ -16,6 +16,7 @@
 **Ledger**
 - [Ledger](Ledger)
   - [Running a ledger node](Running-a-ledger-node)
+  - [Running a private network](Running-a-private-network)
   - [Ledger command line](Ledger-command-line)
   - [Ledger sporks](Ledger-sporks)
   - [Ledger implementation](Ledger-implementation)

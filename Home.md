@@ -49,6 +49,7 @@ Release 0.0.8 does not have gridnodes or network storage yet.
 | To send traffic through the network | [SOCKS proxy](SOCKS-proxy) |
 | How the network is governed | [Grid sporks](Grid-sporks) |
 | To run a ledger node | [Running a ledger node](Running-a-ledger-node) |
+| To try the ledger on a network of your own | [Running a private network](Running-a-private-network) |
 | To read the ledger, send coins, claim or vote | [Ledger command line](Ledger-command-line) |
 | To talk to a node | [REST interface](REST-interface) |
 | To build, test or package the code | [Build, testing and native image](Build-testing-and-native-image) |
