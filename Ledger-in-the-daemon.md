@@ -328,11 +328,11 @@ before it decides on it, so a spork that this node turns down still tells it tha
 `isBehind(type, database)` is true when that time stamp is newer than the stored spork's, or when the type
 is not stored at all.
 
-A spork that this node proposes itself is recorded too, at once, with the source `local`: the REST resources
-that propose a spork, and the renewal, all do it. The proposing node therefore waits for the co-signature
-like every other node, and does not judge by the old spork meanwhile. That matters most for the blacklist,
-where a claim taken on the old list cannot be taken back; the price is a temporary lockout of what the spork
-governs.
+A spork sent to this node in wire form is recorded too, once its signature checks out, with the source
+`local`: `/gridspork/wire` records one before it decides whether it stores it or holds it as a proposal.
+A proposal taken in this way waits for the co-signature like every other, and the node does not judge by
+the old spork meanwhile. That matters most for the blacklist, where a claim taken on the old list cannot
+be taken back; the price is a temporary lockout of what the spork governs.
 
 - A spork counts only when the signature check that acceptance relies on passes: signed by two different
   current network keys, or, as a proposal, signed once by a current network key while a proposal of that
@@ -344,8 +344,8 @@ governs.
   than the stored one, and only when `VerifySlots` gives a turn: one check a second for each spork type and
   sending peer, and at most 32 a second for a type whoever sends. A flood of forged sporks from one peer uses
   up only that peer's turns. A spork that is turned away is not recorded, and since every peer sends the
-  sporks again and again, a genuine one gets its turn. A spork recorded as `local`, the node's own proposal,
-  takes no turn: it is asked for by the holder of the REST token and of a network key, and a proposal that is
+  sporks again and again, a genuine one gets its turn. A spork recorded as `local`, one a board member signed
+  and sent in wire form, takes no turn: the holder of the REST token submits it once, and a proposal that is
   turned away would not be sent again by anyone.
 - A time stamp more than 10 minutes ahead of the node's clock is recorded as 10 minutes ahead, and a proposal
   counts only for the 60 minutes a node holds it, so a replayed old proposal cannot hold a node back.

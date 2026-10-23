@@ -48,12 +48,13 @@ Entries at or below the snapshot's last height are already in the snapshot balan
 again. An entry may also name a ledger account, with a time in seconds in place of the height, see
 [Ledger sporks](Ledger-sporks#mint-storage).
 
-Nothing checks the addresses, heights or amounts of an entry, and an entry with the same address and
-height as an existing one replaces its amount.
+An entry with the same address and height as an existing one replaces its amount.
 
 Read it with `gridspork-get mint-storage`. Propose an entry with
-`gridspork-grow mint-storage --address <address> --height <height> -D <amount> -k <key>`, or with
-`PUT /gridspork/mint-storage/{address}/{height}`.
+`gridspork-grow mint-storage --address <address> --height <height> -D <amount>`, with a board key in `-k`,
+`--key-file` or `$HEDGEHOG_BOARD_KEY`; the command signs the next version on the machine and hands it to
+the node in wire form. `GET /gridspork/mint-storage/{address}/{height}` reads one entry back. No JSON
+request changes a spork.
 
 ### Mint supply (1010)
 
@@ -63,7 +64,8 @@ distributes it and shows it in `GET /gridspork`, and the [Ledger](Ledger) mints 
 send a change to a vote of the network. Nothing checks that flag yet.
 
 Read it with `gridspork-get mint-supply`. Propose a value with
-`gridspork-set mint-supply -D <number> -k <key>`, or with `PUT /gridspork/mint-supply`.
+`gridspork-set mint-supply -D <number>` and a board key; the command signs it on the machine and hands it to
+the node in wire form. No JSON request changes a spork.
 
 ### Vesting storage (1020)
 
@@ -78,9 +80,9 @@ Holds one vesting schedule per address. A schedule has these fields:
 | `cliff`, `percent`, `block` | Stored with the schedule; Hedgehog gives them no meaning (after 0.0.8) |
 
 Hedgehog stores and distributes the schedules and calculates no releases from them. Proposing a schedule
-for an address replaces the schedule that address already has. There is no CLI command for this spork:
-read it with `GET /gridspork/vesting-storage` or `GET /gridspork/vesting-storage/{address}`, and propose
-with `PUT /gridspork/vesting-storage/{address}` and a JSON schedule as the body.
+for an address replaces the schedule that address already has. No command sets this spork: it can be
+submitted only in wire form, by a program that builds and signs the spork itself. Read it with
+`GET /gridspork/vesting-storage` or `GET /gridspork/vesting-storage/{address}`.
 
 ### Storage (1030)
 
@@ -109,8 +111,9 @@ fragments of a chunk within 255 fragments. The REST interface answers 400 with t
 breaks a rule. A node does not validate a value that arrives from a peer, but it keeps storage switched
 off while its stored value is invalid.
 
-Read it with `gridspork-get storage`. Propose a value with `gridspork-set storage -D '<json>' -k <key>`,
-which prints only the HTTP reason phrase, such as `Accepted`, or with `PUT /gridspork/storage`.
+Read it with `gridspork-get storage`. Propose a value with `gridspork-set storage -D '<json>'` and a board
+key; the command prints the stored and proposed data, signs on the machine and prints the answer, such as
+`202 Accepted` and the proposal with its digest. No JSON request changes a spork.
 
 ### Statistics public key (2001)
 
@@ -123,8 +126,11 @@ described below.
 
 Trust comes from a short list of public keys, the *network keys*. The default of the `--network-keys`
 option is the four board keys of Stiftelsen The Unigrid Foundation, and an operator can override it on
-the command line. Three older foundation keys are kept as *retired keys*: they can no longer approve
-anything, but they let a spork's history name who signed earlier versions.
+the command line. Three older foundation keys are kept as *retired keys*: they approve nothing, but they
+let a spork's history name who signed earlier versions. The signing commands read the
+same lists: `--network-keys` tells them which public keys are the board's, and `--retired-network-keys`
+which older keys count in a signature history. A private network passes its own lists to its nodes and to
+every signing command.
 
 Signatures use ECDSA with SHA-512 on the P-521 curve. A change needs two of them, from different network
 keys, and both cover exactly the same bytes: the type, flags, both timestamps, the current and previous
@@ -141,16 +147,26 @@ in a row has each of them checked.
 
 A change takes two board members. The first signs a *proposal*. The second, using a different board key,
 co-signs it by its *digest*, and only then does the change become an accepted spork. The digest is the
-SHA-512 of the bytes both signatures cover, written as 128 lowercase hex characters, so it names exactly
+SHA-512 of the bytes both signatures cover, written as 128 lower-case hex characters, so it names exactly
 one version of one change. When a later version replaces the accepted spork, its signature history
 records both signers.
 
-**The node signs with your private key.** A propose or co-sign request carries the private key, 130 hex
-characters, in a `privateKey` header, and the node checks it and signs with it. The REST interface uses
-HTTPS and a bearer token, but the node that receives the request sees the key. Propose and co-sign only
-against a node you run yourself. `hedgehog cli` talks to `localhost` unless `--resthost` says otherwise,
-and a board key must never be sent to another person's node. See [REST interface](REST-interface) for the
-endpoints.
+**The board member signs on their own machine.** `gridspork-set`, `gridspork-grow`, `gridspork-cosign` and
+`gridspork-renew` read what the node holds in the wire form peers exchange, check it, show what the
+change sets, sign on this machine and hand the signed spork back in the same form. The board key never
+leaves the machine, and no message repeats it. The node checks the signatures as it checks those of a
+spork from a peer. The key comes from exactly one of three sources:
+
+| Source | How |
+| --- | --- |
+| `-k <hex>`, `--key <hex>` | The private board key on the command line, where other users of the machine can read it in the list of processes |
+| `--key-file <path>` | A regular file that holds the board key in hex and that only its owner can read; on a file system with POSIX permissions a file that a group or others hold any permission on is refused, with `chmod 600` named as the remedy |
+| `$HEDGEHOG_BOARD_KEY` | The environment |
+
+A missing key, two sources at once, a file that cannot be read as a key, or a key that is not a current board
+key ends the command with exit code 2 and the usage, before the node is contacted. A retired key signs
+nothing. On a network with keys of its own, `--network-keys` and `--retired-network-keys` tell the command
+which public keys are the board's.
 
 ```mermaid
 sequenceDiagram
@@ -159,13 +175,17 @@ sequenceDiagram
     participant P as Other nodes
     participant NB as Node of B
     participant B as Board member B
-    A->>NA: propose a new value, signed with key A
-    NA-->>A: the digest and the expiry time
+    A->>NA: read the stored spork and the pending proposal
+    A->>A: check, show, sign with key A
+    A->>NA: hand back the signed spork
+    NA-->>A: held as a proposal, with its digest
     NA->>P: publish the proposal
     P->>NB: pass on the proposal
     Note over NA,NB: every node holds it for up to 60 minutes
     A-->>B: send the digest
-    B->>NB: list pending, then co-sign with key B
+    B->>NB: read the proposal in wire form
+    B->>B: check, show, co-sign with key B
+    B->>NB: hand back the co-signed spork
     NB->>NB: check both signatures and the history, store
     NB->>P: publish the accepted spork
     P->>P: check, store and pass on
@@ -174,27 +194,48 @@ sequenceDiagram
 **The steps**
 
 1. Member A proposes the change on A's node, with the command for the spork type, for example
-   `hedgehog cli gridspork-set mint-supply -D 1000000000 -k <key of A>`. The answer lists the proposal's
-   `digest` and `expires`. The storage command prints only a status, so read the digest with
-   `hedgehog cli gridspork-pending`.
+   `hedgehog cli gridspork-set mint-supply -D 1000000000 -k <key of A>`. The command reads what the node
+   holds, prints the stored head and the stored and proposed data in full, signs, and hands the spork back.
+   The answer is `202 Accepted` and the proposal, with its `digest` and `expires`.
 2. A sends B the digest and the value they agreed, over a channel they trust.
 3. B runs `hedgehog cli gridspork-pending` on B's node and compares `type` and `data` with what was
-   agreed, and `signer` with A's public key. Nothing else reviews the value: the node checks the keys,
-   not the addresses or amounts. If the list is empty, the proposal has not reached B's node yet. Nodes
-   publish their proposals every three minutes.
+   agreed, and `signer` with A's public key. Nothing else checks the value: the node checks the keys and
+   that the data can be acted on, not what was agreed. If the list is empty, the proposal has not reached
+   B's node yet. Nodes publish their proposals every three minutes.
 4. B co-signs within 60 minutes of A's proposal:
-   `hedgehog cli gridspork-cosign -k <key of B> <digest>`. The command takes several digests and tries
-   each one, even after an error.
+   `hedgehog cli gridspork-cosign -k <key of B> <digest>`. A digest is 128 lower-case hex characters;
+   anything else ends the command with exit code 2 and the usage, before the node is asked. The command
+   prints the proposal, the stored head and both data sets, signs here and hands the result back. It takes
+   several digests and tries each one, even after an error.
 5. Both check the result with `hedgehog cli gridspork-get <type>` and `hedgehog cli gridspork-log`.
+
+**What the command checks before it signs**
+
+A node hands out what it holds, and anything between the node and this machine can have changed it, so the
+command checks it first and sends nothing when it fails:
+
+| Check | Message |
+| --- | --- |
+| The stored spork is signed and co-signed by two known keys, retired ones among them, or carries the single signature of a release 0.0.7 build, with a valid history | `The <TYPE> spork that the node holds is not one that board keys signed, so nothing is signed on top of it` |
+| The stored spork is not stamped more than 2 minutes ahead | `The <TYPE> spork that the node holds is stamped ahead of the clock of this machine, made at <time>, so nothing is signed on top of it` |
+| The proposal is signed by a current board key and made over the stored spork as its next version or its renewal | `The <TYPE> proposal that the node waits on is not one that a current board key made from the spork it holds, so nothing is signed on top of it` |
+| The proposal is at most 60 minutes old and not more than 2 minutes ahead | `The <TYPE> proposal that the node waits on was made at <time>, longer ago than a proposal waits, so nothing is signed on top of it`, or the same with `stamped ahead of the clock of this machine` in place of `longer ago than a proposal waits` |
+
+The command prints the stored head, the stored data and the proposed data in full before it signs.
+`gridspork-set` and `gridspork-grow` print a failed check as `Nothing was signed: <message>` and other
+failures as `The spork was not proposed: <message>`; `gridspork-cosign` prints
+`Co-signing <digest> refused: <message>`, and `gridspork-renew` prints
+`Renewing refused, nothing was proposed: <message>`.
 
 **When co-signing fails**
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `Unauthorized` | The key is not a current network key, or is malformed | Use a board key, not a retired one |
+| `The board key is not one of the current board keys of the network (see --network-keys)` | The key is not a current board key, or is malformed | Use a current board key; a retired key signs nothing |
 | `No spork awaits a co-signature under <digest>` | The digest is unknown, the proposal expired, or it was already co-signed | Check `gridspork-pending` and `gridspork-get <type>`; ask A to propose again |
-| `Co-signing <digest> refused: A second, different network key has to co-sign the spork` | B used A's key, or A's key is no longer a network key | A different board member must co-sign |
-| `Co-signing <digest> refused:` and nothing more | The stored spork no longer accepts this replacement, for example because a newer one was stored | Read the stored spork, then ask A to propose again |
+| `Co-signing <digest> refused: A second, different network key has to co-sign the spork` | B used A's key | A different board member must co-sign |
+| `The node answered <digest> with another spork, which was not co-signed` | The node holds no proposal under the digest, or hands out another one | Read `gridspork-pending` again; the proposal may have been replaced |
+| `Co-signing <digest> refused: The spork does not follow on the stored spork and the proposal held` | The stored spork moved on, for example because a newer one was stored | Read the stored spork, then ask A to propose again |
 
 A refused co-signature leaves the proposal pending.
 
@@ -240,35 +281,57 @@ signers, so a member can compare the two before signing.
 
 ### Examples
 
-The keys, address, digests and times below are made up, a digest is 128 hex characters and is shortened,
-and the output is abbreviated. Both members work on their own node.
+The keys, address, digests and times below are made up, and output that repeats data is abbreviated.
+Both members work on their own node.
 
-**Mint storage.** Member A wants 500 coins credited to an address at 00:00 UTC on 1 December 2026. An
-entry is keyed by a height of the legacy chain, so A converts the time the way the [Ledger](Ledger) does:
-the height is the snapshot's last height plus one for every minute since the time of its last block. Say
-the snapshot ends at height 1000000 at 2026-06-01T00:00:00Z. The due time is 183 days, or 263520 minutes,
-later, so the height is 1263520:
+**Mint storage.** Member A wants 500 coins credited to a ledger account at 00:00 UTC on 1 December 2026.
+The account is 64 lower-case hex characters, and its entry names the time in epoch seconds. The command
+takes an ISO-8601 instant and turns it into 1796083200. An entry for an old-style Unigrid address names a
+height of the legacy chain instead, see [Ledger sporks](Ledger-sporks#mint-storage).
 
 ```console
-$ hedgehog cli gridspork-grow mint-storage --address Uexample1111111111111111111111111 --height 1263520 \
-    -D 500 -k <key of A>
+$ hedgehog cli gridspork-grow mint-storage --address 3f2a5b7c9d1e4f6081a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708 \
+    --time 2026-12-01T00:00:00Z -D 500 -k <key of A>
+Stored MINT_STORAGE data:
+none
+Proposed MINT_STORAGE data, signed now:
+{
+  "mints" : {
+    "3f2a…f708/1796083200" : 500
+  }
+}
+202 Accepted
 {
   "type" : "MINT_STORAGE",
   "timeStamp" : "2026-10-16T10:00:00Z",
   "expires" : "2026-10-16T11:00:00Z",
   "signer" : "<public key of A>",
-  "digest" : "9c41d7e0…",
-  "data" : { "mints" : { "Uexample1111111111111111111111111/1263520" : 500 } }
+  "digest" : "9c41d7e00123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
+  "data" : {
+    "mints" : {
+      "3f2a…f708/1796083200" : 500
+    }
+  }
 }
 ```
 
-A sends B the digest together with the address, the amount and the date. B converts the date in the same
-way, checks that the pending height is the same, and co-signs:
+A sends B the digest together with the account, the amount and the time. B checks that the pending time is
+the same and co-signs:
 
 ```console
 $ hedgehog cli gridspork-pending
-$ hedgehog cli gridspork-cosign -k <key of B> 9c41d7e0…
-Co-signed 9c41d7e0…
+$ hedgehog cli gridspork-cosign -k <key of B> \
+    9c41d7e00123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567
+Proposal 9c41d7e0…01234567 of MINT_STORAGE, made at 2026-10-16T10:00:00Z and signed by <public key of A>
+Stored data:
+none
+Proposed data:
+{
+  "mints" : {
+    "3f2a…f708/1796083200" : 500
+  }
+}
+Co-signed 9c41d7e0…01234567
 ```
 
 **Storage.** Member A raises the quota of a gridnode from 10 GiB to 20 GiB. A *set* replaces the whole
@@ -281,21 +344,53 @@ $ hedgehog cli gridspork-set storage -k <key of A> -D '{
     "maxParityPercent": 100, "repairIntervalMinutes": 60, "tombstoneDays": 30,
     "manifestCopies": 3, "placementSlack": 8, "repairThresholdPercent": 50,
     "extraPoolPercent": 20 }'
-Accepted
+Stored STORAGE made at 2026-10-01T09:00:00Z, digest 7b1e04aa9d2c8f31, signed by 44f21a0c9b7e6d18 and 7c0e35b9a1d24f68
+Stored STORAGE data:
+{
+  "maxBytesPerNode" : 10737418240,
+  …
+}
+Proposed STORAGE data, signed now:
+{
+  "maxBytesPerNode" : 21474836480,
+  …
+}
+202 Accepted
+{
+  "type" : "STORAGE",
+  "timeStamp" : "2026-10-16T10:00:00Z",
+  "expires" : "2026-10-16T11:00:00Z",
+  "signer" : "<public key of A>",
+  "digest" : "e208ab550123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
+  "data" : {
+    "maxBytesPerNode" : 21474836480,
+    …
+  }
+}
 ```
 
-The storage command prints only a reason phrase, so A reads the digest from the pending list, and B
-compares `data` with the agreed values before co-signing:
+B compares the proposed data with the agreed values before co-signing:
 
 ```console
-$ hedgehog cli gridspork-pending
-$ hedgehog cli gridspork-cosign -k <key of B> e208ab55…
-Co-signed e208ab55…
-$ hedgehog cli gridspork-get storage
+$ hedgehog cli gridspork-cosign -k <key of B> \
+    e208ab550123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567
+Proposal e208ab55…01234567 of STORAGE, made at 2026-10-16T10:00:00Z and signed by <public key of A>
+Stored STORAGE made at 2026-10-01T09:00:00Z, digest 7b1e04aa9d2c8f31, signed by 44f21a0c9b7e6d18 and 7c0e35b9a1d24f68
+Stored data:
+{
+  "maxBytesPerNode" : 10737418240,
+  …
+}
+Proposed data:
+{
+  "maxBytesPerNode" : 21474836480,
+  …
+}
+Co-signed e208ab55…01234567
 ```
 
 If B had co-signed with A's key, the command would have printed
-`Co-signing e208ab55… refused: A second, different network key has to co-sign the spork`.
+`Co-signing <digest> refused: A second, different network key has to co-sign the spork`.
 
 ## When a replacement is accepted
 
@@ -324,11 +419,19 @@ changes the data replaces it only while its timestamp is at most 60 minutes afte
 
 When the network keys change, sporks signed with the old keys stop verifying on upgraded nodes. A
 one-off renewal re-signs everything a node holds with the new keys and keeps the history and the values.
-It follows the same two steps as any change:
+The command takes its board key from `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, as the other signing
+commands do, and signs on the machine. It follows the same two steps as any change:
 
-1. Member A runs `hedgehog cli gridspork-renew -k <key of A>`. This proposes every stored spork at once,
-   and prints a digest for each. If any stored spork cannot be re-signed, nothing is proposed.
-2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests.
+1. Member A runs `hedgehog cli gridspork-renew -k <key of A>`. The command reads every spork the node
+   holds, checks each stored head and prints all their data before it signs anything. It then signs every
+   spork with its data unchanged and hands each one back; every answer is `202 Accepted` and the
+   proposal, with its `digest` and `expires`. If any stored spork cannot be signed, nothing is proposed.
+   If the node holds no spork, the command prints `No sporks to renew`.
+2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests,
+   each 128 lower-case hex characters.
+
+A mint storage spork signed by a 0.0.7 build cannot be renewed from the command line: the command
+refuses it before signing, as a stored spork that board keys did not sign.
 
 Do not renew while a proposal for a value is pending: the renewal is newer and replaces it.
 
@@ -339,8 +442,9 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 | Signatures needed | Two, from different network keys |
 | Default network keys | Four board keys, plus three retired keys used for history only |
 | Algorithm | ECDSA, SHA-512, P-521 (`secp521r1`) |
-| Private key in a request | 130 hex characters in the `privateKey` header, sent to the node |
-| Proposal digest | SHA-512 of the signed bytes, 128 hex characters |
+| Board key | From exactly one of `-k <hex>`, `--key-file <path>` or `$HEDGEHOG_BOARD_KEY`; it never leaves the machine |
+| Signed spork submission | `POST /gridspork/wire` with `application/octet-stream`, at most 16,777,216 bytes |
+| Proposal digest | SHA-512 of the signed bytes, 128 lower-case hex characters |
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
 | Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's |
@@ -357,7 +461,7 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 ## In the source
 
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/GridSpork.java`: the base type and the acceptance rules
-- `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java` and `StatisticsPubKey.java`: the five spork types
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java`, `StatisticsPubKey.java`, `LedgerBlacklist.java` and `LedgerFee.java`: the spork types
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporks.java`: proposals waiting for a second key
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/VerifySlots.java` and `SporkLag.java`: when an incoming spork's signatures are checked
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporkInfo.java`: how a proposal is listed, with its digest
@@ -366,7 +470,10 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/PublishSporkChannelHandler.java`: receiving sporks
 - `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishSporkSchedule.java`: the periodic publish
 - `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads and saves `spork.db`
-- `application/src/main/java/org/unigrid/hedgehog/server/rest/ResourceHelper.java`: building, signing and offering a proposal
-- `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: co-signing and renewing over REST
+- `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form that the commands and the node's wire endpoints read and write
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkWireResource.java`: handing out a stored spork or a proposal in wire form, and taking a signed spork back
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java` and the other spork resources: reading sporks and proposals as JSON, for display
+- `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the checks a command makes on what the node hands out
+- `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of the board key and their messages
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/GridSporkCosign.java`: the co-sign command; `GridSporkPending.java`, `GridSporkRenew.java` and `GridSporkLog.java` sit beside it
-- `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/`: `gridspork-get`, `gridspork-set` and `gridspork-grow`
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/SporkProposal.java`: fetching, checking, showing, signing and submitting a change; `gridspork-get`, `gridspork-set` and `gridspork-grow` sit beside it

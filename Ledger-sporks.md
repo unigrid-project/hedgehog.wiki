@@ -3,7 +3,7 @@
 Part of [Ledger](Ledger). The ledger takes its policy from four [Grid sporks](Grid-sporks): what to mint and
 when, how much may exist, which legacy addresses may not claim, and what a transfer pays: its lowest fee and
 the least amount to a new account. Each is changed by two board keys like any other spork. This page says
-what each one means to the ledger and how to set it. The code behind it is on
+what each one means to the ledger and how to change it. The code behind it is on
 [Ledger in the daemon](Ledger-in-the-daemon#the-authority).
 
 | Spork | Id | What the ledger does with it | Without it |
@@ -65,7 +65,7 @@ number says when, and what it means depends on the address:
 
 | Address | The number is | Minted at | Example key |
 | --- | --- | --- | --- |
-| An old-style Unigrid address, base58 | A height of the legacy chain | The time of the snapshot's last block, plus one minute for every height after it | `Uexample1111111111111111111111111/1263520` |
+| An old-style Unigrid address, base58 | A height of the legacy chain | The time of the snapshot's last block, plus one minute for every height after it | `<old-style address>/1263520` |
 | A ledger account: its public key as 64 lower-case hex characters | Unix time in whole seconds, from 0 to 4,294,967,295 (1970 to 2106) | That time | `3f2a…c9/1796083200` |
 
 ![A legacy height above the snapshot tip becomes a time one minute per height after the tip time; an account entry names its time; entries whose time has passed are due](images/ledger-mint-schedule.svg)
@@ -87,32 +87,29 @@ number says when, and what it means depends on the address:
   counting under its own address, and what fits is still paid to the claimer.
 - **An entry that cannot be minted is skipped** and logged once at debug level: an address of neither form,
   upper-case hex, or an amount that is not a whole number of 1e-8 units above zero. Amounts are cut at eight
-  decimals, never rounded up. The REST interface does not let such an entry be proposed: it answers 400 with
-  the reason, so that no node finds out only when the entry is due.
+  decimals, never rounded up. The command refuses such an entry before it signs, with the reason, so that no
+  node finds out only when the entry is due.
 - **An amount in a spork has at most 8 decimals and 12 digits before the point.** A frame with a larger
-  number is dropped as corrupt, and the REST interface answers 400 with the reason before it signs one.
+  number is dropped as corrupt, and the command refuses one before it signs.
 
-Propose an entry for an old-style address with a height:
+Propose an entry for an old-style address with a height of the legacy chain, or for a ledger account with its
+time. `--height` and `--time` are the same option; for an account it takes the seconds or an ISO-8601 instant
+with a zone, which the command turns into seconds:
 
 ```console
-$ hedgehog cli gridspork-grow mint-storage --address Uexample1111111111111111111111111 --height 1263520 \
+$ hedgehog cli gridspork-grow mint-storage --address <old-style address> --height 1263520 \
     -D 500 -k <key of A>
-```
-
-For a ledger account, `--time` takes the seconds or an ISO-8601 instant with a zone, which the command turns
-into seconds. `--height` and `--time` are the same option:
-
-```console
 $ hedgehog cli gridspork-grow mint-storage --address <account, 64 hex> --time 2026-12-01T00:00:00Z \
     -D 500 -k <key of A>
 ```
 
-The entry appears under the key `<account>/1796083200`, and the ledger mints it at that moment. An instant is
+For the account, the entry appears under the key `<account>/1796083200`, and the ledger mints it at that
+moment. An instant is
 refused for an old-style address, which takes a height in digits only. A time that has passed is refused for
 an account unless `--allow-past` is given, since it would mint at once and a date written in digits, such as
-20260601, is easily taken for seconds. Over REST the number goes in the path:
-`PUT /gridspork/mint-storage/{address}/{height}`, with the seconds in place of the height for an account.
-A number outside the range of its kind of address is answered with 400 and the reason.
+20260601, is easily taken for seconds. `GET /gridspork/mint-storage/{address}/{height}` reads one entry
+back, with the seconds in place of the height for an account. It answers 400 when the address or the number
+does not fit its kind, 404 when no entry has that key, and 204 when the node holds no mint storage spork.
 
 ## Mint supply
 
@@ -132,18 +129,31 @@ are skipped:
 
 ```text
 # From legacy spork 18
-Uexample1111111111111111111111111
-Uexample2222222222222222222222222   # second address
+<old-style address>
+<old-style address>   # second address
 ```
 
 ```console
 $ hedgehog cli gridspork-set ledger-blacklist -D blacklist.txt -k <key of A>
-Accepted
+Stored LEDGER_BLACKLIST data:
+none
+Proposed LEDGER_BLACKLIST data, signed now:
+{
+  "legacyAddresses" : [ "0a1b…4567" ]
+}
+202 Accepted
+{
+  "type" : "LEDGER_BLACKLIST",
+  …
+  "digest" : "41fe9d15…",
+  …
+}
 $ hedgehog cli gridspork-get ledger-blacklist
 ```
 
 The command decodes the addresses itself and stops at the first line that is not a legacy address, naming the
-line. Over REST, `PUT /gridspork/ledger-blacklist` takes the hashes, and `GET` answers 204 while none is set:
+line. The `data` of the spork that `GET /gridspork/ledger-blacklist` shows holds the hashes; the endpoint is
+for display and answers 204 while none is set:
 
 ```json
 { "legacyAddresses": [ "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567" ] }
@@ -164,21 +174,36 @@ account that claimed it.
 
 ```console
 $ hedgehog cli gridspork-set ledger-fee -D 0.001:1 -k <key of A>
-Accepted
+Stored LEDGER_FEE data:
+none
+Proposed LEDGER_FEE data, signed now:
+{
+  "minimumTransferFee" : 0.001,
+  "minimumNewAccountAmount" : 1
+}
+202 Accepted
+{
+  "type" : "LEDGER_FEE",
+  …
+  "digest" : "41fe9d15…",
+  …
+}
 $ hedgehog cli gridspork-get ledger-fee
 ```
 
 The data is the fee, or the fee and the amount to a new account after a colon: `-D 0.001` sets the amount to
 a new account to 0, and `-D 0.001:1` sets it to one coin. The command keeps the digits as typed, so no
-rounding reaches the node. Over REST, `PUT /gridspork/ledger-fee` takes
-`{ "minimumTransferFee": 0.001, "minimumNewAccountAmount": 1 }`, and `GET` answers 204 while none is set. The
-fees paid go to the validators that signed the block before, see [Ledger](Ledger#transactions).
+rounding reaches the node. The `data` of the spork that `GET /gridspork/ledger-fee` shows reads
+`{ "minimumTransferFee": 0.001, "minimumNewAccountAmount": 1 }`; the endpoint is for display and answers 204
+while none is set. The fees paid go to the validators that signed the block before, see
+[Ledger](Ledger#transactions).
 
 ## Co-signing
 
-Both new sporks are *governed* and co-signed like every other: the set commands print only a reason phrase,
-so the second member reads the digest from `gridspork-pending`, compares `data` with what was agreed, and
-co-signs, see [Grid sporks](Grid-sporks#co-signing-a-change). Nodes publish them to their peers with the
+Both new sporks are *governed* and co-signed like every other: the set command prints the stored and proposed
+data, signs on the machine and answers `202 Accepted` with the proposal and its digest. The second member
+compares `data` with what was agreed and co-signs, see [Grid sporks](Grid-sporks#co-signing-a-change). Nodes
+publish them to their peers with the
 other sporks every three minutes and when a connection comes up, but only between nodes that run
 `--ledger`: they travel only over connections that settled on the ledger protocol. A node of release 0.0.8
 would misread them, and never receives them. Both board members must therefore propose and co-sign these

@@ -161,12 +161,13 @@ is already running, or work on files.
 | `hedgehog bootstrap fetch` | Download, verify and install the published snapshot, `--force` replaces an existing one |
 | `hedgehog util key-generate` | Create a key pair |
 
-Changing a spork needs a board member's private key: `gridspork-set`, `gridspork-grow`, `gridspork-cosign`
-and `gridspork-renew`, together with `util key-sign` and `key-validate`, are for the board and are explained
-in [Grid sporks](Grid-sporks). `bootstrap import` and `bootstrap sign` make a snapshot and are used when a
-release is prepared, see [Legacy chain snapshot](Legacy-chain-snapshot). Every `cli` command takes the
-`--resthost`, `--restport` and `--resttoken` options, so it can reach a node on another machine given that
-node's token.
+A change to a spork is signed on the machine of a board member: `gridspork-set`, `gridspork-grow`,
+`gridspork-cosign` and `gridspork-renew` take the board key from exactly one of `-k <hex>`,
+`--key-file <path>` or `$HEDGEHOG_BOARD_KEY`, and never send it to a node. They are for the board and are
+explained in [Grid sporks](Grid-sporks).
+`bootstrap import` and `bootstrap sign` make a snapshot and are used when a release is prepared, see
+[Legacy chain snapshot](Legacy-chain-snapshot). Every `cli` command takes the `--resthost`, `--restport`
+and `--resttoken` options, so it can reach a node on another machine given that node's token.
 
 ## Running with Janus
 

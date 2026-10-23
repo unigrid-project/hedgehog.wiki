@@ -4,7 +4,7 @@
 > storage settings spork and the `/ledger` endpoints are on the `master` branch and not in release 0.0.8.
 
 A running Hedgehog node can be controlled and queried over HTTPS, on a port separate from the one it uses
-to talk to other nodes. Operators use it to manage the network settings the board maintains, to inspect
+to talk to other nodes. Operators use it to read the network settings the board maintains, to inspect
 and edit the node's list of peers, to start or stop a gridnode, and to store and retrieve files on the
 network. The `hedgehog cli` command is simply a client of this interface, so everything it can do, any
 other program can do as well.
@@ -14,8 +14,9 @@ other program can do as well.
 The interface is a set of web resources, grouped by purpose:
 
 * **Grid sporks.** Read the network-wide settings described in [Grid sporks](Grid-sporks), see the log
-  of who signed each change, list proposed changes, propose a new value, co-sign a proposal and renew
-  the stored settings. A change takes effect only after two different board keys have signed it.
+  of who signed each change and list proposed changes. A program fetches a stored spork or a proposal in
+  wire form and hands a signed spork back; the node checks the signatures and never signs. A change takes
+  effect only after two different board keys have signed it.
 * **Peers.** List the nodes this node knows about, and add or remove one. See
   [Peer-to-peer network protocol](Peer-to-peer-network-protocol) for how nodes talk to each other.
 * **Gridnode.** Start or stop announcing this node as a gridnode, list the known gridnodes and read the
@@ -60,21 +61,62 @@ body is read, and its connection is closed.
 any certificate, so the connection is encrypted but the server is not authenticated. For this reason the
 interface listens on `localhost` by default and should be exposed beyond it only with that in mind.
 
-**Changing sporks takes two keys.** The endpoints that propose a change (mint storage, mint supply, vesting
-storage and storage settings) need a `privateKey` header holding a board member's private key. The node
-signs the proposal and answers that it is accepted but pending. A second board member then co-signs it by
-its digest, and only then is the change stored and published to the network. The same signing rule is
-described in [Grid sporks](Grid-sporks).
+**Spork changes are signed by the board, not the node.** The wire endpoints hand out a stored spork or a
+proposal in the form peers exchange, and take a signed spork back. A board member's command fetches the
+wire form, checks it, shows what the change sets, signs on its own machine with a key from `-k`,
+`--key-file` or `$HEDGEHOG_BOARD_KEY`, and posts the signed spork. The node checks the signatures and the
+signature history as it checks a spork from a peer. The board key never reaches the node. A change is
+stored once a second board key has co-signed it and held as a proposal until then, and only then is it
+published to the network. The same signing rule is described in [Grid sporks](Grid-sporks).
 
 **Uploads.** File storage through `/storage` accepts files up to the limit in the table below and streams
 them, so a large file does not need to fit in memory. The fingerprint returned on upload is the only key to
 the file and is sent in a header rather than in the URL.
 
-**Body limits.** The server bounds every request body before a resource reads it: 1 MiB on every path but the
-storage uploads (`/storage` and the S3-style buckets), which take up to 64 GiB, or `--restmaxupload` if that is
-larger. A body above its limit is answered with 413 and the connection is closed. A body of any other path
-that is not complete within 30 seconds is answered with 408. On the `s3` branch the S3-style buckets and
-`--restmaxupload` are gone.
+**Body limits.** The server bounds every request body before a resource reads it: 1 MiB on every path but a
+signed spork and the storage uploads. A signed spork posted to `/gridspork/wire` may be up to the 16 MiB a
+peer may send. The storage uploads (`/storage` and the S3-style buckets) take up to 64 GiB, or
+`--restmaxupload` if that is larger. A body above its limit is answered with 413 and the connection is
+closed. A body of any other path that is not complete within 30 seconds is answered with 408. On the `s3`
+branch the S3-style buckets and `--restmaxupload` are gone.
+
+## The spork endpoints
+
+A spork is signed on the machine of a board member, never on the node. The wire endpoints carry the form
+peers exchange, so the bytes a signature covers are the bytes every node reads:
+
+| Endpoint | Answers |
+| --- | --- |
+| `GET /gridspork/wire/{TYPE}` | 200 with the stored spork in wire form, 204 when the node holds none, 404 for a type it does not know |
+| `GET /gridspork/pending/{digest}` | 200 with the proposal in wire form, 404 when no proposal has that digest |
+| `POST /gridspork/wire` | The signed spork as the body, `application/octet-stream`, at most 16 MiB (16,777,216 bytes): 200 when the node stores it, 202 when it holds it as a proposal, with `PendingSporkInfo` as JSON |
+
+`TYPE` is one of `MINT_STORAGE`, `MINT_SUPPLY`, `VESTING_STORAGE`, `STORAGE`, `LEDGER_BLACKLIST`,
+`LEDGER_FEE` and `STATISTICS_PUBKEY`. A body that is not a spork, or that holds data no node can act on, is
+answered 400 with the reason in plain text. One that no current board key signed, or that no second current
+board key co-signed, is answered 401 with `No current board key signed the spork, or no second one co-signed
+it`. One that does not follow on the stored spork is answered 409 with `The spork does not follow on the
+stored spork and the proposal held`. The 202 answer holds `type`, `timeStamp`, `expires`, `signer`, `digest`
+and `data`.
+
+The command line is a client of these endpoints: it fetches, checks and signs on its own machine, then posts
+the result, see [Grid sporks](Grid-sporks#co-signing-a-change). A board key never reaches the node.
+
+The JSON endpoints show what the node holds and change nothing:
+
+| Endpoint | Shows | 204 when unset |
+| --- | --- | :---: |
+| `GET /gridspork` | Every stored spork | |
+| `GET /gridspork/log` | The signature history of every stored spork | yes |
+| `GET /gridspork/pending` | The proposals awaiting a co-signature, each with its digest | yes |
+| `GET /gridspork/mint-storage` | The mint storage spork | yes |
+| `GET /gridspork/mint-storage/{address}/{height}` | The amount of one entry; 404 when that key has none, 400 when the address or the number does not fit its kind | yes |
+| `GET /gridspork/mint-supply` | The mint supply spork | yes |
+| `GET /gridspork/vesting-storage` | The vesting storage spork | yes |
+| `GET /gridspork/vesting-storage/{address}` | The vesting schedule of one address; 404 when it has none | yes |
+| `GET /gridspork/storage` | The storage spork | yes |
+| `GET /gridspork/ledger-blacklist` | The ledger blacklist spork | yes |
+| `GET /gridspork/ledger-fee` | The ledger fee spork | yes |
 
 ## The ledger endpoints
 
@@ -208,12 +250,14 @@ all 16 for good.
 | Authentication | Bearer token on every request (`--resttoken`, `HEDGEHOG_REST_TOKEN` or `rest.token`) |
 | Largest file through `/storage` | 64 GiB |
 | Largest upload to the S3-style buckets | 1 GiB by default (`--restmaxupload`); gone on the `s3` branch, see [S3 endpoint](S3-endpoint) |
-| Largest request body | 1 MiB, 64 GiB on the storage uploads; 413 above it |
+| Largest request body | 1 MiB, 16 MiB on `POST /gridspork/wire`, 64 GiB on the storage uploads; 413 above it |
+| Largest signed spork | 16,777,216 bytes (16 MiB) |
+| Spork signing | On the machine of a board member; the node checks both signatures and the key never reaches it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
 | Largest body of `POST /ledger/transaction` | 4096 bytes, answered with 413 above it |
 | Submits that may wait at once | 16, and a place is freed after 60 seconds at the latest |
 | Wait for the ledger's answer to a submit | 10 seconds, then 504 |
-| Data format | JSON; XML for the S3-style buckets, which the `s3` branch removes |
+| Data format | JSON; the wire form of a spork in `application/octet-stream`; XML for the S3-style buckets, which the `s3` branch removes |
 | Protocol versions reported by `/version` | `hedgehog/0.0.4`, `gridspork/0.0.4` |
 
 ## In the source
@@ -221,8 +265,17 @@ all 16 for good.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/RestServer.java`: starts the HTTPS listener and
   lists every resource class.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/BearerTokenFilter.java`: the token check.
-* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: spork reading,
-  co-signing and renewal; the other spork resources sit in the same package.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkWireResource.java`: the wire endpoints
+  that hand out a stored spork or a proposal and take a signed spork back.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: sporks, proposals and
+  signature histories as JSON, for display; the other spork resources sit in the same package.
+* `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form.
+* `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the client of the wire
+  endpoints that the command line uses.
+* `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of
+  the board key and their messages.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/RequestBodyLimit.java`: the body limits and the
+  413 answer.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/StorageResource.java`: file storage by fingerprint.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerResource.java`: the four `/ledger` endpoints;
   the JSON records they answer with are in `server/rest/entity/` (`LedgerInfo`, `LedgerAccount`, `LedgerBlock`,
