@@ -218,6 +218,26 @@ The transport is described in [Peer-to-peer network protocol](Peer-to-peer-netwo
 One background thread saves `spork.db` every three minutes. A `spork.db` that cannot be read is moved
 aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it.
 
+### When two changes race
+
+Two board members may propose different changes over the same stored version, and each proposal may be
+co-signed on a node that has not yet seen the other. Both versions are then valid, made over the same
+version with logs of the same length, so nodes hold one or the other for a moment. A proposal waits at
+most 60 minutes for its co-signature, so both fall within the change window below, and every node ends up
+with the newer one; the older change is lost and has to be proposed again over the newer version.
+Members avoid a race by checking `gridspork-pending` before they propose and by changing one spork type
+at a time.
+
+The 60-minute window in the acceptance rules below exists because a node that shows a member an older
+version than the network holds could otherwise get a new version signed that drops the newest change.
+With the window, that works only within the hour after a change, and only when both members who sign use
+such a node.
+
+Before signing, the signing commands print one line about the stored version:
+`Stored <TYPE> made at <time>, digest <16 hex>, signed by <16 hex> and <16 hex>`, with `(retired key)`
+after the key of a retired signer. `gridspork-log` on a second node shows the same time, digest and
+signers, so a member can compare the two before signing.
+
 ### Examples
 
 The keys, address, digests and times below are made up, a digest is 128 hex characters and is shortened,
@@ -279,16 +299,26 @@ If B had co-signed with A's key, the command would have printed
 
 ## When a replacement is accepted
 
-A node replaces the spork it holds only when the incoming one meets all of these conditions:
+Every version carries a signature history (log). When a node makes a new version over its stored one,
+the stored version's own signatures and digest become the next entry of the log. The entries are
+chained, so removing or rewriting an earlier entry breaks the current signatures. The history can be
+read with `gridspork-log`.
 
-- it is newer than the stored spork;
-- it is signed by two different current network keys;
-- it carries the stored spork's signature history unchanged, with new entries added at the end;
-- every new history entry is validly signed by a known key.
+A node replaces the spork it holds only when the incoming version is signed by two different current
+network keys, its log begins with the stored log unchanged, every new history entry is validly signed by
+a known key, and one of these holds:
 
-Each new version records a signed fingerprint of the version it replaced and the keys that signed it.
-The fingerprints are chained, so removing or rewriting an earlier entry breaks the current signatures.
-The history can be read with `gridspork-log`.
+- the log is longer and goes on from the stored version: the entry right after the stored log is the
+  stored version itself, with the same signatures and a digest equal to the SHA-512 of its signed bytes;
+- the log is the same length and the version is a sibling, made over the same previous version with the
+  same previous value and previous timestamp, and it is newer than the stored one.
+
+A node that missed several versions still takes the newest, since its log goes on from the node's
+version. A version built on another version than the one the node holds is refused, however long its
+log.
+
+A sibling that keeps the data, a renewal, replaces the stored version at any time. A sibling that
+changes the data replaces it only while its timestamp is at most 60 minutes after the stored version's.
 
 ### Renewing after a key change
 
@@ -313,6 +343,7 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 | Proposal digest | SHA-512 of the signed bytes, 128 hex characters |
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
+| Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's |
 | Mint storage size | At most 16,384 entries |
 | Vesting storage size | At most 4,096 schedules |
 | Signature history | At most 4,096 entries |
