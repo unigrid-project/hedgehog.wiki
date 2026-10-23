@@ -27,7 +27,7 @@ hold the history of the earlier chain.
 - the references of the mints and claims already made, so that none is made twice;
 - the fees waiting to be paid out;
 - the validator set, in the order that decides who proposes, and the set before it;
-- the votes cast in the current round;
+- the votes cast in the round of the tip;
 - the height, hash and time of the latest block, the *tip*.
 
 Every block commits to all of this with a state root, a Merkle root over SHA-512. A validator signs a
@@ -35,7 +35,7 @@ block only if it arrives at the same root, so two nodes that accept the same blo
 
 ## Where the money comes from
 
-The chain starts from a *genesis*: a start time, the length of a round in blocks, the foundation
+The chain starts from a *genesis*: a start time, the length of a round in milliseconds, the foundation
 validators, and the hash and total of a *snapshot* of the legacy chain's balances. Its hash is the chain
 id, which every signature on the chain covers, so nothing can be replayed on another chain. The supply
 starts at the snapshot total. There are two ways to get coins: claim a legacy balance, or be paid by a
@@ -74,7 +74,7 @@ is made once whatever node proposes it.
 | Kind | What it does | Authorised by |
 | --- | --- | --- |
 | Mint | Credits an amount to an account, under a reference that can be used once | The node's *authority*, not a signature |
-| Vote | A validator's vote to add a key to the validator set, or to remove one, in the current round | The voter's signature, which also covers the chain it is for |
+| Vote | A validator's vote to add a key to the validator set, or to remove one, in the round it names | The voter's signature, which also covers the chain it is for |
 | Claim | Moves the balance of a legacy address to an account key | A secp256k1 signature from the legacy wallet, and the node's authority |
 | Transfer | Sends an amount from an account to an account or legacy address, and pays a fee | The sender's Ed25519 signature |
 
@@ -122,7 +122,8 @@ sequenceDiagram
 
 - **One proposer per height and view.** The validators take turns in the order of the set, and each new
   view moves on one key. A block holds 1 to 1000 transactions. With nothing waiting, no block is made,
-  except that a mint that is due, or fees waiting to be paid out, count as work.
+  except that a mint that is due, fees waiting to be paid out, or a round that holds votes and whose time
+  is over count as work.
 - **Checked before voting.** A validator prevotes a block only if it follows the tip, comes from the
   proposer of its view, is not older than the tip, is dated no more than 30 seconds ahead of the
   validator's own clock, carries a valid certificate of the block before it, and has transactions that
@@ -174,9 +175,15 @@ The protection depends on the file surviving: a deleted or older copy of it is n
 
 ## Validators and rounds
 
-The validator set is fixed for a whole round. During the round a validator may vote to add or remove a
-key, and the last block of the round closes it: every change that more than two thirds of the set voted
-for takes effect from the next block, and the votes start over. Exactly two thirds is not enough.
+The validator set is fixed for a whole round. Rounds follow each other from the genesis time, `roundMillis`
+long, so the round of a block's time is `floorDiv(block time - genesis time, roundMillis)`. During a round a
+validator may vote to add or remove a key, and a vote counts only in the round it names. The first block whose
+time lies in a later round closes the tip's round: every change that more than two thirds of the set voted for
+takes effect from the next height, and the votes start over. Exactly two thirds is not enough. Rounds that
+pass with no block close together at the next one and change nothing, since they hold no votes.
+
+A round that holds votes is closed even when nothing else waits, so its closing block may be empty. The votes
+leave with the round, so a round has at most one such block, and a chain where nobody votes has none.
 
 - A validator votes once per candidate and casts at most 64 votes in a round.
 - The genesis validators can never be removed. They stay on as the backup.
@@ -301,12 +308,13 @@ sent by anyone: it comes from the sporks.
 | Signature | Ed25519, 64 bytes |
 | Hash | SHA-512, 64 bytes |
 | Block header | 308 bytes |
-| Transactions per block | 1 to 1000, and 0 while fees wait to be paid |
+| Transactions per block | 1 to 1000, and 0 to pay fees that wait or to close a round that holds votes |
 | Encoded mint, vote, claim and transfer | 74 or 62, 138, 131 or 163, and 154 or 142 bytes |
 | Largest encoded block | 355,322 bytes |
 | Validators | 1 to 1000 |
 | Signatures a block needs | `n * 2 / 3 + 1` of `n` validators: 3 of 4, 5 of 7, 67 of 100 |
 | Votes per validator per round | 64 |
+| Round length | `roundMillis` of the genesis, at least 60,000 ms |
 | Waiting transactions | 10,000, and 16 per sender from its next nonce |
 | Proposal wait | 3 seconds in the first view, half a second more for each later one, and 30 seconds from view 54 |
 | Clock limit when voting | 30 seconds ahead of the validator's clock |

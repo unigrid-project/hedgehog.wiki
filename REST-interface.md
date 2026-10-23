@@ -150,8 +150,10 @@ milliseconds. A field that does not apply is left out, not set to zero. An error
 | `chainId` | The id of the chain, 128 hex characters |
 | `height`, `tipHash` | The height and hash of the newest block; 0 and empty before there is a ledger |
 | `supply` | The coins that exist |
-| `round` | The round the chain is in, which the votes on the validator set name |
-| `validators` | The keys of the validators, in the order that decides who proposes |
+| `round` | The validator round of the node's clock, never before the tip's, which the next block it would make is in and a vote is signed for |
+| `roundEnds` | When that round ends and the next starts, in Unix milliseconds |
+| `validators` | The keys of the validators that sign blocks now, in the order that decides who proposes |
+| `roundValidators` | The set that a vote of `round` is judged by; it differs from `validators` between the end of a round and the block that closes it |
 | `minimumFee` | The lowest fee of a transfer that this node takes; left out while the fee spork is not set |
 | `droppedInbound` | How many items the node has dropped from its queue of incoming ledger messages |
 | `unsetSporks`, `laggingSporks` | The [ledger sporks](Ledger-sporks) that are not set, and those of which a newer version is known that this node does not hold yet, by name: `MINT_STORAGE`, `MINT_SUPPLY`, `LEDGER_BLACKLIST` and `LEDGER_FEE` |

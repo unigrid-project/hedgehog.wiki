@@ -21,7 +21,7 @@ record cannot be changed through an array it handed out.
 | Endorsement | signer 32, signature 64 | 96 |
 | Certificate | view 4, endorsement count 2, endorsements | up to 96,006 |
 | Block | header, certificate, last commit (a certificate), transaction count 2, transactions | up to 355,322 |
-| Genesis | `UGLEDGR3`, time 8, round length 4, key count 2, keys 32 each, snapshot hash 64, snapshot total 8 | |
+| Genesis | `UGLEDGR4`, time 8, round length in ms 8, key count 2, keys 32 each, snapshot hash 64, snapshot total 8 | |
 | Heartbeat | validator 32, height 8, tip hash 64, time 8, signature 64 | 176 |
 | Status | chain id 64, height 8, tip hash 64 | 136 |
 | Block request | first height 8, most blocks 4 | 12 |
@@ -85,9 +85,10 @@ different addresses. The key must hash (RIPEMD-160 of SHA-256) to the address be
 - **The block hash** is the SHA-512 of the 308-byte header alone, so a block has one identity whatever its
   certificate. The transactions are bound through the transaction root, a Merkle root over their ids, and
   the last commit through its hash in the header.
-- **The chain id** is the SHA-512 of the genesis encoding, which includes the snapshot hash and total. The
-  tip of an empty chain is the chain id, so the first block names the chain in its previous hash, and
-  every later block names it through the one before, see the figure on [Ledger](Ledger#how-a-block-is-made).
+- **The chain id** is the SHA-512 of the genesis encoding, which includes the start time, the round length,
+  the validators, the snapshot hash and total. The tip of an empty chain is the chain id, so the first block
+  names the chain in its previous hash, and every later block names it through the one before, see the figure
+  on [Ledger](Ledger#how-a-block-is-made).
 - **The snapshot hash** in the genesis is the SHA-512 of the bootstrap snapshot without its signature, the
   same digest that the foundation signs, see [Legacy chain snapshot](Legacy-chain-snapshot).
 - **Endorsements** are kept sorted by signer, so the same signatures always give the same bytes.

@@ -45,7 +45,7 @@ with a readable message and exit code 2. It does nothing unless `--ledger` is gi
 
 ## The genesis file
 
-`GenesisFile` reads the genesis as one JSON object with exactly the fields `time`, `roundLength`,
+`GenesisFile` reads the genesis as one JSON object with exactly the fields `time`, `roundMillis`,
 `validators`, `snapshotHash` and `snapshotTotal`, see
 [Running a ledger node](Running-a-ledger-node#the-genesis).
 It is read from the file given with `--ledger-genesis`, or else from the resource `/ledger-genesis.json` when
@@ -55,7 +55,7 @@ The read is strict, so that a typo cannot pass:
 
 - the file must be a regular file, read through links, and at most 1 MiB, whatever size it claims;
 - a field that is missing, repeated or unknown is refused, and so is text after the object;
-- `time` is 0 or more, `roundLength` 1 or more, `snapshotTotal` 0 or more, all whole numbers;
+- `time` is 0 or more, `roundMillis` 60000 or more, `snapshotTotal` 0 or more, all whole numbers;
 - `validators` holds 1 to 1000 keys of 64 hex characters each, each an Ed25519 public key, with no key
   twice; their order is the proposing order;
 - `snapshotHash` is 128 hex characters.
@@ -149,7 +149,8 @@ submit that is made while the driver closes is answered `The ledger is not runni
 | `unsetSporks`, `laggingSporks` | While running, the ledger sporks that are not set, and those of which a newer version is known and not here yet. Nothing that depends on them is minted, claimed or paid for |
 
 `LedgerResource` reads all of this: `GET /ledger` is the report together with the chain, the supply, the
-round, the validators and the minimum fee of the fee spork, see
+round and when it ends, the validators that sign blocks, the set that the round's votes are judged by, and the
+minimum fee of the fee spork, see
 [REST interface](REST-interface#the-ledger-endpoints). A halted ledger shows `running` false, `halted` true
 with its reason, and the height and tip hash of the newest ledger; `GET /ledger` shows the same. A node signs
 only while its key is among the validators: it starts when they vote it in, and a key that is voted out stops

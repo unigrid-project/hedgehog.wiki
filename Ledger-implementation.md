@@ -163,7 +163,7 @@ adds:
 | `blocksFrom(from, max)`, `hashAt(height)` | Read the log for peers, without waiting for a commit |
 | `block(height)` | One block of the log, empty below 1 and above the tip |
 | `status()` | The chain id, height and tip hash, as a `Status` |
-| `validators()`, `height()`, `tipHash()`, `chainId()`, `round()` | Where the chain stands |
+| `validators()`, `height()`, `tipHash()`, `chainId()`, `round()`, `roundEnds()`, `roundValidators()` | Where the chain stands: the set that signs blocks, the height and tip, the round of this node's clock and when it ends, and the set that the round's votes are judged by |
 | `supply()`, `balanceOf(Address)`, `stateRoot()`, `pending()` | What it holds |
 | `nonceOf(AccountKey)`, `claimedBy(LegacyAddress)`, `claimable(LegacyAddress)`, `mintedTo(Address)` | What the outside needs to build a transaction and show an account: the next nonce, who claimed an address, what a claim would move, and the sum of the mints made to an address |
 | `isProgressing(now, window)` | Whether more than two thirds of the validators sent a recent heartbeat |
@@ -258,8 +258,6 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
   noticed, and the directory is not flushed on Windows or an in-memory file system.
 - **A fork among an earlier validator set goes unseen.** `ChainGuard` checks certificates against the
   current set only.
-- **Rounds follow the traffic.** With no empty blocks, a round of `n` blocks lasts as long as it takes to
-  make them, and a change of validators waits for its end.
 - **Everything is kept in memory.** The log holds every block, the state every used reference, and a start
   replays every block and verifies every signature, twice for a validator.
 - **Work is repeated.** A block is checked with its certificate when the engine decides, again when the

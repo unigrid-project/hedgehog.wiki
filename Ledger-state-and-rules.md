@@ -70,11 +70,15 @@ node demands`). It lowers the balance by amount and fee, credits the recipient a
 transfer to oneself costs only the fee. The queue of the mempool uses a variant that lets a nonce in the future
 wait for the ones before it.
 
-**A vote** is refused, in this order, when the voter is not a validator, the vote is for another round,
-the voter already voted on this candidate, the voter has cast 64 votes, the candidate is not a public key
-(for an add, `Candidate is not a public key`), the candidate is already a validator (for an add) or is not
-one (for a remove), the set is full, the candidate is a genesis validator being removed, and finally when the
-signature is not valid.
+**A vote** is refused, in this order, when the voter is not a validator, the vote is not for the round of the
+block's time, the voter already voted on this candidate, the voter has cast 64 votes, the candidate is not a
+public key (for an add, `Candidate is not a public key`), the candidate is already a validator (for an add) or
+is not one (for a remove), the set is full, the candidate is a genesis validator being removed, and finally
+when the signature is not valid.
+
+A vote that arrives is checked for its round before anything else. A vote that waits is checked for its voter
+and candidate before its signature, which anyone can make with a key of their own for nothing. It leaves the
+pool once its round is past for the node, since no block the node makes can take it.
 
 An exception from an authority is turned into the refusal `Could not be checked: <message>` and logged, so a
 peer cannot crash the node with an item that makes the authority throw. So is an `ArithmeticException` from
@@ -86,15 +90,17 @@ A block is checked in this order, and the first failure is its reason:
 
 1. its place: the next height, the tip as previous hash, the proposer of that height and view, a time not
    older than the tip;
-2. its content: 1 to 1000 transactions, or none while fees wait, and the transaction root they lead to;
+2. its content: 1 to 1000 transactions, or none to pay fees that wait or close a round that holds votes, and
+   the transaction root they lead to;
 3. the certificate by its shape: a view not earlier than the block's, at least a quorum of endorsements,
    every signer a validator, the signers strictly ascending so that each signs once;
 4. the last commit by its shape, against the validators of the set before: none for the first block;
 5. every signature in the certificate, against the precommit of the block;
 6. every signature in the last commit, against the precommit of the block before;
-7. the fees of the last commit's signers are paid out;
-8. every transaction, in order, on the copy;
-9. the end of a round, if this is its last block;
+7. the round of the tip closes if this block's time lies in a later one, and the changes it carries take
+   effect;
+8. the fees of the last commit's signers are paid out;
+9. every transaction, in order, on the copy;
 10. the state root, which must equal the root of the copy.
 
 ```mermaid
@@ -109,36 +115,45 @@ flowchart TD
     end
     subgraph Copy["7-10: on a copy of the state"]
         direction LR
-        Fees[pay the fees] --> Txs[each transaction] --> Round[end of a round] --> Root[state root]
+        Round[end of a round] --> Fees[pay the fees] --> Txs[each transaction] --> Root[state root]
     end
     Cheap --> Signatures --> Copy --> Swap[the copy becomes the state]
 ```
 
 The cheap checks come before the signatures, which come before the transactions. A validator about to
-vote runs `proposalRejection` instead: the place, the content, the last commit and its signatures, then
-the transactions with the node's own authority asked at the block's time, the end of a round and the root.
-It does not check the certificate, because a block with no certificate yet has not been vouched for by
+vote runs `proposalRejection` instead: the place, the content, the last commit and its signatures, then the
+end of a round, the fees, the transactions with the node's own authority asked at the block's time, and the
+root. It does not check the certificate, because a block with no certificate yet has not been vouched for by
 anyone.
 
 **Fees.** Every transfer adds its fee to the pool. At the start of the next block the pool is paid to the
 signers of that block's last commit: each gets `pool / n`, and the remainder `pool % n` goes one unit each
 to the first signers in key order. A signer can spend what it is paid in the same block. An empty block is
-allowed only while the pool is above zero. For example, a pool of 10 units and three signers pays 4, 3 and 3
-units, the first signer in key order getting the extra unit. The whole path of a coin is drawn on
+allowed only when the pool is above zero, or when its time lies in a later round than the tip's and the tip's
+round holds votes. For example, a pool of 10 units and three signers pays 4, 3 and 3 units, the first signer
+in key order getting the extra unit. The whole path of a coin is drawn on
 [Ledger](Ledger#where-the-money-comes-from).
 
-**A round ends** with the block whose height is a multiple of the round length. The votes are counted per
-candidate and action, and a change passes when `votes * 3 > validators * 2`, so exactly two thirds is not
-enough. Removals are taken out of the set first, then the added keys are appended in key order up to the
-limit of 1000, and the votes start over.
+**The round of a block** is `floorDiv(block time - genesis time, roundMillis)`: rounds follow each other from
+the genesis time, which starts round 0, and `roundEndAt` gives where one ends and the next starts. A block
+whose time lies in a later round than the tip first closes the tip's round. The votes are counted per candidate
+and action, and a change passes when `votes * 3 > validators * 2`, so exactly two thirds is not enough.
+Removals are taken out of the set first, then the added keys are appended in key order up to the limit of
+1000, and the votes start over; the new set takes over from the next height. Rounds that pass without a
+block close together at the next block and change nothing, since they hold no votes. An empty block that
+closes a round is valid only when that round holds votes; the votes leave with the round, so a round has at
+most one such block, and a chain where nobody votes has none.
 
 **The proposer** of height `h` in view `v` is the key at index `((h - 1) % n + v) % n` of the set. **The
 quorum** is `n * 2 / 3 + 1`, and one third is `n / 3 + 1`.
 
 **Time** is in Unix milliseconds. A block must not be older than the tip, and the proposer uses the later
-of its clock and the tip time. A validator refuses, before it votes, a block dated more than 30,000 ms
-ahead of its own clock. A certified block is not refused for being ahead of the clock, but it must still
-not be older than the tip.
+of its clock and the tip time. A block has no lower bound from the clock: one that more than two thirds
+prevoted for is put forward again in a later view with the time it was made at, which a bound by the clock
+would refuse once enough time passed, and the validators locked on it could then vote for nothing else. So a
+proposer whose clock runs behind may date a block in a round that has passed for the others and take its
+votes. A validator refuses, before it votes, a block dated more than 30,000 ms ahead of its own clock. A
+certified block is not refused for being ahead of the clock, but it must still not be older than the tip.
 
 **Due mints.** `MintSchedule(tipHeight, tipTime)` gives the due time of a legacy height as
 `tipTime + (height - tipHeight) * 60,000` ms and refuses a height at or below the tip. The ledger itself

@@ -8,7 +8,7 @@ not run the ledger: for that, see [Running a ledger node](Running-a-ledger-node)
 
 | Command | What it does |
 | --- | --- |
-| `hedgehog cli ledger info` | Show the chain, the tip, the supply, the validators and the minimum fee of the node |
+| `hedgehog cli ledger info` | Show the chain, the tip, the supply, the round, the validators and the minimum fee of the node |
 | `hedgehog cli ledger balance <address>` | Show the balance of an account or a legacy address |
 | `hedgehog cli ledger block <height>` | Show a block and its transactions |
 | `hedgehog cli ledger transfer` | Send coins from an account, signed with a key file |
@@ -43,7 +43,7 @@ standard output to the JSON of the answer:
 ```text
 Signed for chain 9c41…e7: transfer 12.50000000 to 8be0…14 fee 0.00100000 nonce 3
 Signed for chain 9c41…e7: vote to add 5d7c…02 in round 12
-Signed for chain 9c41…e7: claim of Uexample1111111111111111111111111 to 8be0…14
+Signed for chain 9c41…e7: claim of Hmadeup111111111111111111111111111 to 8be0…14
 ```
 
 ## Reading
@@ -60,7 +60,9 @@ $ hedgehog cli ledger info
   "tipHash" : "5b0e…a2",
   "supply" : "21530000.00000000",
   "round" : 12,
+  "roundEnds" : 1796130000000,
   "validators" : [ "3f2a…c9", "8be0…14" ],
+  "roundValidators" : [ "3f2a…c9", "8be0…14" ],
   "minimumFee" : "0.00100000",
   "droppedInbound" : 0,
   "unsetSporks" : [ ],
@@ -76,9 +78,9 @@ for an account the nonce, the number of transfers it has made. For a legacy addr
 would move and, once it is claimed, the account that claimed it:
 
 ```console
-$ hedgehog cli ledger balance Uexample1111111111111111111111111
+$ hedgehog cli ledger balance Hmadeup111111111111111111111111111
 {
-  "address" : "Uexample1111111111111111111111111",
+  "address" : "Hmadeup111111111111111111111111111",
   "kind" : "legacy",
   "balance" : "0.00000000",
   "mintedBySporks" : "0.00000000",
@@ -177,10 +179,10 @@ sequenceDiagram
 the chain, prints the text to sign and the line to run in the legacy wallet, and stops. Nothing is sent:
 
 ```console
-$ hedgehog cli ledger claim --address Uexample1111111111111111111111111 --to 3f2a…c9
+$ hedgehog cli ledger claim --address Hmadeup111111111111111111111111111 --to 3f2a…c9
 Text to sign: claim 9c41…e7 3f2a…c9
 Run this in the legacy wallet, then run this command again with --signature <what it prints>:
-signmessage "Uexample1111111111111111111111111" "claim 9c41…e7 3f2a…c9"
+signmessage "Hmadeup111111111111111111111111111" "claim 9c41…e7 3f2a…c9"
 ```
 
 The text is `claim <chain id> <account>`, with the chain id as 128 hex characters and the account as 64, all lower
@@ -191,7 +193,7 @@ be replayed on another chain or used to pay another account.
 Run the command again with it:
 
 ```console
-$ hedgehog cli ledger claim --address Uexample1111111111111111111111111 --to 3f2a…c9 \
+$ hedgehog cli ledger claim --address Hmadeup111111111111111111111111111 --to 3f2a…c9 \
     --signature H1v8…Q4=
 {
   "accepted" : true,
@@ -218,8 +220,9 @@ with the reason and exit code 1; see [Ledger sporks](Ledger-sporks#ledger-blackl
 
 ## Voting on the validators
 
-A validator votes to add a key to the validator set, or to remove one. The vote counts in the current round,
-and changes take effect only at its end, when more than two thirds of the set have voted for them, see
+A validator votes to add a key to the validator set, or to remove one. The vote names the round the node
+reports, and a change takes effect when that round closes: the first block dated in a later round counts the
+votes, and more than two thirds of the set must have voted for a change, see
 [Ledger](Ledger#validators-and-rounds). The command signs with the key file of the validator:
 
 ```console
@@ -237,11 +240,14 @@ $ hedgehog cli ledger vote --key ~/.ledger.key --candidate 5a77…0e --add
 | `--add`, `--remove` | One of them is required |
 | `--chain <chain id>` | Sign only if the node is on this chain. Required for a node that is not on this machine |
 
-The command reads the round and the validators from the node and refuses early, with exit code 2, a key that
-is not a validator, an addition of one who is a validator already, and a removal of one who is not. The node
-refuses an addition of a key that is not an Ed25519 public key with `Candidate is not a public key`. The
-genesis validators can never be removed: the node refuses that vote with its reason. A validator votes once
-per candidate and casts at most 64 votes in a round.
+The command reads the round, when it ends, and the `roundValidators` from the node. It refuses early with
+exit code 2 a vote in the last 30 seconds of the round, a voter that is not one of those validators, an
+addition of one who is a validator already, and a removal of one who is not. The refusal at the end of the
+round names the next round and when it starts: `Round <round> ends in less than 30 seconds, too soon for a
+vote to be sure of a block: vote in round <round + 1>, which starts at <time>`. The node refuses an addition
+of a key that is not an Ed25519 public key with `Candidate is not a public key`. The genesis validators can
+never be removed: the node refuses that vote with its reason. A validator votes once per candidate and casts
+at most 64 votes in a round.
 
 ## Exit codes
 

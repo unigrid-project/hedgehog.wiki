@@ -17,7 +17,7 @@ or news of work, and returns `Action`s: `Broadcast(message)`, `Schedule(timeout,
 | `propose(height, view, proposer, time)` | The block for this height and view, with the proposer's endorsement still to come. Empty when it is not this key's turn, the height is not the next, or there is no work |
 | `validate(block)` | Empty when the block is valid as it stands, but with no certificate required. Also refuses a block dated more than 30,000 ms ahead of the node's clock |
 | `validateCertified(block)` | Empty when the block is valid with its certificate |
-| `hasWork(time)` | Whether a transaction waits, a mint is due, or fees wait to be paid out |
+| `hasWork(time)` | Whether a transaction waits, a mint is due, fees wait to be paid out, or the round of the tip holds votes and its time is over |
 
 **The messages.** A *proposal* carries a block, its view and a *valid view*: `-1` for a new block, or the
 earlier view in which the block gathered a quorum of prevotes, in which case the proposal carries those
@@ -85,6 +85,9 @@ proposal or a ballot, in the view it would begin or later, and at a single valid
 later, no more often than once every 30 seconds. While it rests it re-sends what it signed in the last two
 views and four older messages in turn, for between 5 and 60 seconds depending on the view, and then goes
 silent. A ballot of a view it has left gives a fresh window, without starting a view.
+
+A round that holds votes is work once its time is over: a node holding votes wakes then, and the proposer of
+the view makes the block that closes the round.
 
 ## The sign state
 

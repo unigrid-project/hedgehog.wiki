@@ -80,7 +80,7 @@ The genesis is a JSON file with exactly these fields:
 ```json
 {
   "time": 1796083200000,
-  "roundLength": 100,
+  "roundMillis": 3600000,
   "validators": [
     "3f2a…c9",
     "8be0…14"
@@ -93,21 +93,22 @@ The genesis is a JSON file with exactly these fields:
 | Field | Meaning |
 | --- | --- |
 | `time` | When the chain starts, in Unix milliseconds |
-| `roundLength` | The blocks of a round, after which votes on the validator set take effect |
+| `roundMillis` | The length of a round in milliseconds, 60000 or more; rounds follow each other from `time`, which starts round 0 |
 | `validators` | The public keys of the first validators, 64 hex characters each, 1 to 1000 of them, in the order that decides who proposes. They can never be voted out |
 | `snapshotHash` | The SHA-512 of the bootstrap snapshot, without its signature |
 | `snapshotTotal` | The sum of the snapshot's balances, in units of 1e-8 coins |
 
+A round is at least 60000 ms: twice the 30000 ms by which a validator lets a block run ahead of its clock.
 A field that is missing, repeated or unknown is refused, and so is a key that is listed twice, so a typo
 cannot pass. The file is public: it holds no secret. Every node of a chain must use the same values, since
 the chain id is computed from them and every signature on the chain covers the chain id. Spacing and the
 order of the fields do not matter, the order of the validators does.
 
-Make the file with `hedgehog util ledger-genesis <snapshot> --validator <key> --time <ms> --round-length <blocks>
+Make the file with `hedgehog util ledger-genesis <snapshot> --validator <key> --time <ms> --round-millis <ms>
 --output <file>`, giving `--validator` once for each validator in proposer order. It reads the snapshot for the
-hash and the total, refuses a malformed or repeated key, one that is not an Ed25519 public key and an output
-file that exists, writes the genesis and prints `snapshotHash`, `snapshotTotal`, `validators` and `chainId`.
-Operators compare the chain id with the one `hedgehog cli ledger info` shows.
+hash and the total, refuses a malformed or repeated key, one that is not an Ed25519 public key, a round below
+60000 ms and an output file that exists, writes the genesis and prints `snapshotHash`, `snapshotTotal`,
+`validators` and `chainId`. Operators compare the chain id with the one `hedgehog cli ledger info` shows.
 
 ## Where the files are
 
