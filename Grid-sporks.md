@@ -16,7 +16,8 @@ signed it, so no single key can alter the network on its own.
 
 Each spork has a type, a current value, the previous value, a timestamp for each and the signatures that
 authorise it. The previous value is always a full copy of the value it replaced, never a difference. A
-node keeps at most one spork of each type.
+node keeps at most one spork of each type. A mint storage spork holds at most 16,384 entries, a vesting
+storage spork at most 4,096 schedules, and a signature history at most 4,096 entries.
 
 | Type | Id | What it carries | A change is |
 | --- | ---: | --- | --- |
@@ -131,6 +132,11 @@ values and the signature history described below. Those bytes are the spork's ow
 node that receives a spork from a peer checks exactly what the signer signed. A change to the governed
 mint supply spork may instead be put to a vote of the network; that path is not in Hedgehog yet.
 
+An incoming spork is compared with the stored one first, so a spork that is not newer costs no signature
+check. One peer may have one spork of a type checked a second, and all peers together at most 32 a second
+for that type. A spork that is accepted gives its check back, so a peer that sends several genuine sporks
+in a row has each of them checked.
+
 ## Co-signing a change
 
 A change takes two board members. The first signs a *proposal*. The second, using a different board key,
@@ -198,7 +204,8 @@ A refused co-signature leaves the proposal pending.
   started while one is pending carries the pending entries forward, while a *set* replaces the pending
   value. Either way the digest changes, so take it from the newest answer.
 - A proposal lives 60 minutes from its own timestamp, in memory only. It is dropped without notice when
-  that time passes, and a node that restarts loses it.
+  that time passes, and a node that restarts loses it. A proposal stamped more than two minutes ahead of
+  a node's clock is refused.
 - Any node can hold the proposal, so B does not need A's node. Each member works on their own node.
 - `util key-sign` and `util key-validate` sign and check arbitrary data with a key. They are not part of
   this flow.
@@ -207,6 +214,9 @@ Peers pass on only what they have not seen before, so a spork spreads through th
 stops. Nodes also publish their stored sporks, except the statistics key, to each peer every three
 minutes and whenever a connection comes up, which is how a node that was offline, or is new, catches up.
 The transport is described in [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
+
+One background thread saves `spork.db` every three minutes. A `spork.db` that cannot be read is moved
+aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it.
 
 ### Examples
 
@@ -302,8 +312,14 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 | Private key in a request | 130 hex characters in the `privateKey` header, sent to the node |
 | Proposal digest | SHA-512 of the signed bytes, 128 hex characters |
 | Proposals held | One per spork type, in memory only |
-| Proposal lifetime | 60 minutes from its timestamp |
-| Publish and save interval | Every 3 minutes; every type is saved, all but the statistics key are published |
+| Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
+| Mint storage size | At most 16,384 entries |
+| Vesting storage size | At most 4,096 schedules |
+| Signature history | At most 4,096 entries |
+| Signature checks | At most 1 a second per type and sending peer, 32 a second per type |
+| Publish interval | Every 3 minutes; all but the statistics key are published |
+| Save interval | Every 3 minutes, on one background thread; every type is saved |
+| Unreadable `spork.db` | Moved aside as `spork.db.unreadable-<epoch seconds>`; the node starts without it |
 | Stored in | `spork.db` in the user data directory |
 | Default network port | 52883 (`--netport`) |
 
@@ -312,11 +328,13 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/GridSpork.java`: the base type and the acceptance rules
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java` and `StatisticsPubKey.java`: the five spork types
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporks.java`: proposals waiting for a second key
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/VerifySlots.java` and `SporkLag.java`: when an incoming spork's signatures are checked
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporkInfo.java`: how a proposal is listed, with its digest
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SignatureLog.java`: the signature history
 - `application/src/main/java/org/unigrid/hedgehog/model/crypto/NetworkKey.java`: which keys are trusted
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/PublishSporkChannelHandler.java`: receiving sporks
-- `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishAndSaveSporkSchedule.java`: the periodic publish
+- `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishSporkSchedule.java`: the periodic publish
+- `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads and saves `spork.db`
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/ResourceHelper.java`: building, signing and offering a proposal
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: co-signing and renewing over REST
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/GridSporkCosign.java`: the co-sign command; `GridSporkPending.java`, `GridSporkRenew.java` and `GridSporkLog.java` sit beside it
