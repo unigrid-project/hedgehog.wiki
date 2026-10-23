@@ -1,6 +1,6 @@
 # Ledger storage
 
-Part of [Ledger implementation](Ledger-implementation). The ledger keeps two files: the block log, which
+Part of [Ledger implementation](Ledger-implementation). The ledger keeps its data in two files: the block log, which
 holds every block, and the sign state, which holds what a validator has signed for the height it works on.
 The state itself is not stored.
 
@@ -13,6 +13,7 @@ first 16 characters of the chain id:
 | File | Holds | Who writes it |
 | --- | --- | --- |
 | `ledger/<chain>/blocks.log` | Every block, in order | Every node with `--ledger` |
+| `ledger/<chain>/ledger.lock` | The lock on the folder | Every node with `--ledger`, including an observer |
 | `ledger/<chain>/sign.state` | What this validator signed for the height it works on | A validator only |
 | `ledger/<chain>/sign.state.lock` | The lock that keeps a second node off the sign state | A validator only |
 | `ledger/<chain>/sign.state.tmp` | A save in progress; a stale one is ignored | A validator only |
@@ -47,8 +48,10 @@ what each record is:
 A refusal leaves the file untouched, since dropping one record would drop every block behind it. The
 checksum of the length is what tells a torn end from damage in the middle.
 
-The log has no lock of its own: only the sign state is locked, so a driver opens one node per data
-directory and closes it before it opens another over the same files.
+The log has no lock of its own; the folder has. The first node of a process takes `ledger.lock` beside the
+files, an observer too, and holds it until the ledger closes, so a second process over the same folder gets
+`FileLockedException`. A driver builds one node at a time and closes it before it builds another over the same
+files.
 
 ## Replay
 

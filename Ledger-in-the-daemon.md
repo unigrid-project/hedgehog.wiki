@@ -192,7 +192,7 @@ genesis's. The signature of the snapshot is not asked for, since the hash in the
 A mismatch is reported with both values, such as `The snapshot <file> adds up to <n> units, the genesis
 expects <m>`.
 
-`SnapshotReader` gained `tipHeight()`, `tipTimeMillis()`, which reads the block time of the tip as unsigned
+`SnapshotReader` answers `tipHeight()`, `tipTimeMillis()`, which reads the block time of the tip as unsigned
 seconds, and `balanceUnits(hash)`, which is 0 for an address that is not in the table.
 
 ## The authority
@@ -284,7 +284,7 @@ Upper-case hex is not an account, which leaves one spelling per account and so o
 
 ## The ledger sporks
 
-Two governed sporks were added, each with a data class, a wire encoder and decoder, a field in
+The ledger has two governed sporks, each with a data class, a wire encoder and decoder, a field in
 `SporkDatabase`, the periodic publish, a REST resource and a command:
 
 | Spork | Id | Data | Wire after the spork header |
@@ -307,7 +307,7 @@ refuses a scale that would write out longer than that. A frame that holds more i
 with room to spare, since the ledger counts in units of 1e-8 in a long. The REST resource of the mint storage
 refuses such an amount with the reason before it signs anything.
 
-`GridSpork.Type` now carries a factory for each type, and `SporkDatabase` reads and writes each type through
+`GridSpork.Type` carries a factory for each type, and `SporkDatabase` reads and writes each type through
 a table of slots instead of a switch. Its fields are `volatile`, since network threads store sporks while the
 ledger's threads read them. An older `spork.db` still loads.
 

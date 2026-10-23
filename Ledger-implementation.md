@@ -171,7 +171,7 @@ adds:
 `commit(block)` is package-private: only `LedgerNode` commits. Every public method except `blocksFrom` and
 `hashAt` is `synchronized`; `LedgerState` itself is not thread-safe and relies on that.
 
-**The authority** has four methods, all of them the node's policy:
+**The authority** has five methods, all of them the node's policy:
 
 | Method | Asked |
 | --- | --- |
@@ -179,8 +179,10 @@ adds:
 | `authorizes(Mint, time, supply, minted)` | When a mint is submitted, proposed or checked before a vote. The time is the node's clock on submit and the block's time otherwise. The supply, and the sum of the mints made to the recipient so far as the mints named it, are those of the state the mint would be made on |
 | `authorizes(Claim)` | The same, for a claim |
 | `authorizes(Transfer)` | The same, for the fee a transfer pays |
+| `leastNewAccountAmount()` | After `authorizes(Transfer)` said yes: the least amount that a transfer to an address the ledger holds no account for must carry. 0 means no least amount |
 
-The last two have no default, so an authority that forgot one would not let anything through by accident.
+`authorizes(Claim)` and `authorizes(Transfer)` have no default, so an authority that forgot one would not let
+anything through by accident; `leastNewAccountAmount()` defaults to 0.
 None of them is asked when a block that already carries a certificate is checked: the state is then
 *vouched* for, because more than two thirds of the validators asked their own authorities before they
 voted. The authority of the daemon is `SporkLedgerAuthority`, see

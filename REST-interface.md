@@ -104,7 +104,7 @@ milliseconds. A field that does not apply is left out, not set to zero. An error
 | --- | --- |
 | `running` | The ledger has started and has neither stopped nor halted |
 | `halted`, `haltReason` | Whether the ledger halted, and why; the reason is empty otherwise |
-| `signing` | The node signs as a validator: it has a key and the genesis lists it |
+| `signing` | The node runs, its newest node was built to sign, and its key is one of the validators of the newest ledger |
 | `chainId` | The id of the chain, 128 hex characters |
 | `height`, `tipHash` | The height and hash of the newest block; 0 and empty before there is a ledger |
 | `supply` | The coins that exist |
