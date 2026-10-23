@@ -1,10 +1,10 @@
 # Running a ledger node
 
 Part of [Ledger](Ledger). A node runs the ledger when it is started with `--ledger`. It then follows the
-chain, checks every block and serves the blocks it holds to its peers. Given the key of a validator that the
-genesis lists, it also votes and signs blocks. No genesis comes with the node yet, so a ledger runs only on a
-genesis that is given to it. Without `--ledger` a node behaves as one of the earlier release, and nothing on
-this page applies.
+chain, checks every block and serves the blocks it holds to its peers. Given the key of a validator, it also
+votes and signs blocks once the validators hold that key, and stops when they vote it out. No genesis comes with
+the node yet, so a ledger runs only on a genesis that is given to it. Without `--ledger` a node behaves as
+one of the earlier release, and nothing on this page applies.
 
 ## What a ledger node needs
 
@@ -14,7 +14,7 @@ this page applies.
 | `--ledger` | yes | yes |
 | The genesis of the chain, given with `--ledger-genesis` | yes | yes |
 | The bootstrap snapshot that the genesis names, `bootstrap.dat` in the data directory | yes | yes |
-| A key file, given with `--ledger-key`, whose public key the genesis lists | | yes |
+| A key file, given with `--ledger-key`, whose public key a validator is, in the genesis or voted in | | yes |
 | The [ledger sporks](Ledger-sporks) held by the node, for mints, claims and transfers to be taken | | yes |
 
 The snapshot is the one of [Legacy chain snapshot](Legacy-chain-snapshot). A daemon downloads it in the
@@ -48,7 +48,8 @@ Leave out `--ledger-key` to run an observer. The node logs, in order:
 3. `The ledger keeps its block log and its sign state in <folder>`, once the snapshot is there and is the
    one of the genesis. The folder is the one of this chain, see [Where the files are](#where-the-files-are).
 4. Nothing more while all is well. The node replays its block log, starts as an observer, catches up with
-   its peers, and after a grace period of 30 seconds a validator starts to vote.
+   its peers, and after a grace period of 30 seconds builds a signing node, which signs once the validators
+   hold its key.
 
 ![The seven steps from the start of the daemon to the first vote, and where each can stop](images/ledger-node-start.svg)
 
@@ -65,7 +66,8 @@ daemon with a message and exit code 2.
 | `--ledger-trusted <height>:<hash>` | The block a synced ledger must have, with the hash as 128 hexadecimal characters and a height of 1 or more |
 
 A key that the genesis does not list is not an error. The node warns
-`The key <public key> is not a validator of this genesis, this node will not sign` and runs as an observer.
+`The key <public key> is not a validator of this genesis, this node signs once the validators vote it in`,
+and follows the chain without signing until they do.
 
 **A trusted checkpoint** protects a new node against a fork. Take the height and hash of a block from a node
 you trust. A node whose ledger holds another block at that height, or that sees two certified blocks at one
@@ -103,9 +105,9 @@ order of the fields do not matter, the order of the validators does.
 
 Make the file with `hedgehog util ledger-genesis <snapshot> --validator <key> --time <ms> --round-length <blocks>
 --output <file>`, giving `--validator` once for each validator in proposer order. It reads the snapshot for the
-hash and the total, refuses a malformed or repeated key and an output file that exists, writes the genesis and
-prints `snapshotHash`, `snapshotTotal`, `validators` and `chainId`. Operators compare the chain id with the one
-`hedgehog cli ledger info` shows.
+hash and the total, refuses a malformed or repeated key, one that is not an Ed25519 public key and an output
+file that exists, writes the genesis and prints `snapshotHash`, `snapshotTotal`, `validators` and `chainId`.
+Operators compare the chain id with the one `hedgehog cli ledger info` shows.
 
 ## Where the files are
 
@@ -118,7 +120,11 @@ that folder is the first 16 characters of the chain id, and the node logs it at 
 | --- | --- |
 | `ledger/<chain>/blocks.log` | Every block of the chain |
 | `ledger/<chain>/sign.state` | What this validator signed for the height it works on, with `sign.state.lock` beside it |
+| `ledger/<chain>/ledger.lock` | Taken by the process that uses the folder, for as long as its ledger is open |
 
+- **One process to a folder.** The first node of a process takes `ledger.lock`, an observer too, and holds it
+  until the ledger closes. A second process on the same folder is refused with `The ledger directory <folder>
+  is locked: another process uses it`, and its ledger does not run.
 - **Never delete or roll back `sign.state`** of a validator. It is what keeps the validator from signing two
   different blocks at one height after a restart, and a deleted or older copy is not noticed.
 - **The block log can be fetched again** from peers, but not on its own: a log that is shorter than the sign
@@ -149,11 +155,12 @@ What goes wrong later leaves the node running without its ledger, and the node l
 | `The ledger driver halted: The ledger node could not be built: … Cannot replay the block log …` | The log does not fit this genesis or snapshot, or is damaged in the middle | Check the genesis; move the folder of the chain away to start over |
 | `The ledger driver halted: …` | The checkpoint differs, two certified blocks were seen at one height, or the node failed twice within 10 seconds | Read the reason; a fork needs an operator |
 
-After a halt the service also says once:
-`The ledger halted and serves the blocks it has, the node goes on: <reason>`.
+After a halt the service starts the ledger again over the same files, after 1 minute, then 2 and then 4, and
+logs `The ledger halted, it starts again in <n> ms: <reason>`. A ledger that halts after 3 starts within 6
+hours stays halted, with `The ledger halted after 3 starts again, it stays halted and serves the blocks it
+has, the node goes on: <reason>`; only a restart of the daemon tries again then.
 
-A halted ledger still serves the blocks it holds, so its peers can go on syncing from it. Restart the
-daemon to try again.
+A halted ledger still serves the blocks it holds, so its peers can go on syncing from it.
 
 ## Using a running node
 
@@ -166,10 +173,11 @@ $ hedgehog cli ledger info
 ```
 
 It shows `"running" : true`, the chain id to compare with other operators, the height of the tip, and a
-`signing` of `true` once a validator that holds a key the genesis lists has caught up and votes. Its `unsetSporks` and `laggingSporks`
-name the [ledger sporks](Ledger-sporks) the node still waits for. While one is listed, what depends on it is
-not minted, claimed or taken, and a chain on a running node may stand still. A transfer, a claim and a vote
-are sent with the same command, signed on the machine that runs it.
+`signing` of `true` while the node runs, its newest node was built to sign and its key is one of the
+validators of its newest ledger. Its `unsetSporks` and `laggingSporks` name the
+[ledger sporks](Ledger-sporks) the node still waits for. While one is listed, what depends on it is not
+minted, claimed or taken, and a chain on a running node may stand still. A transfer, a claim and a vote are
+sent with the same command, signed on the machine that runs it.
 
 ## What a node cannot do yet
 

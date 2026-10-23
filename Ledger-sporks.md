@@ -1,16 +1,17 @@
 # Ledger sporks
 
 Part of [Ledger](Ledger). The ledger takes its policy from four [Grid sporks](Grid-sporks): what to mint and
-when, how much may exist, which legacy addresses may not claim, and the lowest fee of a transfer. Each is
-changed by two board keys like any other spork. This page says what each one means to the ledger and how to
-set it. The code behind it is on [Ledger in the daemon](Ledger-in-the-daemon#the-authority).
+when, how much may exist, which legacy addresses may not claim, and what a transfer pays: its lowest fee and
+the least amount to a new account. Each is changed by two board keys like any other spork. This page says
+what each one means to the ledger and how to set it. The code behind it is on
+[Ledger in the daemon](Ledger-in-the-daemon#the-authority).
 
 | Spork | Id | What the ledger does with it | Without it |
 | --- | ---: | --- | --- |
 | [Mint storage](#mint-storage) | 1000 | Mints each entry once, when it is due | Nothing is minted |
 | [Mint supply](#mint-supply) | 1010 | Mints nothing that would pass the maximum supply | Nothing is minted |
 | [Ledger blacklist](#ledger-blacklist) | 1040 | Holds back claims of the listed legacy addresses | No claim is taken |
-| [Ledger fee](#ledger-fee) | 1050 | Takes no transfer that pays less than the minimum | No transfer is taken |
+| [Ledger fee](#ledger-fee) | 1050 | Takes no transfer below the minimum fee, nor one to a new account below its least amount | No transfer is taken |
 
 **A spork is policy, not a rule of the chain.** Each node answers from the sporks it holds, and the answers
 are asked only of what is not certified yet. A block that more than two thirds of the validators signed stands
@@ -55,7 +56,7 @@ These are for the foundation to do:
   ledger-genesis`, which writes the file and prints the snapshot hash, the total and the chain id;
 - set the mint supply spork, and the blacklist spork with the 67 addresses of legacy spork 18, so that claims
   can be taken;
-- set the fee spork, so that transfers can be taken.
+- set the fee spork, so that transfers can be taken; its least amount to a new account is 0 unless it is set too.
 
 ## Mint storage
 
@@ -152,19 +153,26 @@ A claim that a block already holds stands, blacklist or not, since the block was
 
 ## Ledger fee
 
-The lowest fee a transfer must pay for this node to take it, in coins, from 0 to 1 with at most eight
-decimals. A fee of 0 takes every transfer. The limit of one coin keeps a mistyped fee from pricing every
-transfer out of the ledger.
+The fee spork holds two amounts in coins, from 0 with at most eight decimals: the lowest fee a transfer must
+pay for this node to take it, and the least amount that a transfer must send to an address the ledger has no
+account for. The fee is at most one coin, which keeps a mistyped fee from pricing every transfer out of the
+ledger. The amount to a new account is at most a hundred coins, which keeps a mistyped amount from keeping
+everyone without an account out of the ledger. A fee of 0 refuses no transfer for its fee, and an amount of 0
+opens an account for any amount. Only a transfer to an address the ledger has no account for needs it: an
+account it has made stays, at 0 when its coins are spent, and a claimed legacy address redirects to the
+account that claimed it.
 
 ```console
-$ hedgehog cli gridspork-set ledger-fee -D 0.001 -k <key of A>
+$ hedgehog cli gridspork-set ledger-fee -D 0.001:1 -k <key of A>
 Accepted
 $ hedgehog cli gridspork-get ledger-fee
 ```
 
-The command keeps the digits as typed, so no rounding reaches the node. Over REST,
-`PUT /gridspork/ledger-fee` takes `{ "minimumTransferFee": 0.001 }`, and `GET` answers 204 while none is set.
-The fees paid go to the validators that signed the block before, see [Ledger](Ledger#transactions).
+The data is the fee, or the fee and the amount to a new account after a colon: `-D 0.001` sets the amount to
+a new account to 0, and `-D 0.001:1` sets it to one coin. The command keeps the digits as typed, so no
+rounding reaches the node. Over REST, `PUT /gridspork/ledger-fee` takes
+`{ "minimumTransferFee": 0.001, "minimumNewAccountAmount": 1 }`, and `GET` answers 204 while none is set. The
+fees paid go to the validators that signed the block before, see [Ledger](Ledger#transactions).
 
 ## Co-signing
 

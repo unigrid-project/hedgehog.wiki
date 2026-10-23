@@ -79,6 +79,15 @@ item once, so each rate is twice what the network produces, with a burst of four
 - the shared limits are nine times the rates of the items, since a node relays to at most eight others and
   so hears an item in nine copies at most. A status is heard from each of the other validators.
 
+**Copies, vouched peers and sites.** A copy of a transaction that waits here already, or of a message the
+node holds, takes a token of the sender's own bucket and nothing of what all peers share, and a refusal for
+it is scored as any other. A peer that brings a new consensus message or heartbeat that a validator signed is
+vouched for 60 seconds after the last such item. It may then draw on a reserve of a quarter of what all peers
+share, once the shared bucket or its own quota is empty; each new item earns it two tokens of the reserve, up
+to 100. A copy never draws on the reserve. The peers of one IPv6 /48 share a quota of four times what one peer may
+take, for the items that all peers share and for junk; a refusal for the quota costs no score, and the quota
+bounds neither a copy nor the reserve.
+
 **Scores.** A peer's score decays by 10 points a minute and a peer that reaches 100 is penalised for 60
 seconds: dropped at the door, and its connections closed once. A refusal for the peer's own empty bucket
 costs 1 point under the default policy and a quarter point under the policy of the network, and one for the
@@ -93,6 +102,11 @@ A node sends what it makes itself to every peer. What it takes in as new it pass
 sender is charged only for what is provably forged: 1 point for a transaction with a bad signature, 2 for a
 ballot from a non-validator or with a bad signature, a proposal from a non-proposer or a decision whose
 certificate fails. Honest nodes differ in policy and state, so nothing else costs anything.
+
+**What waits is offered again.** A transaction is passed on once, when the node takes it in, so one that a
+peer lost, or turned away while its pool was full, waits in this node alone. While what waits could go into
+a block and the height has not moved for 5 seconds, the node offers the oldest 64 of it to every peer again,
+no more often than every 5 seconds. A peer that connects is offered the oldest 64 at once.
 
 ### Status and sync
 
@@ -127,9 +141,9 @@ block costs the peer 50 points and ten minutes of doubt, and an empty batch cost
 
 ### Promotion
 
-A node with a seed starts as an observer. `Promotion` lets it vote when the grace period has passed and
-either no peer claims a height above its ledger or its ledger has reached the highest claim, or no request
-is outstanding. A status with another chain id costs its sender 10 points and is not counted. On promotion
+A node with a seed starts as an observer. `Promotion` builds a signing node when the grace period has passed
+and either no peer claims a height above its ledger or its ledger has reached the highest claim, or no
+request is outstanding. A status with another chain id costs its sender 10 points and is not counted. On promotion
 the observer is closed and a signing node is built and started; if that fails, the observer stays and the
 driver tries again with a delay that doubles to 60 seconds. A voting node is never demoted.
 
@@ -178,9 +192,9 @@ checkpoint:
 | `trusted` | none |
 
 The driver starts the observer, checks the blocks already held against the checkpoint, and ticks once a
-second: it re-sends held messages, looks for a sync, checks promotion and, if a node is ready, signs a
-heartbeat and reports a status. `close()` ends the node, cancels the timers and completes `closed()`; a
-caller waits for it before reopening the same files.
+second: it re-sends held messages, looks for a sync, checks promotion and, if a node is ready, ticks the
+node, signs a heartbeat, reports a status and offers its waiting transactions again. `close()` ends the
+node, cancels the timers and completes `closed()`; a caller waits for it before reopening the same files.
 
 ## In the application
 

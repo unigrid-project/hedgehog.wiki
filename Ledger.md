@@ -82,19 +82,20 @@ A transfer carries a *nonce*, the number of transfers its sender has made before
 and in order. A sender can have 16 transfers waiting, from its next nonce on, and replace a waiting one by
 paying a higher fee.
 
-**The authority.** The ledger asks the node around it four questions: which mints are due now, may this
-mint be made, may this claim be taken, and does this transfer pay the fee this node demands. The answers
-are the node's own policy and may differ between nodes. They are asked only of what is not certified yet:
-a block that more than two thirds of the validators signed stands whatever the answers are, which is what
-keeps a change of policy from forking the chain. A node that does not know yet answers no, which only
-delays a block. The rules that every node must agree on, such as signatures, nonces, balances and the
-supply, are checked by the ledger itself. A node answers from its sporks: the mint storage and mint supply
-sporks for mints, the blacklist spork for claims and the fee spork for transfers. A spork that is not set,
-or that the node knows a newer version of, is a no.
+**The authority.** The ledger asks the node around it five questions: which mints are due now, may this
+mint be made, may this claim be taken, does this transfer pay the fee this node demands, and how much must a
+transfer to an address the ledger has no account for carry. The answers are the node's own policy and may
+differ between nodes. They are asked only of what is not certified yet: a block that more than two thirds of
+the validators signed stands whatever the answers are, which is what keeps a change of policy from forking
+the chain. A node that does not know yet answers no, which only delays a block. The rules that every node
+must agree on, such as signatures, nonces, balances and the supply, are checked by the ledger itself. A node
+answers from its sporks: the mint storage and mint supply sporks for mints, the blacklist spork for claims
+and the fee spork for transfers. A spork that is not set, or that the node knows a newer version of, is a no.
 
-**Fees.** The minimum fee is not a rule of the chain but a spork. The fees of a block collect in a pool and
-are paid in the next block, evenly to the validators that signed the block before it. The remainder goes one
-unit each to the first signers.
+**Fees.** The minimum fee and the least amount that a transfer to an address with no account must carry come
+from a spork, not from the rules of the chain. The fees of a block collect in a pool and are paid in the next
+block, evenly to the validators that signed the block before it. The remainder goes one unit each to the
+first signers.
 
 ## How a block is made
 
@@ -143,17 +144,18 @@ sequenceDiagram
 Up to 10,000 transactions wait for a block. Beyond that, new ones are refused and nothing is evicted.
 
 **When the proposer is absent.** Every validator waits for a proposal for 3 seconds in the first view, and
-half a second longer in each later one. With no proposal they vote nil, and when more than two thirds
-have precommitted without agreeing on a block, they move on to the next view, whose proposer is the next
-key. A validator that learns that more than a third of the validators are in a later view jumps there at
-once.
+half a second longer in each later one, until it waits 30 seconds from view 54. With no proposal they vote
+nil, and when more than two thirds have precommitted without agreeing on a block, they move on to the next
+view, whose proposer is the next key. A validator that learns that more than a third of the validators are
+in a later view jumps there at once.
 
 ![Four validators: the proposer of view 0 is offline, the other three wait, vote nil and decide the block of B in view 1](images/ledger-views.svg)
 
 **What keeps it safe.** A validator signs at most one proposal and one prevote and precommit in a view. It
 locks on a block when it precommits it, and leaves the lock only for a block that got a quorum of prevotes
 in a view no earlier than the lock's, proved by the proposal. A quiet chain rests with no timers and wakes
-when work arrives. The engine is described on [Ledger consensus engine](Ledger-consensus-engine).
+when work arrives or its peers move ahead. The engine is described on
+[Ledger consensus engine](Ledger-consensus-engine).
 
 ## Not signing twice
 
@@ -193,9 +195,10 @@ nothing reads whether the chain is progressing yet.
 
 ## Joining and catching up
 
-A node that holds a validator key starts as an observer: it follows the chain and serves blocks but never
-signs. It votes only after a grace period of 30 seconds and once its ledger has caught up with what its
-peers claim.
+A node that holds a key starts as an observer: it follows the chain and serves blocks but signs nothing. It
+votes only after a grace period of 30 seconds and once its ledger has caught up with what its peers claim,
+and only while its key is one of the validators: a key that they vote in starts to sign, and one that they
+vote out stops.
 
 - **Status.** Nodes tell their peers where their chain stands every 10 seconds, after a decision and when
   a peer connects. A peer's claim counts only while it is repeated, and a peer that fails to deliver is
@@ -258,7 +261,8 @@ that was tampered with does not come up as a state. The files are described on
 A daemon started with `--ledger` runs the ledger beside everything else, and the node runs on without it
 whatever goes wrong with the ledger. It loads the genesis, waits for the bootstrap snapshot and checks that
 it is the one the genesis names, since every claim is judged against it. Then it replays its block log,
-joins as an observer and, given the key of a genesis validator, starts to vote once it has caught up.
+joins as an observer and, given a validator key, starts to sign once it has caught up and the validators
+hold its key.
 
 | Option | Meaning |
 | --- | --- |
@@ -304,7 +308,7 @@ sent by anyone: it comes from the sporks.
 | Signatures a block needs | `n * 2 / 3 + 1` of `n` validators: 3 of 4, 5 of 7, 67 of 100 |
 | Votes per validator per round | 64 |
 | Waiting transactions | 10,000, and 16 per sender from its next nonce |
-| Proposal wait | 3 seconds in the first view, plus half a second for each later one |
+| Proposal wait | 3 seconds in the first view, half a second more for each later one, and 30 seconds from view 54 |
 | Clock limit when voting | 30 seconds ahead of the validator's clock |
 | Heartbeat and status interval | 10 seconds |
 | Grace period before voting | 30 seconds |
@@ -313,7 +317,7 @@ sent by anyone: it comes from the sporks.
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
 | Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered only with `--ledger` |
 | Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
-| Files | `blocks.log` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
+| Files | `blocks.log`, `ledger.lock` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
 
 ## In the source
 

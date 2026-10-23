@@ -74,11 +74,17 @@ evidence. Nothing consumes the evidence yet.
 | Prevote | 1000 | 500 |
 | Precommit | 1000 | 500 |
 
+A timer grows by its step for each view until it waits 30,000 ms: the propose timer from view 54, and the
+prevote and precommit timers from view 58. The views after wait as long.
+
 **A quiet chain** rests. When a precommit timer fires and the node has no work, no lock, no valid block, no
-refused decision and has seen no proposal of this view or ballot of a later one, it stops its timers
-instead of starting a new view. It resumes when work arrives, or at the first message of the height. While
-it rests it re-sends what it signed for a while, between 5 and 60 seconds depending on the view, and then
-goes silent.
+refused decision, no proposal of this view or the next and no more than a third of the validators are heard
+in the view it would begin or later, it stops its timers instead of starting a new view. It wakes when work
+arrives, at a proposal of this view or the next, when more than a third of the validators are heard, by a
+proposal or a ballot, in the view it would begin or later, and at a single validator's ballot of that view or
+later, no more often than once every 30 seconds. While it rests it re-sends what it signed in the last two
+views and four older messages in turn, for between 5 and 60 seconds depending on the view, and then goes
+silent. A ballot of a view it has left gives a fresh window, without starting a view.
 
 ## The sign state
 

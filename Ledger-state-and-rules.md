@@ -36,11 +36,12 @@ candidates in order on a scratch copy and keeps each one that is still valid aft
 
 The rules that every node must agree on are checked by the state itself: signatures, nonces, balances, the
 supply, the snapshot amount of a claim and its signature against the snapshot that the genesis commits to.
-A certified block therefore cannot carry a false claim. What is a node's own policy is asked of the
-`LedgerAuthority`: whether a mint is due and may be made, whether a claim is held back and whether a fee is
-high enough. The authority is skipped for a certified block, which is *vouched* for, so a change of policy
-never forks a replay. The authority the daemon uses is described on
-[Ledger in the daemon](Ledger-in-the-daemon#the-authority).
+A key that the Ed25519 curve has no point for verifies nothing: `Ed25519.verify` answers false for it, not an
+exception. A certified block therefore cannot carry a false claim. What is a node's own policy is asked of the
+`LedgerAuthority`: whether a mint is due and may be made, whether a claim is held back, whether a fee is
+high enough and how much a transfer to an address the ledger has no account for must carry. The authority is
+skipped for a certified block, which is *vouched* for, so a change of policy never forks a replay. The
+authority the daemon uses is described on [Ledger in the daemon](Ledger-in-the-daemon#the-authority).
 
 ## Transactions
 
@@ -63,15 +64,17 @@ unclaimed amount. The supply does not change, since the snapshot total is alread
 
 **A transfer** is refused, in this order, when its nonce is not the next (`Transfer nonce is N but the next
 is M`), when it would overflow, when the balance does not cover amount and fee, when the signature is not
-valid and when it pays less than the node demands (`Fee is below what this node demands`). It lowers the
-balance by amount and fee, credits the recipient and adds the fee to the pool. A transfer to oneself costs
-only the fee. The queue of the mempool uses a variant that lets a nonce in the future wait for the ones
-before it.
+valid, when it pays less than the node demands (`Fee is below what this node demands`) and when the recipient
+holds no account and it sends less than the node demands for that (`Amount to a new account is below what this
+node demands`). It lowers the balance by amount and fee, credits the recipient and adds the fee to the pool. A
+transfer to oneself costs only the fee. The queue of the mempool uses a variant that lets a nonce in the future
+wait for the ones before it.
 
 **A vote** is refused, in this order, when the voter is not a validator, the vote is for another round,
-the voter already voted on this candidate, the voter has cast 64 votes, the candidate is already a
-validator (for an add) or is not one (for a remove), the set is full, the candidate is a genesis validator
-being removed, and finally when the signature is not valid.
+the voter already voted on this candidate, the voter has cast 64 votes, the candidate is not a public key
+(for an add, `Candidate is not a public key`), the candidate is already a validator (for an add) or is not
+one (for a remove), the set is full, the candidate is a genesis validator being removed, and finally when the
+signature is not valid.
 
 An exception from an authority is turned into the refusal `Could not be checked: <message>` and logged, so a
 peer cannot crash the node with an item that makes the authority throw. So is an `ArithmeticException` from

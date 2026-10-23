@@ -40,8 +40,8 @@ with a readable message and exit code 2. It does nothing unless `--ledger` is gi
 2. parses `--ledger-trusted` as `<height>:<128 hex characters>`, with a height of at least 1;
 3. loads the genesis, from `--ledger-genesis` or from the bundled resource, and refuses to start without one:
    `--ledger needs a genesis: give --ledger-genesis <file> (no genesis is bundled with this release)`;
-4. warns, without stopping, when the key is not one of the genesis validators: the node then follows the
-   chain and never signs.
+4. warns, without stopping, when the key is not one of the genesis validators, with `The key <public key> is not
+   a validator of this genesis, this node signs once the validators vote it in`.
 
 ## The genesis file
 
@@ -56,8 +56,8 @@ The read is strict, so that a typo cannot pass:
 - the file must be a regular file, read through links, and at most 1 MiB, whatever size it claims;
 - a field that is missing, repeated or unknown is refused, and so is text after the object;
 - `time` is 0 or more, `roundLength` 1 or more, `snapshotTotal` 0 or more, all whole numbers;
-- `validators` holds 1 to 1000 keys of 64 hex characters each, with no key twice; their order is the
-  proposing order;
+- `validators` holds 1 to 1000 keys of 64 hex characters each, each an Ed25519 public key, with no key
+  twice; their order is the proposing order;
 - `snapshotHash` is 128 hex characters.
 
 A message names the file and the field and never copies the content, since an operator can point the
@@ -96,8 +96,12 @@ on without it: <reason>`, and the node runs on as it was.
 5. Under a lock, so that a stop either comes before it and nothing starts, or after it and closes it: load
    the seed, build the snapshot adapter, the authority, the policy of the peer limiter and the node factory,
    build the driver, attach it to the gateway and start it.
-6. Every 5 seconds, look whether the driver has halted, and say so once:
-   `The ledger halted and serves the blocks it has, the node goes on: <reason>`.
+6. Every 5 seconds, look whether the driver has halted. The driver logs `The ledger driver halted: <reason>` as it
+   halts; the service closes it and builds it again in the same process over the same files after 1 minute, then
+   after 2 and after 4, logged `The ledger halted, it starts again in <n> ms: <reason>`.
+
+A ledger that halts after 3 restarts within 6 hours stays halted, and no further restart follows: `The ledger
+halted after 3 starts again, it stays halted and serves the blocks it has, the node goes on: <reason>`.
 
 The replay of the block log runs on the events thread of the driver, not on the thread of the container.
 A task of a timer that throws would be lost without a word, so every task is wrapped and its failure is
@@ -139,15 +143,17 @@ submit that is made while the driver closes is answered `The ledger is not runni
 | --- | --- |
 | `running` | A driver is started, the service has not stopped and the driver has not halted |
 | `halted`, `haltReason` | Whether the driver halted, and why |
-| `signing` | Running, the key is one of the validators of the genesis, and the newest node was built to sign |
+| `signing` | Running, the newest node was built to sign, and the key is one of the validators of the newest ledger |
 | `height`, `tipHash` | Of the newest ledger, 0 and empty before there is one |
 | `droppedInbound` | What the driver's queue has dropped |
 | `unsetSporks`, `laggingSporks` | While running, the ledger sporks that are not set, and those of which a newer version is known and not here yet. Nothing that depends on them is minted, claimed or paid for |
 
 `LedgerResource` reads all of this: `GET /ledger` is the report together with the chain, the supply, the
 round, the validators and the minimum fee of the fee spork, see
-[REST interface](REST-interface#the-ledger-endpoints). A key that is not one of the genesis validators gives
-a node that follows the chain and does not sign, and `signing` says so.
+[REST interface](REST-interface#the-ledger-endpoints). A halted ledger shows `running` false, `halted` true
+with its reason, and the height and tip hash of the newest ledger; `GET /ledger` shows the same. A node signs
+only while its key is among the validators: it starts when they vote it in, and a key that is voted out stops
+signing.
 
 **Stopping.** On shutdown, in this order: the gateway lets go of the driver, so that nothing new reaches a
 driver that is closing; the driver closes its node and is waited for, up to 10 seconds; the threads end, also
@@ -201,6 +207,10 @@ stands whatever it says.
 | `authorizes(mint, time, supply, minted)` | The mint is exactly one of the entries due by `time` for its recipient, its amount fits under the maximum supply on top of `supply`, and under what the spork grants the recipient on top of `minted`, the mints made to it so far |
 | `authorizes(claim)` | The blacklist spork is set and does not list the claimed address |
 | `authorizes(transfer)` | The fee spork is set and the transfer pays at least its minimum |
+
+It also answers `leastNewAccountAmount()`: the least amount that a transfer to an address the ledger has no
+account for must carry. That is the fee spork's amount to a new account, or 0 when no fee spork is set.
+The state asks it only after `authorizes(transfer)` answered yes.
 
 How `authorizes(mint, time, supply, minted)` decides:
 
@@ -280,12 +290,14 @@ Two governed sporks were added, each with a data class, a wire encoder and decod
 | Spork | Id | Data | Wire after the spork header |
 | --- | ---: | --- | --- |
 | `LedgerBlacklist` | 1040 | `legacyAddresses`: a set of hash160s as 40 lower-case hex characters, at most 4096 | A count of 2 bytes, then the 20-byte hashes in ascending order |
-| `LedgerFee` | 1050 | `minimumTransferFee`: coins, 0 to 1, at most eight decimals | The minimum in units of 1e-8 as an unsigned 8-byte number |
+| `LedgerFee` | 1050 | `minimumTransferFee`: coins, 0 to 1, at most eight decimals; `minimumNewAccountAmount`: coins, 0 to 100, at most eight decimals | The fee, then the amount to a new account, each in units of 1e-8 as an unsigned 8-byte number |
 
 The encoders validate the data first, since the signatures cover these bytes and what cannot be decoded
-again must not be signed. The decoders refuse a blacklist of more than 4096 entries and a fee above one coin,
-read unsigned, so a value with the high bit set is not taken for a small fee. The lower-case hex gives one
-spelling per address, so equal lists sign the same bytes.
+again must not be signed. The decoders refuse a blacklist of more than 4096 entries, a fee above one coin and
+an amount to a new account above a hundred coins, read unsigned, so a value with the high bit set is not taken
+for a small amount. A fee spork carries both numbers, and the decoder reads both whatever the frame holds: one
+that stops after the fee is a corrupt frame, not one with an amount to a new account of 0. The lower-case hex
+gives one spelling per address, so equal lists sign the same bytes.
 
 **Amounts are bounded.** The amounts of the mint storage, mint supply and vesting storage sporks are text on
 the wire, and anyone can send a frame. A number such as `1E+999999999` is a few bytes, but writes out as a

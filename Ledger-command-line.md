@@ -144,7 +144,10 @@ $ hedgehog cli --resthost node.example.org --resttoken <token> ledger transfer \
 
 A transfer that the node refuses ends with the node's own reason on standard error and exit code 1, such as
 `Balance does not cover the transfer`, `Transfer nonce is already used` or
-`Fee is below what this node demands`. The command refuses a node that has no ledger, before it signs.
+`Fee is below what this node demands`. A transfer to an address the ledger holds no account for must also
+carry at least the least amount to a new account that the fee spork sets. `info` shows only the minimum fee,
+so the node may refuse it with `Amount to a new account is below what this node demands`. The command
+refuses a node that has no ledger, before it signs.
 
 ## Claiming a legacy balance
 
@@ -235,7 +238,8 @@ $ hedgehog cli ledger vote --key ~/.ledger.key --candidate 5a77…0e --add
 | `--chain <chain id>` | Sign only if the node is on this chain. Required for a node that is not on this machine |
 
 The command reads the round and the validators from the node and refuses early, with exit code 2, a key that
-is not a validator, an addition of one who is a validator already, and a removal of one who is not. The
+is not a validator, an addition of one who is a validator already, and a removal of one who is not. The node
+refuses an addition of a key that is not an Ed25519 public key with `Candidate is not a public key`. The
 genesis validators can never be removed: the node refuses that vote with its reason. A validator votes once
 per candidate and casts at most 64 votes in a round.
 
