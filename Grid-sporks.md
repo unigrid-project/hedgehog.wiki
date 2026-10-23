@@ -33,7 +33,7 @@ id 1040 for the communication spork instead, which switches on the [SOCKS proxy]
 
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
 proposal still waiting for its second signature, so several changes can go into one co-signature. No
-change can remove an entry.
+change can remove an entry. A spork of a type the node does not know is ignored and logged at debug level.
 
 ### Mint storage (1000)
 
@@ -80,8 +80,11 @@ Holds one vesting schedule per address. A schedule has these fields:
 | `cliff`, `percent`, `block` | Stored with the schedule; Hedgehog gives them no meaning (after 0.0.8) |
 
 Hedgehog stores and distributes the schedules and calculates no releases from them. Proposing a schedule
-for an address replaces the schedule that address already has. No command sets this spork: it can be
-submitted only in wire form, by a program that builds and signs the spork itself. Read it with
+for an address replaces the schedule that address already has. A new address is an old-style Unigrid
+address or a ledger account of 64 lower-case hex characters; the node refuses another at
+`/gridspork/wire` with `The vesting of <address> is to an address that is neither an old-style Unigrid
+address nor a ledger account of 64 lower-case hexadecimal characters`. No command sets this spork: it can
+be submitted only in wire form, by a program that builds and signs the spork itself. Read it with
 `GET /gridspork/vesting-storage` or `GET /gridspork/vesting-storage/{address}`.
 
 ### Storage (1030)
@@ -117,20 +120,19 @@ key; the command prints the stored and proposed data, signs on the machine and p
 
 ### Statistics public key (2001)
 
-Holds a public key as text, empty by default, with no format defined. Nothing in Hedgehog reads it. It has
-no REST resource or CLI command, and Hedgehog never creates a new version of it, so it exists on a node
-only when it arrives from a peer or is already in `spork.db`. It is left out of the periodic publish
-described below.
+Holds a public key as text, empty by default. A value is hexadecimal digits and nothing else; the node
+refuses another at `/gridspork/wire` with `The public key of the statistics is hexadecimal digits and
+nothing else`. Nothing in Hedgehog reads it. It has no REST resource or CLI command, and Hedgehog never
+creates a new version of it, so it exists on a node only when it arrives from a peer or is already in
+`spork.db`. It is left out of the periodic publish described below.
 
 ## Who may change a spork
 
 Trust comes from a short list of public keys, the *network keys*. The default of the `--network-keys`
 option is the four board keys of Stiftelsen The Unigrid Foundation, and an operator can override it on
-the command line. Three older foundation keys are kept as *retired keys*: they approve nothing, but they
-let a spork's history name who signed earlier versions. The signing commands read the
-same lists: `--network-keys` tells them which public keys are the board's, and `--retired-network-keys`
-which older keys count in a signature history. A private network passes its own lists to its nodes and to
-every signing command.
+the command line. A spork's head and every entry of its signature log are checked against these keys and
+no others. The signing commands read the same list: `--network-keys` tells them which public keys are the
+board's. A private network passes its own list to its nodes and to every signing command.
 
 Signatures use ECDSA with SHA-512 on the P-521 curve. A change needs two of them, from different network
 keys, and both cover exactly the same bytes: the type, flags, both timestamps, the current and previous
@@ -164,9 +166,8 @@ spork from a peer. The key comes from exactly one of three sources:
 | `$HEDGEHOG_BOARD_KEY` | The environment |
 
 A missing key, two sources at once, a file that cannot be read as a key, or a key that is not a current board
-key ends the command with exit code 2 and the usage, before the node is contacted. A retired key signs
-nothing. On a network with keys of its own, `--network-keys` and `--retired-network-keys` tell the command
-which public keys are the board's.
+key ends the command with exit code 2 and the usage, before the node is contacted. On a network with keys of
+its own, `--network-keys` tells the command which public keys are the board's.
 
 ```mermaid
 sequenceDiagram
@@ -209,6 +210,13 @@ sequenceDiagram
    several digests and tries each one, even after an error.
 5. Both check the result with `hedgehog cli gridspork-get <type>` and `hedgehog cli gridspork-log`.
 
+`gridspork-set` and `gridspork-grow` make a first version only with `--first-version`. Without it, when the
+node reports that it holds no spork of the type, the command prints `The node holds no <TYPE> spork, so
+nothing was signed; give --first-version to make the first version of it` and ends with exit code 2 before it
+signs. A node can hide what it holds, and a first version takes the place of any other first version, so give
+the option only for a type the network has no spork of. With it, the command prints `Making the first version
+of the <TYPE> spork, as the node holds none`.
+
 **What the command checks before it signs**
 
 A node hands out what it holds, and anything between the node and this machine can have changed it, so the
@@ -216,7 +224,7 @@ command checks it first and sends nothing when it fails:
 
 | Check | Message |
 | --- | --- |
-| The stored spork is signed and co-signed by two known keys, retired ones among them, or carries the single signature of a release 0.0.7 build, with a valid history | `The <TYPE> spork that the node holds is not one that board keys signed, so nothing is signed on top of it` |
+| The stored spork is signed and co-signed by two different current network keys, with a log that current network keys signed | `The <TYPE> spork that the node holds is not one that board keys signed, so nothing is signed on top of it` |
 | The stored spork is not stamped more than 2 minutes ahead | `The <TYPE> spork that the node holds is stamped ahead of the clock of this machine, made at <time>, so nothing is signed on top of it` |
 | The proposal is signed by a current board key and made over the stored spork as its next version or its renewal | `The <TYPE> proposal that the node waits on is not one that a current board key made from the spork it holds, so nothing is signed on top of it` |
 | The proposal is at most 60 minutes old and not more than 2 minutes ahead | `The <TYPE> proposal that the node waits on was made at <time>, longer ago than a proposal waits, so nothing is signed on top of it`, or the same with `stamped ahead of the clock of this machine` in place of `longer ago than a proposal waits` |
@@ -231,7 +239,7 @@ failures as `The spork was not proposed: <message>`; `gridspork-cosign` prints
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| `The board key is not one of the current board keys of the network (see --network-keys)` | The key is not a current board key, or is malformed | Use a current board key; a retired key signs nothing |
+| `The board key is not one of the current board keys of the network (see --network-keys)` | The key is not a current board key, or is malformed | Use a current board key |
 | `No spork awaits a co-signature under <digest>` | The digest is unknown, the proposal expired, or it was already co-signed | Check `gridspork-pending` and `gridspork-get <type>`; ask A to propose again |
 | `Co-signing <digest> refused: A second, different network key has to co-sign the spork` | B used A's key | A different board member must co-sign |
 | `The node answered <digest> with another spork, which was not co-signed` | The node holds no proposal under the digest, or hands out another one | Read `gridspork-pending` again; the proposal may have been replaced |
@@ -256,8 +264,16 @@ stops. Nodes also publish their stored sporks, except the statistics key, to eac
 minutes and whenever a connection comes up, which is how a node that was offline, or is new, catches up.
 The transport is described in [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
-One background thread saves `spork.db` every three minutes. A `spork.db` that cannot be read is moved
-aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it.
+One background thread saves `spork.db` every three minutes. On start a node keeps from the file only a spork
+that two different current network keys signed and co-signed, with a signature log that current network keys
+signed; it leaves out a spork in the slot of another type and one with an amount beyond the bounds of the
+wire. Before it drops anything it copies the file to `spork.db.unsigned-<epoch seconds>` and logs one warning
+per dropped type naming the copy, such as
+`The stored MINT_STORAGE spork is left out: two different current network keys did not sign it. The file as
+it was is kept as <path>`. A `spork.db` that cannot be read is moved aside as
+`spork.db.unreadable-<epoch seconds>` and the node starts without it. A running node holds `spork.db.lock`
+in its data directory; a second node does not start while that lock is held, and `util spork-db import`
+refuses.
 
 ### When two changes race
 
@@ -275,9 +291,8 @@ With the window, that works only within the hour after a change, and only when b
 such a node.
 
 Before signing, the signing commands print one line about the stored version:
-`Stored <TYPE> made at <time>, digest <16 hex>, signed by <16 hex> and <16 hex>`, with `(retired key)`
-after the key of a retired signer. `gridspork-log` on a second node shows the same time, digest and
-signers, so a member can compare the two before signing.
+`Stored <TYPE> made at <time>, digest <16 hex>, signed by <16 hex> and <16 hex>`. `gridspork-log` on a
+second node shows the same time, digest and signers, so a member can compare the two before signing.
 
 ### Examples
 
@@ -401,7 +416,7 @@ read with `gridspork-log`.
 
 A node replaces the spork it holds only when the incoming version is signed by two different current
 network keys, its log begins with the stored log unchanged, every new history entry is validly signed by
-a known key, and one of these holds:
+a current network key, and one of these holds:
 
 - the log is longer and goes on from the stored version: the entry right after the stored log is the
   stored version itself, with the same signatures and a digest equal to the SHA-512 of its signed bytes;
@@ -414,13 +429,17 @@ log.
 
 A sibling that keeps the data, a renewal, replaces the stored version at any time. A sibling that
 changes the data replaces it only while its timestamp is at most 60 minutes after the stored version's.
+Two first versions, with a previous time stamp of EPOCH and an empty signature log, settle by their time
+stamps alone: the newer wins however far apart they were made.
 
 ### Renewing after a key change
 
-When the network keys change, sporks signed with the old keys stop verifying on upgraded nodes. A
-one-off renewal re-signs everything a node holds with the new keys and keeps the history and the values.
-The command takes its board key from `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, as the other signing
-commands do, and signs on the machine. It follows the same two steps as any change:
+A node keeps none of the sporks that keys the network no longer uses signed, so `gridspork-renew` cannot
+renew them: it reads only sporks that two current network keys signed, and it refuses all when one of them is
+not. Data that only old keys signed comes back through [`util spork-db sign`](#signing-a-spork-database-again).
+For sporks that current keys signed, `gridspork-renew` proposes every one again with its data unchanged. The
+command takes its board key from `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, as the other signing commands
+do, and signs on the machine. It follows the same two steps as any change:
 
 1. Member A runs `hedgehog cli gridspork-renew -k <key of A>`. The command reads every spork the node
    holds, checks each stored head and prints all their data before it signs anything. It then signs every
@@ -430,24 +449,110 @@ commands do, and signs on the machine. It follows the same two steps as any chan
 2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests,
    each 128 lower-case hex characters.
 
-A mint storage spork signed by a 0.0.7 build cannot be renewed from the command line: the command
-refuses it before signing, as a stored spork that board keys did not sign.
-
 Do not renew while a proposal for a value is pending: the renewal is newer and replaces it.
+
+## Signing a spork database again
+
+`hedgehog util spork-db` checks a spork database, signs its sporks again with board keys and installs the
+result on the node of this machine. It works on the file and never asks a node. The board key comes from
+`-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, and `--network-keys` names the current board keys, as for the
+other signing commands.
+
+| Command | Arguments | What it does |
+| --- | --- | --- |
+| `validate` | `<file>` | Prints each spork with its digest, signers, log length and whether its content holds, then `valid: yes` or `valid: no` |
+| `sign` | `<file> --output <new file>` and a board key | Writes a new file with each spork signed or co-signed |
+| `import` | `<file>` | Installs the file as `spork.db` in the data directory of this machine |
+
+`validate` exits with 0 when two current board keys signed every spork and the content of each holds, with 1
+when not, and with 2 when the file cannot be read. A line looks like
+
+```console
+MINT_SUPPLY: made 2026-10-01T09:00:00Z, digest 7b1e04aa9d2c8f31, signer 44f21a0c9b7e6d18, co-signer 7c0e35b9a1d24f68, log entries 0, signed by the board, content valid
+```
+
+and a type that the file does not hold is `VESTING_STORAGE: absent`. A signer that is no current board key
+reads `not a board key`, a spork that only one key signed reads `co-signer none` and `not signed by the
+board`, and content that does not hold reads `content not valid: <reason>`. The last line is `valid: yes` or
+`valid: no`.
+
+`sign` needs an `--output` file that does not exist yet, and refuses a file or a link there with
+`--output <file> exists and is not overwritten`. It judges every spork and builds its text before it shows or
+signs any, then prints each spork in full, its time stamp, previous time stamp, flags, data, previous data
+and signature log head, and signs it. A spork that two current board keys signed is left as it is and printed
+as `MINT_SUPPLY: signed by the board, left as it is`. A spork that no current board key signed becomes a
+first version of the same data, made now, and is printed as `MINT_SUPPLY: a first version of its data, made
+at 2026-10-23T10:00:00Z and signed by 44f21a0c9b7e6d18`. A first version that this command made and another
+board key signed is co-signed and printed as `MINT_SUPPLY: co-signed by 7c0e35b9a1d24f68`. The command exits
+with 0 and prints `output: <file>`. A refusal exits with 2 and, when the new output file was made, leaves no
+output file.
+
+A spork signed once but not as a first version, such as a proposal over a stored spork, previous data that
+was never stored, or a signature log, is refused:
+
+```console
+Nothing was signed: the MINT_SUPPLY spork is signed once and is no first version of its data, which is all this command co-signs; co-sign a proposal over a stored spork with gridspork-cosign
+```
+
+A second run with the key that signed is refused with
+
+```console
+Nothing was signed: the MINT_SUPPLY spork cannot be signed: A second, different network key has to co-sign the spork
+```
+
+Content that does not hold, text that cannot be shown as it is, and a first version stamped ahead of the
+clock of this machine are refused the same way, with `Nothing was signed: ` and the reason.
+
+The two runs are the two signatures. The first run makes and signs a first version of every spork that no
+current board key signed, and co-signs a first version that one board key already signed; the second, on that
+output with a different board key, co-signs it. The keys therefore never have to be on one machine, and
+`validate` shows `valid: yes` on the result.
+
+What the file holds is judged as history the network already carried, not as a change, so its entries are not
+checked as new mints are. A mint storage entry at a height of the old chain was paid by that chain; the ledger
+mints by time, to ledger accounts.
+
+`import` prints the same lines as `validate` and installs the sporks only when the last is `valid: yes`.
+Otherwise it prints `Nothing was imported: two current board keys did not sign every spork of <file>, or the
+content of one does not hold` and exits with 1. It copies the `spork.db` it replaces to
+`spork.db.<epoch seconds>` and prints `backup: <path>`, or `backup: none, the node holds no spork database`,
+then installs the file as a node reads it from the wire and prints `imported: <path>`. It exits with 0 when
+it installs, with 1 for a database that is not signed by the board or does not hold, and with 2 when the file
+cannot be read or installed.
+
+`import` refuses while another process holds `spork.db.lock`: `Nothing was imported: the spork database in
+<data directory> is in use: a node runs on it, or an import; stop the node of this machine first`. A node of
+an earlier release takes no lock, so stop it before an import all the same: it keeps its sporks in memory and
+writes them over the file when it saves. The command prints the reminder first:
+
+```console
+note: stop the node of this machine before the import, as it keeps its sporks in memory and writes them over the file when it saves
+```
+
+A file that is not a spork database, holds a spork in the slot of another type, or holds an amount beyond the
+bounds of the wire ends any of the three commands with exit code 2 and `Cannot read the spork database
+<file>: <reason>`. For a misplaced spork the reason is `the MINT_STORAGE slot holds a spork that is no
+MINT_STORAGE spork`; for an amount it is `the MINT_SUPPLY spork holds an amount beyond the bounds of the
+wire`.
+
+Installing on one node is enough. A node that starts with the database publishes the sporks to its peers
+every three minutes and whenever a connection comes up, and a peer with no spork of a type takes the first
+version of it; a peer that holds another first version takes the newer one by its time stamp.
 
 ## Key facts
 
 | Item | Value |
 | --- | --- |
 | Signatures needed | Two, from different network keys |
-| Default network keys | Four board keys, plus three retired keys used for history only |
+| Default network keys | Four board keys |
 | Algorithm | ECDSA, SHA-512, P-521 (`secp521r1`) |
 | Board key | From exactly one of `-k <hex>`, `--key-file <path>` or `$HEDGEHOG_BOARD_KEY`; it never leaves the machine |
 | Signed spork submission | `POST /gridspork/wire` with `application/octet-stream`, at most 16,777,216 bytes |
 | Proposal digest | SHA-512 of the signed bytes, 128 lower-case hex characters |
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
-| Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's |
+| Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's; two first versions settle by time stamp alone |
+| First version | A previous time stamp of EPOCH and an empty signature log; `--first-version` on `gridspork-set` and `gridspork-grow` |
 | Mint storage size | At most 16,384 entries |
 | Vesting storage size | At most 4,096 schedules |
 | Signature history | At most 4,096 entries |
@@ -455,6 +560,8 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 | Publish interval | Every 3 minutes; all but the statistics key are published |
 | Save interval | Every 3 minutes, on one background thread; every type is saved |
 | Unreadable `spork.db` | Moved aside as `spork.db.unreadable-<epoch seconds>`; the node starts without it |
+| Dropped sporks | `spork.db` copied to `spork.db.unsigned-<epoch seconds>`, and one warning per dropped type |
+| Lock | `spork.db.lock` in the data directory, held while the node runs |
 | Stored in | `spork.db` in the user data directory |
 | Default network port | 52883 (`--netport`) |
 
@@ -469,11 +576,14 @@ Do not renew while a proposal for a value is pending: the renewal is newer and r
 - `application/src/main/java/org/unigrid/hedgehog/model/crypto/NetworkKey.java`: which keys are trusted
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/PublishSporkChannelHandler.java`: receiving sporks
 - `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishSporkSchedule.java`: the periodic publish
-- `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads and saves `spork.db`
+- `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads, prunes and saves `spork.db`
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkDatabaseLock.java`: the lock a running node holds on `spork.db`
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/content/SporkContent.java`: the content rules a spork is checked by before it is signed or taken
 - `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form that the commands and the node's wire endpoints read and write
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkWireResource.java`: handing out a stored spork or a proposal in wire form, and taking a signed spork back
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java` and the other spork resources: reading sporks and proposals as JSON, for display
 - `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the checks a command makes on what the node hands out
 - `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of the board key and their messages
+- `application/src/main/java/org/unigrid/hedgehog/command/util/SporkDbCommand.java`, `SporkDbValidate.java`, `SporkDbSign.java`, `SporkDbImport.java` and `SporkDatabaseFile.java`: checking, signing again and installing a spork database
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/GridSporkCosign.java`: the co-sign command; `GridSporkPending.java`, `GridSporkRenew.java` and `GridSporkLog.java` sit beside it
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/SporkProposal.java`: fetching, checking, showing, signing and submitting a change; `gridspork-get`, `gridspork-set` and `gridspork-grow` sit beside it

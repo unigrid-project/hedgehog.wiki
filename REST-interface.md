@@ -260,7 +260,7 @@ all 16 for good.
 | Submits that may wait at once | 16, and a place is freed after 60 seconds at the latest |
 | Wait for the ledger's answer to a submit | 10 seconds, then 504 |
 | Data format | JSON; the wire form of a spork in `application/octet-stream`; XML for the S3-style buckets, which the `s3` branch removes |
-| Protocol versions reported by `/version` | `hedgehog/0.0.4`, `gridspork/0.0.4` |
+| Protocol versions reported by `/version` | `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` first with `--ledger` |
 
 ## In the source
 

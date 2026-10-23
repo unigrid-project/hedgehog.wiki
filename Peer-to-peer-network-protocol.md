@@ -20,9 +20,10 @@ page is a first overview of how that communication works, for readers who want t
 - **Joining.** A node dials the seeds (`seed1.unigrid.org` to `seed6.unigrid.org`), learns more peers from
   them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list; it
   returns if a seed or another peer announces it again.
-- **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.4` and `gridspork/0.0.4`
-  during the handshake. A node that shares none of them cannot connect, and the other side logs that it
-  is running an incompatible release. The `socks-proxy` branch offers other identifiers, see
+- **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.9`, `hedgehog/0.0.4` and
+  `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger offers
+  `hedgehog-ledger/0.0.1` ahead of them. A node that shares none of them cannot connect, and the other side
+  logs that it is running an incompatible release. The `socks-proxy` branch offers other identifiers, see
   [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
 
 ## What nodes say to each other
@@ -44,7 +45,7 @@ sequenceDiagram
     participant A as Dialing node
     participant B as Remote node
 
-    A->>B: QUIC handshake (offers hedgehog/0.0.4 and gridspork/0.0.4)
+    A->>B: QUIC handshake (offers hedgehog/0.0.9, hedgehog/0.0.4 and gridspork/0.0.4)
     A->>B: Open one bidirectional stream
     A->>B: HELLO with the port A listens on
     Note over B: B records A as a known node
@@ -97,7 +98,7 @@ connections at a time; loopback is exempt, so a forwarder or several nodes on on
 | Default port | `52883` (`--netport` or `-p`) |
 | Default bind address | `0.0.0.0` (`--nethost` or `-H`) |
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
-| Protocol identifiers | `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog/0.0.5` first on the `socks-proxy` branch |
+| Protocol identifiers | `hedgehog/0.0.9` first, then `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` with a ledger; `hedgehog/0.0.5` first on the `socks-proxy` branch |
 | Frame | 8-byte header, magic `0xBABE`; the size cap depends on the packet type |
 | Spork frame | At most 16 MiB |
 | Storage fragment frame | At most 256 MiB |

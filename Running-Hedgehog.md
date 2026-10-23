@@ -110,7 +110,6 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-p`, `--netport` | `52883` | Peer-to-peer port |
 | `--no-seeds` | seeds on | Do not dial the seed nodes, `--seeds` turns them back on |
 | `--network-keys` | the four board keys | Replace the built-in board keys, comma-separated |
-| `--retired-network-keys` | three retired keys | Keys trusted only for reading old entries in the signature log |
 | `--ledger`, `--ledger-genesis`, `--ledger-key`, `--ledger-trusted` | ledger off | Run the ledger, see [Running a ledger node](Running-a-ledger-node#starting) |
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
@@ -136,6 +135,10 @@ The command line is the whole configuration.
 | --- | --- |
 | `bootstrap.dat` | The legacy chain snapshot, about 556 MB |
 | `spork.db` | The signed network settings the node has accepted |
+| `spork.db.lock` | Held by a running node; a second node and `util spork-db import` refuse while it is held |
+| `spork.db.unsigned-<epoch seconds>` | A copy of `spork.db` made before the node leaves out sporks that current keys did not sign |
+| `spork.db.unreadable-<epoch seconds>` | A `spork.db` that could not be read, moved aside before the node starts without it |
+| `spork.db.<epoch seconds>` | A copy of `spork.db` made by `util spork-db import` before it installs another |
 | `rest.token` | The REST token, readable only by its owner |
 | `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are) |
 | `s3data/` | Buckets and objects of the local S3-compatible store; on the `s3` branch `s3/` instead, see [S3 endpoint](S3-endpoint#files) |
@@ -160,11 +163,14 @@ is already running, or work on files.
 | `hedgehog bootstrap history <address>` | List its transactions, with `--limit` (100 by default), `--offset` and `--json` |
 | `hedgehog bootstrap fetch` | Download, verify and install the published snapshot, `--force` replaces an existing one |
 | `hedgehog util key-generate` | Create a key pair |
+| `hedgehog util spork-db validate\|sign\|import` | Check a spork database file, sign it again with board keys, or install it on this machine |
 
 A change to a spork is signed on the machine of a board member: `gridspork-set`, `gridspork-grow`,
 `gridspork-cosign` and `gridspork-renew` take the board key from exactly one of `-k <hex>`,
 `--key-file <path>` or `$HEDGEHOG_BOARD_KEY`, and never send it to a node. They are for the board and are
-explained in [Grid sporks](Grid-sporks).
+explained in [Grid sporks](Grid-sporks). A spork database is checked, signed again and installed with
+`hedgehog util spork-db`, see [Signing a spork database
+again](Grid-sporks#signing-a-spork-database-again).
 `bootstrap import` and `bootstrap sign` make a snapshot and are used when a release is prepared, see
 [Legacy chain snapshot](Legacy-chain-snapshot). Every `cli` command takes the `--resthost`, `--restport`
 and `--resttoken` options, so it can reach a node on another machine given that node's token.
@@ -179,11 +185,23 @@ what it shows then.
 
 ## Upgrading from 0.0.7
 
-Nodes of 0.0.7 and earlier cannot talk to nodes of 0.0.8, because the wire protocols went from `hedgehog/0.0.2`
-and `gridspork/0.0.2` to `hedgehog/0.0.4` and `gridspork/0.0.4`. The network keys were also replaced, with
-one key per board member, so sporks signed with the old keys stop verifying until the board has re-signed
-them, see [Grid sporks](Grid-sporks). To upgrade, replace the program and start it again. The `osx64.bin`
-executable for Intel Macs of earlier releases is gone: use the jar there.
+Nodes of 0.0.7 and earlier cannot talk to nodes of 0.0.8 or later, because the wire protocols went from
+`hedgehog/0.0.2` and `gridspork/0.0.2` to `hedgehog/0.0.4` and `gridspork/0.0.4`. The network keys were also
+replaced, with one key per board member, so a spork a 0.0.7 build signed carries one signature of a key the
+board no longer holds. A 0.0.9 node keeps from its `spork.db` only a spork that two different current network
+keys signed and co-signed, with a signature log that current network keys signed: on its first start it
+leaves out every spork of 0.0.7, after copying the file to `spork.db.unsigned-<epoch seconds>`, and logs one
+warning for each type it drops.
+
+The sporks come back through `hedgehog util spork-db`: one board member signs the copy with
+`spork-db sign --output <new file>` and one current board key, a second member runs the same command on that
+output with a different key, and `spork-db import` installs the result on one node. That node publishes the
+sporks to its peers as first versions of the same data, and a first version takes the place of any other
+first version by its time stamp. The mint storage entries at heights of the old chain stay as they are, as
+history that chain paid. See [Signing a spork database again](Grid-sporks#signing-a-spork-database-again).
+
+To upgrade, replace the program and start it again. The `osx64.bin` executable for Intel Macs of earlier
+releases is gone: use the jar there.
 
 ## Key facts
 

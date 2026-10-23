@@ -310,7 +310,8 @@ refuses such an amount with the reason before it signs anything.
 
 `GridSpork.Type` carries a factory for each type, and `SporkDatabase` reads and writes each type through
 a table of slots instead of a switch. Its fields are `volatile`, since network threads store sporks while the
-ledger's threads read them. An older `spork.db` still loads.
+ledger's threads read them. An older `spork.db` still loads, without the sporks that two current network
+keys did not sign, see [Grid sporks](Grid-sporks#signing-a-spork-database-again).
 
 **Only to ledger peers.** A node of release 0.0.8 reads the two bytes of a spork's type, and for a type it
 does not know it logs an error and reads the rest of the frame on as more types: hundreds of error lines for
