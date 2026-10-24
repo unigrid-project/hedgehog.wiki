@@ -11,8 +11,8 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
 - **Peer-to-peer networking.** Nodes find each other and exchange data over QUIC, an encrypted transport
   built on UDP. See [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 - **Governed network parameters.** Supply, vesting and storage settings are *sporks*: signed records that
-  every node verifies, and that take effect only when two of the foundation's four board keys have signed
-  them. See
+  every node verifies, and that take effect only when two board keys active now have signed them. After
+  0.0.8 the board keys themselves change through a signed chain of their own. See
   [Grid sporks](Grid-sporks).
 - **A REST interface.** A node is controlled over HTTPS, which also serves an S3-compatible object
   store, and the command-line client is built on it. See [REST interface](REST-interface). On the `s3`

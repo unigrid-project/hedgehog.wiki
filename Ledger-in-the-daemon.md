@@ -310,8 +310,8 @@ refuses such an amount with the reason before it signs anything.
 
 `GridSpork.Type` carries a factory for each type, and `SporkDatabase` reads and writes each type through
 a table of slots instead of a switch. Its fields are `volatile`, since network threads store sporks while the
-ledger's threads read them. An older `spork.db` still loads, without the sporks that two current network
-keys did not sign, see [Grid sporks](Grid-sporks#signing-a-spork-database-again).
+ledger's threads read them. An older `spork.db` still loads, without the sporks that no two keys that were
+ever board keys signed, see [Grid sporks](Grid-sporks#signing-a-spork-database-again).
 
 **Only to ledger peers.** A node of release 0.0.8 reads the two bytes of a spork's type, and for a type it
 does not know it logs an error and reads the rest of the frame on as more types: hundreds of error lines for
@@ -324,8 +324,9 @@ peer sent it. A spork that is not set is not sent at all.
 
 ## Spork lag
 
-`SporkLag` remembers, per spork type, the newest time stamp the network keys have been seen to vouch for,
-whether this node accepted that spork or not. `PublishSporkChannelHandler` records every spork it receives
+`SporkLag` remembers, per spork type, the newest time stamp that two keys active now have been seen to
+vouch for, whether this node accepted that spork or not. For the board keys spork the two keys are those
+its own chain makes active. `PublishSporkChannelHandler` records every spork it receives
 before it decides on it, so a spork that this node turns down still tells it that the network has moved on.
 `isBehind(type, database)` is true when that time stamp is newer than the stored spork's, or when the type
 is not stored at all.
@@ -337,8 +338,8 @@ the old spork meanwhile. That matters most for the blacklist, where a claim take
 be taken back; the price is a temporary lockout of what the spork governs.
 
 - A spork counts only when the signature check that acceptance relies on passes: signed by two different
-  current network keys, or, as a proposal, signed once by a current network key while a proposal of that
-  age would still be held. A peer without a network key cannot make a node wait.
+  keys active now. A proposal with one signature is not recorded, as it changes nothing until it is
+  co-signed. A peer without a board key cannot make a node wait.
 - The checks that compare a spork with the stored one, a log that extends the stored log and a newer time,
   are left out on purpose: a validly signed spork that fails them is a rival version of the history, and the
   node waits for it to settle.
@@ -349,8 +350,8 @@ be taken back; the price is a temporary lockout of what the spork governs.
   sporks again and again, a genuine one gets its turn. A spork recorded as `local`, one a board member signed
   and sent in wire form, takes no turn: the holder of the REST token submits it once, and a proposal that is
   turned away would not be sent again by anyone.
-- A time stamp more than 10 minutes ahead of the node's clock is recorded as 10 minutes ahead, and a proposal
-  counts only for the 60 minutes a node holds it, so a replayed old proposal cannot hold a node back.
+- A time stamp more than 10 minutes ahead of the node's clock is recorded as 10 minutes ahead, so a spork
+  stamped far ahead cannot hold a node back.
 - The memory is not stored. A restarted node learns it again from the sporks its peers send on every new
   stream and every three minutes.
 

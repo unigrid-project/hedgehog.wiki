@@ -90,7 +90,8 @@ the validators signed stands whatever the answers are, which is what keeps a cha
 the chain. A node that does not know yet answers no, which only delays a block. The rules that every node
 must agree on, such as signatures, nonces, balances and the supply, are checked by the ledger itself. A node
 answers from its sporks: the mint storage and mint supply sporks for mints, the blacklist spork for claims
-and the fee spork for transfers. A spork that is not set, or that the node knows a newer version of, is a no.
+and the fee spork for transfers. A spork that is not set, that counts for nothing, or that the node knows a
+newer version of, is a no.
 
 **Fees.** The minimum fee and the least amount that a transfer to an address with no account must carry come
 from a spork, not from the rules of the chain. The fees of a block collect in a pool and are paid in the next

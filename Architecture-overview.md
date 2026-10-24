@@ -15,9 +15,9 @@ it from the command line, or build on top of it.
   starts from six seed hosts and learns more peers from the ones it meets. See
   [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 - **Shares network settings.** Parameters such as the maximum supply and the storage layout travel as
-  *sporks*, small records signed by the Unigrid Foundation's keys. A change takes effect only when two
-  different foundation keys have signed it, and nodes pass accepted changes on to their peers without a
-  voting round. See [Grid sporks](Grid-sporks).
+  *sporks*, small records signed by the board keys. A change takes effect only when two different keys
+  active now have signed it, and nodes pass accepted changes on to their peers without a voting round. See
+  [Grid sporks](Grid-sporks).
 - **Stores files.** A file is encrypted, split into small erasure-coded fragments and spread over the
   gridnodes, which repair lost fragments among themselves while the owner is offline. The network keeps no
   index of files, and only the holder of a file's fingerprint can read or delete it. See
@@ -65,9 +65,11 @@ tooling in [Build, testing and native image](Build-testing-and-native-image).
 
 ## Trust
 
-- **Network settings are authenticated.** A node accepts a spork only with two different signatures from
-  the network keys it trusts. The four built-in keys belong to the Unigrid Foundation board and can be
-  replaced with `--network-keys`, which is how a private network is set up.
+- **Network settings are authenticated.** A node accepts an ordinary spork only with two different
+  signatures from keys active now, and checks each signature in its history against a key that was ever a
+  board key. The board keys spork is judged by its own chain instead, which replaces the keys without a
+  release. The four built-in keys belong to the Unigrid Foundation board and can be replaced with
+  `--network-keys`, which is how a private network is set up.
 - **The control interface is local and needs a token.** The REST server listens on `localhost` by default,
   and every request must carry a bearer token that the daemon writes to `rest.token` in its data directory.
 - **Transport encryption does not identify the other side.** Both the peer and the REST connections use

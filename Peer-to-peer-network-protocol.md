@@ -49,8 +49,8 @@ sequenceDiagram
     A->>B: Open one bidirectional stream
     A->>B: HELLO with the port A listens on
     Note over B: B records A as a known node
-    A->>B: Stored sporks and held proposals
-    B->>A: Stored sporks and held proposals
+    A->>B: Board keys, other stored sporks, held proposals
+    B->>A: Board keys, other stored sporks, held proposals
     loop while connected
         A-->>B: PING, PUBLISH_PEERS, PUBLISH_SPORK, GRIDNODE
         B-->>A: PING, PUBLISH_PEERS, PUBLISH_SPORK, GRIDNODE
@@ -68,9 +68,17 @@ sequenceDiagram
   1,000 known nodes and always keeps the seeds. A node keeps at most 32 outbound connections and dials the
   seeds before the other nodes, which it takes in random order. On the `s3` branch, a `HELLO` from a known peer replaces the connection
   that peer made before, while a connection the node dialed itself stays.
-- **Sporks.** A spork is accepted only when it carries two signatures from different network keys and
-  extends the signature history of the one it replaces. A node that accepts one passes it on to all of its
-  connections. Proposals that have only one signature are held and forwarded in the same way.
+- **Sporks.** A node sends the spork of the board keys first, then its other stored sporks, on a new stream
+  and every three minutes, and passes on each spork it accepts and that counts. An ordinary spork is
+  accepted only when two different keys active now signed its head, it follows on the stored one under [the
+  rules of Grid sporks](Grid-sporks#when-a-replacement-is-accepted), and every entry of its history was
+  signed by a key that was ever active; the board keys spork is judged by its chain instead, see
+  [Board keys](Grid-sporks#board-keys-3000). A co-signed spork stamped more than two minutes ahead of the
+  clock is dropped, as is one whose head does not take the place of the stored spork. A proposal with one
+  signature is held only when it was made over the stored spork, or over nothing when the node stores none,
+  and is forwarded in the same way; a node that lags takes it after it has caught up to the version it was
+  made from. The board keys spork goes only to a peer whose connection settled on `hedgehog/0.0.9` or on
+  the ledger protocol, see [Board keys on the wire](#board-keys-on-the-wire).
 - **Gridnodes.** Each gridnode signs an announcement of its address and status with its own key. A receiver
   accepts an entry only if the signature verifies, the timestamp is recent, and the entry is newer than the
   one it already has. It then forwards the entry to every peer except the sender. Entries that are not
@@ -80,6 +88,25 @@ sequenceDiagram
   reports it with each node (see [REST interface](REST-interface)). A ping answer the node never asked
   for, or a second answer, is ignored. On the `s3` branch the QUIC idle timeout is 1 minute, so a dead or
   restarted peer is noticed within about a minute.
+
+## Board keys on the wire
+
+The spork of the board keys carries the chain that every node and command line verifies. Its data begins with
+a count of changes in one byte, then each change holds its sequence (4 bytes), the time it was made (8 bytes,
+Unix milliseconds), the digest it follows on (64 bytes), the keys it makes active (a count in one byte, then
+each key behind a 2-byte length in lower-case hex, at most 262 characters) and its approvals (a count in one
+byte, then each key behind a 2-byte length, followed by its signature behind a 2-byte length, at most 255
+bytes). A chain holds at most 64 changes, each 2 to 16 keys, with at most 32 approvals, and the decoder refuses
+a count above its cap before it reads what the count covers.
+
+A node of release 0.0.8 reads the two bytes of the type of a spork, and for a type it does not know it logs an
+error and leaves the rest of the frame unread, which it then reads on as more types. The board keys spork
+therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, the identifier this release offers
+first, or on the ledger protocol, and it is published before any other spork, as every other spork is judged by
+the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it must be
+upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
+moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes themselves are described in
+[Grid sporks](Grid-sporks#board-keys-3000).
 
 ## Security
 
@@ -101,6 +128,8 @@ connections at a time; loopback is exempt, so a forwarder or several nodes on on
 | Protocol identifiers | `hedgehog/0.0.9` first, then `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` with a ledger; `hedgehog/0.0.5` first on the `socks-proxy` branch |
 | Frame | 8-byte header, magic `0xBABE`; the size cap depends on the packet type |
 | Spork frame | At most 16 MiB |
+| Board keys spork | Published first, only to a peer that agreed on `hedgehog/0.0.9` or the ledger protocol |
+| Board keys chain | At most 64 changes, each 2 to 16 keys, with at most 32 approvals |
 | Storage fragment frame | At most 256 MiB |
 | Ledger transaction | At most 163 bytes, behind a 4-byte length |
 | Ledger consensus message | At most 528,441 bytes, behind a 4-byte length |
@@ -131,5 +160,7 @@ The [Architecture overview](Architecture-overview) shows where the network layer
 - `application/src/main/java/org/unigrid/hedgehog/model/network/Topology.java` is the registry of known nodes and gridnodes
 - `application/src/main/java/org/unigrid/hedgehog/model/network/ConnectionLimiter.java` caps the connections from one address
 - `application/src/main/java/org/unigrid/hedgehog/model/network/codec/FrameDecoder.java` bounds each frame by its packet type
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysEncoder.java` and `BoardKeysDecoder.java` are the wire form of the board keys chain
+- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java` decides which peer each spork type may go to, and `SporkProtocol.java` whether the connection reads the board keys
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/` contains the handler for each packet
-- `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/` contains the periodic sends
+- `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/` contains the periodic sends, the sporks among them with the board keys first

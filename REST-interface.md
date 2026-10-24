@@ -16,7 +16,8 @@ The interface is a set of web resources, grouped by purpose:
 * **Grid sporks.** Read the network-wide settings described in [Grid sporks](Grid-sporks), see the log
   of who signed each change and list proposed changes. A program fetches a stored spork or a proposal in
   wire form and hands a signed spork back; the node checks the signatures and never signs. A change takes
-  effect only after two different board keys have signed it.
+  effect only after two different board keys have signed it. The board keys and their chain are read
+  through `/gridspork/board-keys`.
 * **Peers.** List the nodes this node knows about, and add or remove one. See
   [Peer-to-peer network protocol](Peer-to-peer-network-protocol) for how nodes talk to each other.
 * **Gridnode.** Start or stop announcing this node as a gridnode, list the known gridnodes and read the
@@ -65,9 +66,9 @@ interface listens on `localhost` by default and should be exposed beyond it only
 proposal in the form peers exchange, and take a signed spork back. A board member's command fetches the
 wire form, checks it, shows what the change sets, signs on its own machine with a key from `-k`,
 `--key-file` or `$HEDGEHOG_BOARD_KEY`, and posts the signed spork. The node checks the signatures and the
-signature history as it checks a spork from a peer. The board key never reaches the node. A change is
-stored once a second board key has co-signed it and held as a proposal until then, and only then is it
-published to the network. The same signing rule is described in [Grid sporks](Grid-sporks).
+signature history as it checks a spork from a peer. The board key never reaches the node. A change over a
+stored spork is held as a proposal until a second board key has co-signed it, and only then is it stored
+and published to the network. The same signing rule is described in [Grid sporks](Grid-sporks).
 
 **Uploads.** File storage through `/storage` accepts files up to the limit in the table below and streams
 them, so a large file does not need to fit in memory. The fingerprint returned on upload is the only key to
@@ -92,12 +93,19 @@ peers exchange, so the bytes a signature covers are the bytes every node reads:
 | `POST /gridspork/wire` | The signed spork as the body, `application/octet-stream`, at most 16 MiB (16,777,216 bytes): 200 when the node stores it, 202 when it holds it as a proposal, with `PendingSporkInfo` as JSON |
 
 `TYPE` is one of `MINT_STORAGE`, `MINT_SUPPLY`, `VESTING_STORAGE`, `STORAGE`, `LEDGER_BLACKLIST`,
-`LEDGER_FEE` and `STATISTICS_PUBKEY`. A body that is not a spork, or that holds data no node can act on, is
-answered 400 with the reason in plain text. One that no current board key signed, or that no second current
-board key co-signed, is answered 401 with `No current board key signed the spork, or no second one co-signed
-it`. One that does not follow on the stored spork is answered 409 with `The spork does not follow on the
-stored spork and the proposal held`. The 202 answer holds `type`, `timeStamp`, `expires`, `signer`, `digest`
-and `data`.
+`LEDGER_FEE`, `STATISTICS_PUBKEY` and `BOARD_KEYS`. A body that is not a spork, or that holds data no node
+can act on, is answered 400 with the reason in plain text. One that no current board key signed, or that no
+second current board key co-signed, is answered 401 with `No current board key signed the spork, or no
+second one co-signed it`. One that does not follow on the stored spork is answered 409 with `The spork does
+not follow on the stored spork and the proposal held`. One stamped further ahead of the clock of the node
+than clocks drift apart is answered 409 with `The spork is stamped further ahead of the clock of this node
+than clocks drift apart`. The 202 answer holds `type`, `timeStamp`, `expires`, `signer`, `digest` and
+`data`.
+
+A board keys spork is judged by its chain rather than by the data of the other types. Its signatures are
+checked against the keys its own chain ends in, and the node stores it only when it carries the whole stored
+chain and is longer, or the same chain and newer. A chain that neither holds the other is a fork, against
+which the node keeps its own, see [Board keys](Grid-sporks#board-keys-3000).
 
 The command line is a client of these endpoints: it fetches, checks and signs on its own machine, then posts
 the result, see [Grid sporks](Grid-sporks#co-signing-a-change). A board key never reaches the node.
@@ -106,8 +114,9 @@ The JSON endpoints show what the node holds and change nothing:
 
 | Endpoint | Shows | 204 when unset |
 | --- | --- | :---: |
-| `GET /gridspork` | Every stored spork | |
-| `GET /gridspork/log` | The signature history of every stored spork | yes |
+| `GET /gridspork` | An overview of the mint storage, mint supply and vesting storage sporks, with the types that count for nothing in `notCounting` | |
+| `GET /gridspork/log` | The signature history of every stored spork, with the signers that are switched off in `switchedOff` | yes |
+| `GET /gridspork/board-keys` | The epoch, the keys built into the release, the chain of changes and the keys active and inactive | |
 | `GET /gridspork/pending` | The proposals awaiting a co-signature, each with its digest | yes |
 | `GET /gridspork/mint-storage` | The mint storage spork | yes |
 | `GET /gridspork/mint-storage/{address}/{height}` | The amount of one entry; 404 when that key has none, 400 when the address or the number does not fit its kind | yes |
@@ -117,6 +126,12 @@ The JSON endpoints show what the node holds and change nothing:
 | `GET /gridspork/storage` | The storage spork | yes |
 | `GET /gridspork/ledger-blacklist` | The ledger blacklist spork | yes |
 | `GET /gridspork/ledger-fee` | The ledger fee spork | yes |
+
+**The board keys.** `GET /gridspork/board-keys` answers `epoch`, `builtInKeys`, `chain`, `active` and
+`inactive`. Each change in `chain` holds `sequence`, `madeAt`, `previous`, `active` and `approvals`, and each
+approval a `key` and its `signature`; `previous` is the digest the change follows on. `active` and `inactive`
+are the keys that the chain makes active now and those that were active before. A spork's JSON holds
+`counting`, false for one that a key signed which the board has switched off since.
 
 ## The ledger endpoints
 
@@ -269,8 +284,11 @@ all 16 for good.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/BearerTokenFilter.java`: the token check.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkWireResource.java`: the wire endpoints
   that hand out a stored spork or a proposal and take a signed spork back.
-* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: sporks, proposals and
-  signature histories as JSON, for display; the other spork resources sit in the same package.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: sporks, proposals,
+  signature histories and the chain of board keys as JSON, for display; the other spork resources sit in the
+  same package.
+* `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysInfo.java`: the board keys chain, the
+  keys active and those active before, as the `/gridspork/board-keys` endpoint answers them.
 * `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form.
 * `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the client of the wire
   endpoints that the command line uses.

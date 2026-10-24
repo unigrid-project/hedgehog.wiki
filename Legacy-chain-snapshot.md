@@ -2,8 +2,8 @@
 
 Before Hedgehog existed, the Unigrid foundation ran an earlier blockchain, and its block files are the
 only record of who held what. The legacy chain snapshot turns that history into one compact, signed
-file that a Hedgehog node can download, check against the foundation's keys and use to answer balance
-and transaction-history questions, without anyone having to trust the host that served the file.
+file that a Hedgehog node can download, check against the board keys and use to answer balance and
+transaction-history questions, without anyone having to trust the host that served the file.
 
 ## How it works
 
@@ -38,8 +38,11 @@ run of entries. Nothing is loaded into the heap, and a lookup does not read the 
 curve. The signature is appended after the content, so an unsigned local rebuild and the signed
 release file are identical over everything they share. Anyone can therefore rebuild the snapshot from
 the legacy data and compare it with the published one. A node reports a snapshot as signed only if the
-signature verifies against one of the four foundation board keys it ships with; the same key machinery
-signs the network-wide settings described in [Grid sporks](Grid-sporks).
+signature verifies against a key that was ever a board key: the keys the release is built with, the four
+foundation keys unless `--network-keys` replaces them, and every key the chain of changes made active. A
+key that the board switched off since still vouches for the snapshot it signed, as it does for an entry
+of a signature log. The same key
+machinery signs the network-wide settings described in [Grid sporks](Grid-sporks).
 
 **Distribution.** `hedgehog bootstrap fetch` downloads `bootstrap.dat.gz` from the node's own GitHub
 release. It first fetches a SHA-256 hash file and its detached signature, which must verify against the
@@ -66,7 +69,7 @@ covered in [Architecture overview](Architecture-overview).
 | Snapshot size | 556,361,944 bytes, roughly 314 MB as `bootstrap.dat.gz` |
 | Amount precision | 8 decimal places |
 | Default snapshot file | `bootstrap.dat` in the per-platform user data directory |
-| Trusted signers | Four foundation board keys (`--network-keys` overrides them) |
+| Trusted signers | Every key that was ever a board key: the built-in four (`--network-keys` replaces them) and those the chain of changes made active |
 | REST history paging | `limit` defaults to 100 and is capped at 1000 |
 
 ## Commands

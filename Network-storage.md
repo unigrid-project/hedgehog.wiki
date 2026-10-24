@@ -59,8 +59,8 @@ No single gridnode has to be trusted, but storage is not free of trust:
   gridnodes failing, or dropping data, together can lose files; a single gridnode cannot.
 * **The list of active gridnodes.** Placement follows it, so a peer that controls what your node sees can
   steer your uploads to gridnodes of its choosing.
-* **Two of the foundation's four board keys.** Together they set the storage parameters and can
-  stop storage on every node. They cannot read, find or delete a file, and one key alone can do nothing.
+* **Two board keys active now.** Together they set the storage parameters and can stop storage on every
+  node. They cannot read, find or delete a file, and one key alone can do nothing.
 
 ## Key facts
 
@@ -78,7 +78,7 @@ No single gridnode has to be trusted, but storage is not free of trust:
 | Fingerprint | 32 random bytes, written as 50 characters |
 
 Every figure except the upload limit and the fingerprint format is a default of the storage spork, a
-network parameter that two of the foundation's four board keys must sign. It is described in
+network parameter that two board keys active now must sign. It is described in
 [Grid sporks](Grid-sporks).
 Storage stays switched off until that spork exists. Changing it affects new uploads, and repair and quotas
 for old files too.
