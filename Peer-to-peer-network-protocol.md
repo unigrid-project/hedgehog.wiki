@@ -66,8 +66,10 @@ sequenceDiagram
   with a public address cannot add loopback, private, link-local, unspecified, multicast or unique-local
   addresses, so a private network on its own LAN or on loopback still works. The topology holds at most
   1,000 known nodes and always keeps the seeds. A node keeps at most 32 outbound connections and dials the
-  seeds before the other nodes, which it takes in random order. On the `s3` branch, a `HELLO` from a known peer replaces the connection
-  that peer made before, while a connection the node dialed itself stays.
+  nodes an operator configured, the seeds and those added with `node-add`, before the others, which it takes
+  in random order, at most one in each network group, an IPv4 /16 or an IPv6 /32. On the `s3` branch, a
+  `HELLO` from a known peer replaces the connection that peer made before, while a connection the node
+  dialed itself stays.
 - **Sporks.** A node sends the spork of the board keys first, then its other stored sporks, on a new stream
   and every three minutes, and passes on each spork it accepts and that counts. An ordinary spork is
   accepted only when two different keys active now signed its head, it follows on the stored one under [the
@@ -118,6 +120,11 @@ announcements are verified against signatures, and the network keys that govern 
 peer address and become invalid when the node restarts. One remote address may hold at most eight
 connections at a time; loopback is exempt, so a forwarder or several nodes on one host still work.
 
+For what peers send, checking is bounded: a node makes at most 256 signature checks a second, 128 of one
+type, with three quarters of each for the connections it dialed and one quarter for those peers opened; a
+network group, or a configured peer on a dialed connection, has a share of its own, and a signature that
+verified is not checked again while the node remembers it. What arrives over REST is not counted against that budget.
+
 ## Key facts
 
 | Item | Value |
@@ -137,7 +144,7 @@ connections at a time; loopback is exempt, so a forwarder or several nodes on on
 | QUIC limits | 16 streams, 16 MiB in flight, 15 minutes idle timeout (1 minute on the `s3` branch), 2 second connect timeout |
 | Connections per address | At most 8; loopback is exempt |
 | Known nodes | At most 1,000; the seeds are always kept |
-| Outbound connections | At most 32, the seeds first |
+| Outbound connections | At most 32; configured nodes first, then one in each network group (IPv4 /16 or IPv6 /32) |
 | Peer lists | At most 1,024 peers taken from a frame and 64 bytes per address; IP literals only |
 | Ping | Every 20 seconds; an answer not asked for is ignored |
 | Peers and sporks | Published every 3 minutes |

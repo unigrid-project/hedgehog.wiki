@@ -153,7 +153,7 @@ three approve a board of four. No other key approves a change. An approval signs
 `hedgehog/board-keys/change/1` and what the change decides, which is its sequence, its time, the digest
 before it and its keys. The digest a change follows on is the SHA-512 of the tag
 `hedgehog/board-keys/link/1` and the same bytes without the approvals, as whoever holds a change can drop
-an approval beyond the quorum or write a signature in its other valid form.
+an approval beyond the quorum.
 
 A chain holds at most 64 changes, a change at most 16 keys and at most 32 approvals. A chain of 64 changes
 has no next: `util board-keys propose` refuses another with `Nothing was proposed: The chain of board keys
@@ -165,7 +165,8 @@ active, the built-in keys included, so the history stays readable after a key is
 replaces a version only with one that holds the stored chain and adds to it, or that holds the same chain
 and is newer. No other chain takes its place, however new, and a change that follows on another version is
 refused. The 60-minute window that bounds a data-changing sibling, and the first-version rule of the other
-types, do not apply.
+types, do not apply. An approval of a change and the head of a version of the board keys take signatures in
+one form only: DER of the shortest length, with the lower of the two values of `s`.
 
 **Reading the chain.** `gridspork-get board-keys` prints what `GET /gridspork/board-keys` answers:
 
@@ -300,6 +301,11 @@ three minutes and whenever a connection comes up. The spork travels only over a 
 change. It cannot read a `spork.db` that holds a board keys spork either, and moves the file aside as
 `spork.db.unreadable-<epoch seconds>`.
 
+**A known limit.** An attacker who holds many distinct /16 networks, enough of them that a node dials, can
+delay sporks over P2P: those connections share three quarters of the node's checks, and the attacker's
+networks can take most of that share. The board can then submit the spork over REST to more nodes; REST
+submissions are not limited by that budget.
+
 ## Who may change a spork
 
 Trust comes from the *board keys*. The default of the `--network-keys` option is the four board keys of
@@ -321,9 +327,9 @@ node that receives a spork from a peer checks exactly what the signer signed. A 
 mint supply spork may instead be put to a vote of the network; that path is not in Hedgehog yet.
 
 An incoming spork is compared with the stored one first, so a spork that is not newer costs no signature
-check. One peer may have one spork of a type checked a second, and all peers together at most 32 a second
-for that type. A spork that is accepted gives its check back, so a peer that sends several genuine sporks
-in a row has each of them checked.
+check. The checks are paid from the budget under [Key facts](#key-facts), and a co-signed spork that is
+accepted gives its checks back, so a peer that sends several genuine sporks in a row has each of them
+checked. A proposal gives nothing back.
 
 ## Co-signing a change
 
@@ -423,7 +429,7 @@ log; a node that stores none holds a first version made over nothing. A node tha
 proposal only after it has caught up; a sibling made over the stored version, and a first version over a
 stored spork, are not held. A first version is made over nothing, and co-signed only when the operator says
 so: `Co-signing <digest> refused: the node holds no <TYPE> spork, and a version over nothing takes the
-place of the one the network holds; give --first-version to co-sign the first version of it`.
+place of the one the network holds; give --first-version <TYPE> to co-sign the first version of it`.
 
 **When co-signing fails**
 
@@ -745,12 +751,15 @@ file whose board keys do not carry on the chain of the node is refused before th
 node back to keys that the board switched off, or onto a fork: `Nothing was imported: the board keys of
 <file> do not carry on the chain of board keys of the node, which would take the node back to keys that the
 board switched off, or onto a fork`, exit 1. Otherwise it prints `Nothing was imported: two current board
-keys did not sign every spork of <file>, or the content of one does not hold` and exits with 1. It copies the
-`spork.db` it replaces to `spork.db.<epoch seconds>` and prints `backup: <path>`, or `backup: none, the node
-holds no spork database`, then installs the file as a node reads it from the wire and prints
-`imported: <path>`. It exits with 0 when it installs, with 1 for a database that is not signed by the board,
-does not hold, or whose board keys do not carry on the chain of the node, and with 2 when the file cannot be
-read or installed.
+keys did not sign every spork of <file>, or the content of one does not hold` and exits with 1. Once it
+carries on the chain of the node, a file that holds less of the chain of board keys than this machine's
+record (`board-keys-<16 hex of the root>.seen`), or a chain that parts from it, is refused too, with
+`The file <file> holds ...` and exit 2; a file that holds more of the chain than the record adds it to the
+record. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and prints `backup: <path>`, or
+`backup: none, the node holds no spork database`, then installs the file as a node reads it from the wire
+and prints `imported: <path>`. It exits with 0 when it installs, with 1 for a database that is not signed by
+the board, does not hold, or whose board keys do not carry on the chain of the node, and with 2 when the
+file cannot be read or installed, or holds less of the chain than the record or parts from it.
 
 `import` refuses while another process holds `spork.db.lock`: `Nothing was imported: the spork database in
 <data directory> is in use: a node runs on it, or an import; stop the node of this machine first`. A node of
@@ -788,12 +797,12 @@ version of it; a peer that holds another first version takes the newer one by it
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
 | Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's; two first versions settle by time stamp alone; a version of the board keys must hold the stored chain, and be longer or, for the same chain, newer |
-| First version | A previous time stamp of EPOCH and an empty signature log; `--first-version` on `gridspork-set`, `gridspork-grow` and `gridspork-cosign` |
+| First version | A previous time stamp of EPOCH and an empty signature log; `--first-version` on `gridspork-set` and `gridspork-grow`; `--first-version <TYPE>` on `gridspork-cosign`, once for each type |
 | Switched-off sporks | Stay in `spork.db`, count for nothing and are not published until two active board keys sign them again |
 | Mint storage size | At most 16,384 entries |
 | Vesting storage size | At most 4,096 schedules |
 | Signature history | At most 4,096 entries |
-| Signature checks | At most 1 a second per type and sending peer, 32 a second per type |
+| Signature checks | For what peers send, at most 256 a second for the node and 128 for a type; the connections this node dialed take three quarters of each (192 and 96), inbound connections the quarter left (64 and 32); a source is its network group, IPv4 /16 or IPv6 /32, or stands alone when it is loopback, private, or a configured peer this node dialed; a source pays 12 a second of a type on a dialed connection, 8 on an inbound one; a signature that verified is not checked again while the node remembers it, up to 8,192 signatures; at most 12 proposals a minute for a type from one signer over P2P; what arrives over REST is not counted against the checks |
 | Publish interval | Every 3 minutes; all but the statistics key are published, each only if it counts, the board keys first |
 | Save interval | Every 3 minutes, on one background thread; every type is saved, counting or not |
 | Unreadable `spork.db` | Moved aside as `spork.db.unreadable-<epoch seconds>`; the node starts without it |

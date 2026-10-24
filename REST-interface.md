@@ -18,7 +18,9 @@ The interface is a set of web resources, grouped by purpose:
   wire form and hands a signed spork back; the node checks the signatures and never signs. A change takes
   effect only after two different board keys have signed it. The board keys and their chain are read
   through `/gridspork/board-keys`.
-* **Peers.** List the nodes this node knows about, and add or remove one. See
+* **Peers.** List the nodes this node knows about, and add or remove one. `POST /node` answers 201 for a new
+  node and 200 with `The node was already known, as a peer told of it, and is configured from now on` for one
+  a peer announced, which is configured from then on; 409 is only for a node that was configured before. See
   [Peer-to-peer network protocol](Peer-to-peer-network-protocol) for how nodes talk to each other.
 * **Gridnode.** Start or stop announcing this node as a gridnode, list the known gridnodes and read the
   collateral required for the current number of active ones.

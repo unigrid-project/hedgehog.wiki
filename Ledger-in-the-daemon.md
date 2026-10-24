@@ -344,9 +344,9 @@ be taken back; the price is a temporary lockout of what the spork governs.
   are left out on purpose: a validly signed spork that fails them is a rival version of the history, and the
   node waits for it to settle.
 - A check costs a signature verification and anyone can send a frame, so it is made only for a spork newer
-  than the stored one, and only when `VerifySlots` gives a turn: one check a second for each spork type and
-  sending peer, and at most 32 a second for a type whoever sends. A flood of forged sporks from one peer uses
-  up only that peer's turns. A spork that is turned away is not recorded, and since every peer sends the
+  than the stored one, and only when `VerifySlots` gives a turn from the node's budget, which the sources
+  share by network group (see [Grid sporks](Grid-sporks#key-facts)). A flood of forged sporks from one source
+  uses up only its share. A spork that is turned away is not recorded, and since every peer sends the
   sporks again and again, a genuine one gets its turn. A spork recorded as `local`, one a board member signed
   and sent in wire form, takes no turn: the holder of the REST token submits it once, and a proposal that is
   turned away would not be sent again by anyone.

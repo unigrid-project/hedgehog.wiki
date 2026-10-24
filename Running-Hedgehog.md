@@ -157,7 +157,7 @@ is already running, or work on files.
 | Command | What it does |
 | --- | --- |
 | `hedgehog cli stop` | Shut the node down |
-| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON |
+| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON; `node-add` makes a node that a peer announced configured and prints its URI, and a node that was configured before answers 409 |
 | `hedgehog cli gridspork-list`, `gridspork-log`, `gridspork-pending` | Read the sporks, their signature history, and the changes awaiting a second signature |
 | `hedgehog cli gridspork-get mint-supply\|mint-storage\|board-keys` | Read one spork; `board-keys` shows the epoch, the built-in keys, the chain and the keys active and inactive |
 | `hedgehog bootstrap info` | Show what the snapshot contains |
