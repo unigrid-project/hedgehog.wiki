@@ -29,6 +29,20 @@ flowchart LR
 The two members never need to be on one machine: member 1 hands `once.db` to member 2, who signs it with
 their own key. Neither file holds a key.
 
+Mind these when following the steps:
+
+- `validate spork.db.bak` ends `valid: no` and exits with 1 before the signing; that is expected, as the
+  board keys of today did not sign it.
+- `sign` never overwrites its output, so delete `once.db` or `twice.db` before running a step again.
+- Run `import` as the user the node runs as, or with the same `XDG_DATA_HOME`. Run as another user it
+  installs into that user's data directory, which the node never reads, and prints
+  `backup: none, the node holds no spork database`. The full path of the installed file shows only in the
+  last line, `imported: <path>`; check that it is the data directory of the node.
+- A refused `import` prints the report first and the reason after it, followed by the usage; read the line
+  after `valid: yes` or `valid: no`.
+- The node logs nothing by default. Start it with `-vv` to see the warning on sporks of its `spork.db` that
+  two current board keys did not sign, which it leaves out and keeps in `spork.db.unsigned-<epoch seconds>`.
+
 The three commands are:
 
 | Command | Arguments | What it does |
