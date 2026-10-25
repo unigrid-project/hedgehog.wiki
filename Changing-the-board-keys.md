@@ -8,6 +8,29 @@ holds and the rules a node applies to it are on [Grid sporks](Grid-sporks#board-
 board keys is signed and co-signed by the keys it makes active, so `gridspork-set board-keys` and
 `gridspork-cosign` accept a key that a pending change adds.
 
+The chain grows one change at a time. In this example the board adds a fifth key, E, and then switches off
+A:
+
+```mermaid
+flowchart LR
+    R["Root<br/>built-in keys A B C D<br/>and the epoch"] --> C0["Change 0<br/>active: A B C D E<br/>approved by 3 of A B C D,<br/>and by E"]
+    C0 --> C1["Change 1<br/>active: B C D E<br/>approved by 3 of A B C D E"]
+```
+
+A change is made online against a node, or offline in a spork database file:
+
+```mermaid
+flowchart TD
+    P["util board-keys propose<br/>writes the change file"] --> A["util board-keys approve<br/>by a quorum of the keys before it,<br/>and by every key it adds"]
+    A -->|online| S["gridspork-set board-keys<br/>-D change file<br/>with a key the change makes active"]
+    S --> C["gridspork-cosign<br/>with a second such key"]
+    A -->|offline| AP["util board-keys apply"]
+    AP --> SG["util spork-db sign,<br/>by two members"]
+    SG --> I["util spork-db import"]
+    C --> N["Every node goes by the new keys"]
+    I --> N
+```
+
 ## Making a change online
 
 The change file holds no secret: it lists the keys before and after and the approvals, and passes from one

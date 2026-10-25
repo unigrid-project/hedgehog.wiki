@@ -3,6 +3,17 @@
 Part of [Board instructions](Board-instructions). How to sign sporks again after the board switches off a
 key.
 
+```mermaid
+flowchart TD
+    O["The board switches off key X"] --> N["Sporks that X signed stay stored,<br/>but count for nothing and are not passed on"]
+    N --> Q{"Where is the data?"}
+    Q -->|"on the nodes"| R["Member A: gridspork-renew --switched-off TYPE"]
+    R --> C["Member B, on a node that stores the spork:<br/>gridspork-cosign --switched-off TYPE digest"]
+    Q -->|"only in a spork database file"| F["util spork-db sign, by two members,<br/>then util spork-db import"]
+    C --> D["Signed by two active keys:<br/>it counts again and spreads"]
+    F --> D
+```
+
 A spork that a switched-off key signed stays in `spork.db` but counts for nothing: readers act only on a
 spork that two active board keys signed, and a node does not publish it. `gridspork-set` and
 `gridspork-grow` refuse to build on it: `The MINT_SUPPLY spork that the node holds is signed by <16 hex>

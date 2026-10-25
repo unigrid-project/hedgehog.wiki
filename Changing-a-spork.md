@@ -95,6 +95,17 @@ co-signature leaves the proposal pending.
 
 ## Proposals
 
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: member A signs with gridspork-set or gridspork-grow
+    Pending --> Accepted: member B co-signs within 60 minutes
+    Pending --> Replaced: a newer proposal of the same type arrives
+    Pending --> Dropped: 60 minutes pass, or the node restarts
+    Accepted --> [*]: every node stores it and passes it on
+    Replaced --> [*]
+    Dropped --> [*]
+```
+
 - A node holds one proposal per type. A newer proposal replaces the older one on every node, except that a
   proposal for the board keys which holds less of the chain does not replace one that holds more. A *grow*
   started while one is pending carries the pending entries forward, while a *set* replaces the pending
@@ -112,6 +123,15 @@ its co-signature, so both fall within the change window, and every node ends up 
 older change is lost and has to be proposed again over the newer version. Members avoid a race by checking
 `gridspork-pending` before they propose and by changing one spork type at a time. Two changes of the board
 keys cannot race: each must hold the chain of the version it follows on.
+
+```mermaid
+flowchart LR
+    S["Stored version"] --> X["Change X<br/>co-signed at 10:05"]
+    S --> Y["Change Y<br/>co-signed at 10:20"]
+    X -. "older, so it gives way" .-> W["Every node ends up with Y"]
+    Y --> W
+    W --> P["X is proposed again,<br/>over Y"]
+```
 
 The 60-minute window in [the acceptance rules](Grid-sporks#when-a-replacement-is-accepted) exists because
 a node that shows a member an older version than the network holds could otherwise get a new version

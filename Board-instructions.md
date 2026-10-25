@@ -7,6 +7,15 @@ read what the node holds in the wire form peers exchange, check it, show what th
 this machine and hand the signed spork back in the same form. The board key never leaves the machine, and
 no message repeats it. The node checks the signatures as it checks those of a spork from a peer.
 
+```mermaid
+flowchart LR
+    subgraph M["Machine of the board member"]
+        K["Board key<br/>-k, --key-file or HEDGEHOG_BOARD_KEY"] --> C["hedgehog cli or util"]
+    end
+    C <-->|"sporks in wire form,<br/>never the key"| N["Node"]
+    N <-->|"peer-to-peer"| P["Every other node"]
+```
+
 ## The key
 
 The key comes from exactly one of three sources:
@@ -26,6 +35,15 @@ enough other keys of an earlier board, it could still sign a chain of board keys
 node takes, see [Changing the board keys](Changing-the-board-keys).
 
 ## The tasks
+
+```mermaid
+flowchart TD
+    Q{"What does the board want to do?"}
+    Q -->|"change a value, such as the fee"| A["Changing a spork"]
+    Q -->|"bring back sporks whose<br/>signer was switched off"| B["Renewing sporks"]
+    Q -->|"sign a whole spork database,<br/>as at the launch"| C["Signing a spork database"]
+    Q -->|"add a board key<br/>or switch one off"| D["Changing the board keys"]
+```
 
 - [Changing a spork](Changing-a-spork): propose a change with `gridspork-set` or `gridspork-grow`, and co-sign it with `gridspork-cosign`.
 - [Renewing sporks](Renewing-sporks): sign sporks again with `gridspork-renew`, including those a switched-off key signed.

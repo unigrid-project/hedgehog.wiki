@@ -15,6 +15,20 @@ with. A file that holds a board keys spork is judged by the keys its chain makes
 3. `hedgehog util spork-db validate twice.db`
 4. Stop the node, run `hedgehog util spork-db import twice.db`, then start it again.
 
+```mermaid
+flowchart LR
+    A["spork.db.bak<br/>signed by keys the board<br/>no longer holds"] -->|"sign<br/>key of member 1"| B["once.db<br/>signed once"]
+    B -->|"sign<br/>key of member 2"| C["twice.db<br/>signed and co-signed"]
+    C -->|validate| V{"valid: yes?"}
+    V -->|no| X["find the reason in the<br/>lines validate prints"]
+    V -->|yes| I["stop the node<br/>import twice.db<br/>start the node"]
+    I --> K["the old spork.db is kept<br/>as a backup beside it"]
+    I --> P["the node publishes the sporks,<br/>and every peer takes them"]
+```
+
+The two members never need to be on one machine: member 1 hands `once.db` to member 2, who signs it with
+their own key. Neither file holds a key.
+
 The three commands are:
 
 | Command | Arguments | What it does |
