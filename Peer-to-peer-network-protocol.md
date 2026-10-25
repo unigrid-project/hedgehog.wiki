@@ -13,7 +13,8 @@ page is a first overview of how that communication works, for readers who want t
 - **Transport.** Nodes talk QUIC, a modern encrypted protocol that runs over UDP. One connection carries
   one bidirectional stream, and everything between two nodes travels on that stream in both directions.
   A connection allows at most 16 streams and 16 MiB in flight on the connection and on each stream; it is
-  closed after 15 minutes without traffic, and a dial that takes more than 2 seconds fails.
+  closed after 15 minutes without traffic, and a dial that takes more than 2 seconds fails. A node that
+  stops closes every connection, those its peers dialed included.
 - **Messages.** Each message is a small binary frame with an eight-byte header: a magic number, a packet
   type and the payload length. The receiving side reads the type and hands the payload to the matching
   decoder and handler.
@@ -91,7 +92,10 @@ sequenceDiagram
 - **Latency.** Both sides ping every 20 seconds: a NAT, Docker's among them, may forget a UDP flow that
   has been quiet for 30 seconds. The node that dialed records the round trip, and the REST interface
   reports it with each node (see [REST interface](REST-interface)). A ping answer the node never asked
-  for, or a second answer, is ignored. On the `s3` branch the QUIC idle timeout is 1 minute, so a dead or
+  for, or a second answer, is ignored. A peer that sends nothing at all while three pings in a row go
+  unanswered, about a minute, has crashed or hangs: the node closes its connection, as a peer that crashed
+  sends no close. Any data from the peer counts as an answer, as one can wait behind a large frame on the
+  stream. On the `s3` branch the QUIC idle timeout is 1 minute, so a dead or
   restarted peer is noticed within about a minute.
 
 ## Board keys on the wire
@@ -151,7 +155,7 @@ while the node remembers it. What arrives over REST is not counted against that 
 | Known nodes | At most 1,000; the seeds are always kept |
 | Outbound connections | At most 32 dialed, not counting configured nodes, which are dialed as well; among the others, one in each network group (IPv4 /16 or IPv6 /32) |
 | Peer lists | At most 1,024 peers taken from a frame and 64 bytes per address; IP literals only |
-| Ping | Every 20 seconds; an answer not asked for is ignored |
+| Ping | Every 20 seconds; an answer not asked for is ignored; a peer that sends nothing during three unanswered pings is closed |
 | Peers and sporks | Published every 3 minutes |
 | Gridnode announcements | Every 5 minutes; expire after 30 minutes |
 | Reconnect pause | 30 seconds plus 3 seconds per known node, counted up to 32: 33 to 129 seconds |

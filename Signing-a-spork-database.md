@@ -133,7 +133,8 @@ wire`.
 
 Installing on one node is enough: a node that starts with the database publishes its sporks every three
 minutes and whenever a connection comes up; a peer with no spork of a type takes the first version, and
-one with another first version takes the newer by its time stamp.
+one with another first version takes the newer by its time stamp. Peers hold the sporks about two minutes
+after the node starts again.
 
 ## In the source
 

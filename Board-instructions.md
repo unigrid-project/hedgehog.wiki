@@ -23,7 +23,7 @@ The key comes from exactly one of three sources:
 | Source | How |
 | --- | --- |
 | `-k <hex>`, `--key <hex>` | The private board key on the command line, where other users of the machine can read it in the list of processes |
-| `--key-file <path>` | A regular file that holds the board key in hex and that only its owner can read; on a file system with POSIX permissions a file that a group or others hold any permission on is refused, with `chmod 600` named as the remedy |
+| `--key-file <path>` | A regular file that only its owner can read and that holds the private board key in hex, or what `hedgehog util key-generate` writes, of which the public key is left aside; on a file system with POSIX permissions a file that a group or others hold any permission on is refused, with `chmod 600` named as the remedy |
 | `$HEDGEHOG_BOARD_KEY` | The environment |
 
 A missing key, two sources at once, a file that cannot be read as a key, or a key that is not a current
