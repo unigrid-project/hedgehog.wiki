@@ -755,7 +755,8 @@ keys did not sign every spork of <file>, or the content of one does not hold` an
 carries on the chain of the node, a file that holds less of the chain of board keys than this machine's
 record (`board-keys-<16 hex of the root>.seen`), or a chain that parts from it, is refused too, with
 `The file <file> holds ...` and exit 2; one that holds more of the chain than the record updates the record
-only after it has been installed. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and
+only after it has been installed; if that write fails, the command prints `The chain of board keys of <file>
+was not recorded: <reason>` and still exits with 0, as the database is installed. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and
 prints `backup: <path>`, or
 `backup: none, the node holds no spork database`, then installs the file as a node reads it from the wire
 and prints `imported: <path>`. It exits with 0 when it installs, with 1 for a database that is not signed by
