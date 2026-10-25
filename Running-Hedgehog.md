@@ -157,7 +157,7 @@ is already running, or work on files.
 | Command | What it does |
 | --- | --- |
 | `hedgehog cli stop` | Shut the node down |
-| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON; `node-add` makes a node that a peer announced configured and prints its URI, and a node that was configured before answers 409 |
+| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON; `node-add` makes a node that a peer announced configured and prints its URI, and a node that was configured before answers 409; a configured node is dialed outside the 32 outbound connections, stays configured when a dial fails, and `node-remove` clears one added with `node-add`, while the seeds come back on every round |
 | `hedgehog cli gridspork-list`, `gridspork-log`, `gridspork-pending` | Read the sporks, their signature history, and the changes awaiting a second signature |
 | `hedgehog cli gridspork-get mint-supply\|mint-storage\|board-keys` | Read one spork; `board-keys` shows the epoch, the built-in keys, the chain and the keys active and inactive |
 | `hedgehog bootstrap info` | Show what the snapshot contains |
@@ -176,8 +176,10 @@ board and are explained in [Grid sporks](Grid-sporks). A change of the board key
 signed again and installed with `hedgehog util spork-db`, see [Signing a spork database
 again](Grid-sporks#signing-a-spork-database-again).
 `bootstrap import` and `bootstrap sign` make a snapshot and are used when a release is prepared, see
-[Legacy chain snapshot](Legacy-chain-snapshot). Every `cli` command takes the `--resthost`, `--restport`
-and `--resttoken` options, so it can reach a node on another machine given that node's token.
+[Legacy chain snapshot](Legacy-chain-snapshot); `bootstrap sign` judges its key by the longer of the chain
+the release ships and this machine's record of the board keys, and takes an optional `--spork-db <file>`.
+Every `cli` command takes the `--resthost`, `--restport` and `--resttoken` options, so it can reach a node
+on another machine given that node's token.
 
 ## Running with Janus
 

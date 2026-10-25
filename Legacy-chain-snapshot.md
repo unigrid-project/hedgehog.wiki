@@ -77,12 +77,16 @@ covered in [Architecture overview](Architecture-overview).
 | Command | Purpose |
 | --- | --- |
 | `hedgehog bootstrap import -b <dir>` | Convert the legacy `blk*.dat` files into a snapshot |
-| `hedgehog bootstrap sign -k <key>` | Append a foundation signature |
+| `hedgehog bootstrap sign -k <key> [--spork-db <file>]` | Append a foundation signature |
 | `hedgehog bootstrap fetch` | Download, verify and install a published snapshot |
 | `hedgehog bootstrap info`, `balance`, `history` | Inspect a snapshot locally |
 
 An unsigned snapshot can be inspected locally, but `fetch` installs only a signed one, and a file with
-an invalid signature is refused everywhere.
+an invalid signature is refused everywhere. `bootstrap sign` judges its key by the longer of the chain
+the release ships and this machine's record of the board keys, and takes an optional `--spork-db <file>`:
+"A spork database whose chain of board keys the key is judged by, as the util commands judge it, when it
+holds more of the chain than this machine verified before." A key that is not one the network trusts is
+refused with `That key is not one the network trusts, so nothing would accept the result`.
 
 ## In the source
 

@@ -24,8 +24,10 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
 2. Put a snapshot in the data directory of every node as `bootstrap.dat`. A snapshot that is there is not
    downloaded again. A node uses it only if one of the board keys it knows signed it, including a key that
    the board has since switched off, so the published snapshot, signed by the real keys, does not do: cut its
-   signature off a copy and sign the copy with `hedgehog bootstrap sign`. The genesis commits to the content,
-   which stays the same.
+   signature off a copy and sign the copy with `hedgehog bootstrap sign`, which judges its key by the longer
+   of the chain the release ships and this machine's record of the board keys; `--spork-db <file>` adds the
+   chain of a spork database, when it holds more of the chain than this machine verified before. The genesis
+   commits to the content, which stays the same.
 3. Make the genesis from the snapshot and the public keys with `hedgehog util ledger-genesis`, see
    [Running a ledger node](Running-a-ledger-node#the-genesis), and give the same file to every node.
 4. Start each node with `--ledger --ledger-genesis <file> --ledger-key <file>`.

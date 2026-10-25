@@ -301,10 +301,10 @@ three minutes and whenever a connection comes up. The spork travels only over a 
 change. It cannot read a `spork.db` that holds a board keys spork either, and moves the file aside as
 `spork.db.unreadable-<epoch seconds>`.
 
-**A known limit.** An attacker who holds many distinct /16 networks, enough of them that a node dials, can
-delay sporks over P2P: those connections share three quarters of the node's checks, and the attacker's
-networks can take most of that share. The board can then submit the spork over REST to more nodes; REST
-submissions are not limited by that budget.
+**A known limit.** An attacker who holds at least eight distinct /16 networks, enough of them that a node
+dials, can delay sporks over P2P: those connections share three quarters of the node's checks, and eight of
+the attacker's networks can spend that pool's node ceiling. The board can then submit the spork over REST to
+more nodes; REST submissions are not limited by that budget.
 
 ## Who may change a spork
 
@@ -754,8 +754,9 @@ board switched off, or onto a fork`, exit 1. Otherwise it prints `Nothing was im
 keys did not sign every spork of <file>, or the content of one does not hold` and exits with 1. Once it
 carries on the chain of the node, a file that holds less of the chain of board keys than this machine's
 record (`board-keys-<16 hex of the root>.seen`), or a chain that parts from it, is refused too, with
-`The file <file> holds ...` and exit 2; a file that holds more of the chain than the record adds it to the
-record. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and prints `backup: <path>`, or
+`The file <file> holds ...` and exit 2; one that holds more of the chain than the record updates the record
+only after it has been installed. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and
+prints `backup: <path>`, or
 `backup: none, the node holds no spork database`, then installs the file as a node reads it from the wire
 and prints `imported: <path>`. It exits with 0 when it installs, with 1 for a database that is not signed by
 the board, does not hold, or whose board keys do not carry on the chain of the node, and with 2 when the
@@ -802,7 +803,7 @@ version of it; a peer that holds another first version takes the newer one by it
 | Mint storage size | At most 16,384 entries |
 | Vesting storage size | At most 4,096 schedules |
 | Signature history | At most 4,096 entries |
-| Signature checks | For what peers send, at most 256 a second for the node and 128 for a type; the connections this node dialed take three quarters of each (192 and 96), inbound connections the quarter left (64 and 32); a source is its network group, IPv4 /16 or IPv6 /32, or stands alone when it is loopback, private, or a configured peer this node dialed; a source pays 12 a second of a type on a dialed connection, 8 on an inbound one; a signature that verified is not checked again while the node remembers it, up to 8,192 signatures; at most 12 proposals a minute for a type from one signer over P2P; what arrives over REST is not counted against the checks |
+| Signature checks | For what peers send, at most 256 a second for the node and 128 for a type; the connections this node dialed take three quarters of each (192 and 96), inbound connections the quarter left (64 and 32); a source is its network group, IPv4 /16 or IPv6 /32, or stands alone when it is loopback, private, or a configured peer this node dialed; a source pays 12 a second of a type on a dialed connection, 8 on an inbound one, and has one bucket for all types together of 24 a second on a dialed connection, 8 on an inbound one, so a pool's node ceiling takes at least 8 sources to spend; a signature that verified is not checked again while the node remembers it, up to 8,192 signatures; at most 12 proposals a minute for a type from one signer over P2P; what arrives over REST is not counted against the checks |
 | Publish interval | Every 3 minutes; all but the statistics key are published, each only if it counts, the board keys first |
 | Save interval | Every 3 minutes, on one background thread; every type is saved, counting or not |
 | Unreadable `spork.db` | Moved aside as `spork.db.unreadable-<epoch seconds>`; the node starts without it |

@@ -18,8 +18,9 @@ page is a first overview of how that communication works, for readers who want t
   type and the payload length. The receiving side reads the type and hands the payload to the matching
   decoder and handler.
 - **Joining.** A node dials the seeds (`seed1.unigrid.org` to `seed6.unigrid.org`), learns more peers from
-  them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list; it
-  returns if a seed or another peer announces it again.
+  them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list, but one
+  an operator configured stays configured and is dialed again; a dropped node returns if a seed or another
+  peer announces it again.
 - **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.9`, `hedgehog/0.0.4` and
   `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger offers
   `hedgehog-ledger/0.0.1` ahead of them. A node that shares none of them cannot connect, and the other side
@@ -65,11 +66,13 @@ sequenceDiagram
   at most 1,024 peers from it, each address at most 64 bytes, and skips the entries past the cap. A peer
   with a public address cannot add loopback, private, link-local, unspecified, multicast or unique-local
   addresses, so a private network on its own LAN or on loopback still works. The topology holds at most
-  1,000 known nodes and always keeps the seeds. A node keeps at most 32 outbound connections and dials the
-  nodes an operator configured, the seeds and those added with `node-add`, before the others, which it takes
-  in random order, at most one in each network group, an IPv4 /16 or an IPv6 /32. On the `s3` branch, a
-  `HELLO` from a known peer replaces the connection that peer made before, while a connection the node
-  dialed itself stays.
+  1,000 known nodes and always keeps the seeds. Only the connections a node dialed count toward its 32
+  outbound connections and set the network groups; a node known only through a connection a peer opened is
+  still dialed. It dials the nodes an operator configured, the seeds and those added with `node-add`, outside
+  that limit, before the others, which it takes in random order, at most one in each network group, an IPv4
+  /16 or an IPv6 /32. A configured node stays configured when a dial fails. `node-remove`, the REST
+  `DELETE`, clears a node added with `node-add`; the seeds are configured again on every round. On the `s3` branch, a `HELLO` from a known peer replaces the connection that peer
+  made before, while a connection the node dialed itself stays.
 - **Sporks.** A node sends the spork of the board keys first, then its other stored sporks, on a new stream
   and every three minutes, and passes on each spork it accepts and that counts. An ordinary spork is
   accepted only when two different keys active now signed its head, it follows on the stored one under [the
@@ -121,9 +124,11 @@ peer address and become invalid when the node restarts. One remote address may h
 connections at a time; loopback is exempt, so a forwarder or several nodes on one host still work.
 
 For what peers send, checking is bounded: a node makes at most 256 signature checks a second, 128 of one
-type, with three quarters of each for the connections it dialed and one quarter for those peers opened; a
-network group, or a configured peer on a dialed connection, has a share of its own, and a signature that
-verified is not checked again while the node remembers it. What arrives over REST is not counted against that budget.
+type, with three quarters of each for the connections it dialed and one quarter for those peers opened. A
+network group, or a configured peer on a dialed connection, has a share of its own: on a dialed connection
+12 checks a second of a type and 24 over all types, on one a peer opened 8 of a type and 8 over all types;
+a pool's node ceiling takes at least 8 sources to spend. A signature that verified is not checked again
+while the node remembers it. What arrives over REST is not counted against that budget.
 
 ## Key facts
 
@@ -144,12 +149,12 @@ verified is not checked again while the node remembers it. What arrives over RES
 | QUIC limits | 16 streams, 16 MiB in flight, 15 minutes idle timeout (1 minute on the `s3` branch), 2 second connect timeout |
 | Connections per address | At most 8; loopback is exempt |
 | Known nodes | At most 1,000; the seeds are always kept |
-| Outbound connections | At most 32; configured nodes first, then one in each network group (IPv4 /16 or IPv6 /32) |
+| Outbound connections | At most 32 dialed, not counting configured nodes, which are dialed as well; among the others, one in each network group (IPv4 /16 or IPv6 /32) |
 | Peer lists | At most 1,024 peers taken from a frame and 64 bytes per address; IP literals only |
 | Ping | Every 20 seconds; an answer not asked for is ignored |
 | Peers and sporks | Published every 3 minutes |
 | Gridnode announcements | Every 5 minutes; expire after 30 minutes |
-| Reconnect pause | 30 seconds plus 3 seconds per known node |
+| Reconnect pause | 30 seconds plus 3 seconds per known node, counted up to 32: 33 to 129 seconds |
 | Storage request timeout | 10 seconds |
 
 ## Related pages
