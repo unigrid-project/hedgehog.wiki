@@ -107,10 +107,10 @@ than clocks drift apart`. The 202 answer holds `type`, `timeStamp`, `expires`, `
 A board keys spork is judged by its chain rather than by the data of the other types. Its signatures are
 checked against the keys its own chain ends in, and the node stores it only when it carries the whole stored
 chain and is longer, or the same chain and newer. A chain that neither holds the other is a fork, against
-which the node keeps its own, see [Board keys](Grid-sporks#board-keys-3000).
+which the node keeps its own, see [Changing the board keys](Changing-the-board-keys#releases-and-forks).
 
 The command line is a client of these endpoints: it fetches, checks and signs on its own machine, then posts
-the result, see [Grid sporks](Grid-sporks#co-signing-a-change). A board key never reaches the node.
+the result, see [Changing a spork](Changing-a-spork). A board key never reaches the node.
 
 The JSON endpoints show what the node holds and change nothing:
 

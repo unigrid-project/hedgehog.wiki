@@ -29,7 +29,7 @@ cannot make a node wait.
 A spork whose signer the board switched off since is a no as well: it stays stored but counts for nothing,
 so nothing is minted, no claim is held back and no transfer is judged on the fee until keys active now sign
 it again, with `gridspork-renew --switched-off <TYPE>` and `gridspork-cosign --switched-off <TYPE>`, see
-[Grid sporks](Grid-sporks#renewing-after-a-key-change).
+[Renewing sporks](Renewing-sporks).
 
 **A proposal changes nothing.** While a change waits for its second signature the nodes go on under the spork
 in force, so a single board key cannot hold the ledger back. The change takes effect on a node when it has
@@ -208,7 +208,7 @@ while none is set. The fees paid go to the validators that signed the block befo
 
 Both new sporks are *governed* and co-signed like every other: the set command prints the stored and proposed
 data, signs on the machine and answers `202 Accepted` with the proposal and its digest. The second member
-compares `data` with what was agreed and co-signs, see [Grid sporks](Grid-sporks#co-signing-a-change). Nodes
+compares `data` with what was agreed and co-signs, see [Changing a spork](Changing-a-spork). Nodes
 publish them to their peers with the
 other sporks every three minutes and when a connection comes up, but only between nodes that run
 `--ledger`: they travel only over connections that settled on the ledger protocol. A node of release 0.0.8

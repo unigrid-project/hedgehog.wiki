@@ -139,7 +139,7 @@ The command line is the whole configuration.
 | `spork.db.unsigned-<epoch seconds>` | A copy of `spork.db` made before the node leaves out sporks it does not accept, such as one that no key that was ever a board key signed or one stamped ahead of its clock |
 | `spork.db.unreadable-<epoch seconds>` | A `spork.db` that could not be read, moved aside before the node starts without it |
 | `spork.db.<epoch seconds>` | A copy of `spork.db` made by `util spork-db import` before it installs another |
-| `board-keys-<16 hex of the root>.seen` | The longest chain of board keys that a command on this machine verified, see [Board keys](Grid-sporks#board-keys-3000) |
+| `board-keys-<16 hex of the root>.seen` | The longest chain of board keys that a command on this machine verified, see [Changing the board keys](Changing-the-board-keys#the-record-of-the-longest-chain) |
 | `board-keys-<16 hex of the root>.seen.lock` | Held while a command reads or writes the record beside it |
 | `rest.token` | The REST token, readable only by its owner |
 | `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are) |
@@ -171,10 +171,10 @@ is already running, or work on files.
 A change to a spork is signed on the machine of a board member: `gridspork-set` (the board keys among
 them), `gridspork-grow`, `gridspork-cosign` and `gridspork-renew` take the board key from exactly one of
 `-k <hex>`, `--key-file <path>` or `$HEDGEHOG_BOARD_KEY`, and never send it to a node. They are for the
-board and are explained in [Grid sporks](Grid-sporks). A change of the board keys itself is prepared with
-`hedgehog util board-keys`, see [Board keys](Grid-sporks#board-keys-3000). A spork database is checked,
-signed again and installed with `hedgehog util spork-db`, see [Signing a spork database
-again](Grid-sporks#signing-a-spork-database-again).
+board and are explained in [Board instructions](Board-instructions). A change of the board keys itself is
+prepared with `hedgehog util board-keys`, see [Changing the board keys](Changing-the-board-keys). A spork
+database is checked, signed again and installed with `hedgehog util spork-db`, see
+[Signing a spork database](Signing-a-spork-database).
 `bootstrap import` and `bootstrap sign` make a snapshot and are used when a release is prepared, see
 [Legacy chain snapshot](Legacy-chain-snapshot); `bootstrap sign` judges its key by the longer of the chain
 the release ships and this machine's record of the board keys, and takes an optional `--spork-db <file>`.
@@ -204,7 +204,7 @@ The sporks come back through `hedgehog util spork-db`: one board member signs th
 output with a different key, and `spork-db import` installs the result on one node. That node publishes the
 sporks to its peers as first versions of the same data, and a first version takes the place of any other
 first version by its time stamp. The mint storage entries at heights of the old chain stay as they are, as
-history that chain paid. See [Signing a spork database again](Grid-sporks#signing-a-spork-database-again).
+history that chain paid. See [Signing a spork database](Signing-a-spork-database).
 
 To upgrade, replace the program and start it again. The `osx64.bin` executable for Intel Macs of earlier
 releases is gone: use the jar there.

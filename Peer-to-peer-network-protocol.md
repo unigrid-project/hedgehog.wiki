@@ -111,7 +111,7 @@ first, or on the ledger protocol, and it is published before any other spork, as
 the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it must be
 upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
 moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes themselves are described in
-[Grid sporks](Grid-sporks#board-keys-3000).
+[Changing the board keys](Changing-the-board-keys).
 
 ## Security
 

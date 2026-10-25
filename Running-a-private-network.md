@@ -34,12 +34,12 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
 5. Propose the mint supply, mint storage, fee and blacklist sporks with `gridspork-set` and `gridspork-grow`,
    and co-sign them with the second board key. The signing commands take the same `--network-keys` as the
    nodes, and the board key from `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`; it never leaves the machine. See
-   [Ledger sporks](Ledger-sporks) and [Grid sporks](Grid-sporks#co-signing-a-change). Until then
+   [Ledger sporks](Ledger-sporks) and [Changing a spork](Changing-a-spork). Until then
    `hedgehog cli ledger info` lists them as unset.
 6. To change the board keys of the network, make and approve a change file with `util board-keys`, then send it
    with `gridspork-set board-keys -D <change file> -k <key>` and co-sign it; when the node holds no spork of
    the type, add `--first-version` to `gridspork-set` and `--first-version BOARD_KEYS` to `gridspork-cosign`.
-   It builds on the same `--network-keys` list, see [Board keys](Grid-sporks#board-keys-3000).
+   It builds on the same `--network-keys` list, see [Changing the board keys](Changing-the-board-keys).
 7. Check that every node shows the same chain id, that it is running and that the validators sign.
 
 `rehearsal/ledger-rehearsal.sh` in the source does all of this for four nodes on one machine, and sends a mint

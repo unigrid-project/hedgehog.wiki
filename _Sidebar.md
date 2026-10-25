@@ -3,6 +3,13 @@
 **Using Hedgehog**
 - [Running Hedgehog](Running-Hedgehog)
 
+**Board instructions**
+- [Board instructions](Board-instructions)
+  - [Changing a spork](Changing-a-spork)
+  - [Renewing sporks](Renewing-sporks)
+  - [Signing a spork database](Signing-a-spork-database)
+  - [Changing the board keys](Changing-the-board-keys)
+
 **Code**
 - [Architecture overview](Architecture-overview)
 - [CDI container and component lifecycle](CDI-container-and-component-lifecycle)

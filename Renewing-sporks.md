@@ -1,0 +1,44 @@
+# Renewing sporks
+
+Part of [Board instructions](Board-instructions). How to sign sporks again after the board switches off a
+key.
+
+A spork that a switched-off key signed stays in `spork.db` but counts for nothing: readers act only on a
+spork that two active board keys signed, and a node does not publish it. `gridspork-set` and
+`gridspork-grow` refuse to build on it: `The MINT_SUPPLY spork that the node holds is signed by <16 hex>
+(switched off) and <16 hex> and counts for nothing; renew it first with gridspork-renew --switched-off
+MINT_SUPPLY, as nothing is signed on top of it`. It counts again once two keys that stay sign it.
+
+`gridspork-renew` proposes every spork the node holds again with its data unchanged, including one that a
+switched-off key signed, but only once its type is named. Without it the command refuses all:
+`Renewing refused, nothing was proposed: the MINT_SUPPLY spork is signed by <16 hex> (switched off) and
+<16 hex>; give --switched-off MINT_SUPPLY to renew it`. Give `--switched-off <TYPE>` once for each such
+type. Each such spork is shown as `Stored MINT_SUPPLY is signed by <16 hex> (switched off) and <16 hex>,
+made at <time>, and counts for nothing until it is signed again`.
+
+`gridspork-cosign` co-signs a renewal of such a spork only on a node that stores it, and only with
+`--switched-off <TYPE>`. It refuses a proposal that changes the data, as two stolen switched-off keys can
+forge the stored spork; both refusals are in
+[When co-signing fails](Changing-a-spork#when-co-signing-fails). Both members sign with keys active now, so
+the renewed spork counts again once the second signature holds. Data that only switched-off keys ever
+signed comes back through [`util spork-db sign`](Signing-a-spork-database).
+
+## The steps
+
+1. Member A runs `hedgehog cli gridspork-renew -k <key of A>`. The command reads every spork the node
+   holds, checks each stored head and prints all their data before it signs. It signs each spork with its
+   data unchanged and hands it back; every answer is `202 Accepted` and the proposal, with its `digest`
+   and `expires`. If any stored spork cannot be signed, nothing is proposed and the command prints
+   `Renewing refused, nothing was proposed: <message>`. If the node holds no spork, it prints
+   `No sporks to renew`.
+2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests,
+   each 128 lower-case hex characters, and `--switched-off <TYPE>` for each type that needs it.
+
+Do not renew while a proposal for a value is pending: the renewal is newer and replaces it.
+
+## In the source
+
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/GridSporkRenew.java`: `gridspork-renew`
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/GridSporkCosign.java`: the co-sign command and `--switched-off`
+- `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/SporkProposal.java`: checking and showing a spork before signing
+- `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the checks on what the node hands out
