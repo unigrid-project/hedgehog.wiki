@@ -8,9 +8,10 @@ and talk to each other is described in [Peer-to-peer network protocol](Peer-to-p
 last segment; in the body of `POST /node` it is plain text. An address that cannot be read, or whose host does not
 resolve, is answered with 400 and an empty body.
 
-**Configured nodes.** A node is configured when an operator added it, or when it is a seed. A configured node is
-dialed again after a restart. A node that only a peer told of is known but not configured; adding it here makes it
-configured.
+**Configured nodes.** A node is configured when an operator added it, or when it is a seed. A configured node stays
+known when it cannot be reached and is dialed again. A node that only a peer told of is known but not configured;
+adding it here makes it configured. The node keeps the added nodes in memory only, so they are gone after it
+restarts.
 
 A node has `address`, `details` (the `protocols` it offered and its `version`) and `nsPing`, the round trip of its last
 ping in nanoseconds.

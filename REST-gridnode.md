@@ -3,12 +3,12 @@
 The endpoints under `/gridnode` start or stop the announcement of this node as a gridnode, list the gridnodes the
 node knows and tell the collateral required for the number of active ones. They are part of the
 [REST interface](REST-interface) and need the bearer token like every other endpoint. The announcements are
-signed with the gridnode key of the node and sent to the peers.
+signed with the gridnode key that the daemon was given with `--gridnode` and sent to the peers.
 
 A gridnode has `status` (`ACTIVE` or `INACTIVE`), `id`, the public key of the gridnode, `hostName`, the address it
 announces, and `timestamp`, in Unix milliseconds. The signature is kept out of the answer.
 
-> **After 0.0.8.** These endpoints are on the `master` branch and not in release 0.0.8.
+> **After 0.0.8.** These endpoints are on the `master` branch and not part of a release yet.
 
 ## GET /gridnode
 
@@ -27,7 +27,7 @@ Announces this node as an active gridnode: the node signs an entry and sends it 
 | Answer | Meaning |
 | --- | --- |
 | 202 | The entry is signed and sent |
-| 409 | The node has no gridnode key, so there is nothing to sign |
+| 409 | The node has no gridnode key, as it was started without `--gridnode`, so there is nothing to sign |
 
 ## PUT /gridnode/stop
 

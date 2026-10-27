@@ -1,8 +1,8 @@
 # REST interface
 
 > **After 0.0.8.** The gridnode endpoints, file storage through `/storage` with its 64 GiB limit, the
-> storage settings spork, the communication spork and the `/ledger` endpoints are on the `master` branch and not in
-> release 0.0.8.
+> storage settings spork, the communication spork and the `/ledger` endpoints are on the `master` branch and not
+> part of a release yet.
 
 A running Hedgehog node can be controlled and queried over HTTPS, on a port separate from the one it uses
 to talk to other nodes. Operators use it to read the network settings the board maintains, to inspect
@@ -57,7 +57,7 @@ wire form, checks it, shows what the change sets, signs on its own machine with 
 `--key-file` or `$HEDGEHOG_BOARD_KEY`, and posts the signed spork. The node checks the signatures and the
 signature history as it checks a spork from a peer. The board key never reaches the node. A change over a
 stored spork is held as a proposal until a second board key has co-signed it, and only then is it stored
-and published to the network. The same signing rule is described in [Grid sporks](Grid-sporks).
+and published to the network.
 
 **Uploads.** File storage through `/storage` accepts files up to the limit in the table below and streams
 them, so a large file does not need to fit in memory. The fingerprint returned on upload is the only key to
@@ -67,6 +67,7 @@ the file and is sent in a header rather than in the URL.
 signed spork and the storage uploads. A signed spork posted to `/gridspork/wire` may be up to the 16 MiB a
 peer may send. The storage uploads take up to 64 GiB. A body above its limit is answered with 413 and the
 connection is closed. A body of any other path that is not complete within 30 seconds is answered with 408.
+`POST /ledger/transaction` sets a lower limit of its own, see [REST: ledger](REST-ledger#post-ledgertransaction).
 
 ## Key facts
 
@@ -74,16 +75,10 @@ connection is closed. A body of any other path that is not complete within 30 se
 | --- | --- |
 | Protocol | HTTPS with a self-signed certificate |
 | Default address | `localhost`, port `52884` (options `--resthost`, `--restport`) |
-| Peer-to-peer port, for comparison | `52883`, listening on all addresses by default |
 | Authentication | Bearer token on every request (`--resttoken`, `HEDGEHOG_REST_TOKEN` or `rest.token`) |
-| Largest file through `/storage` | 64 GiB |
-| Largest request body | 1 MiB, 16 MiB on `POST /gridspork/wire`, 64 GiB on `/storage`; 413 above it |
-| Largest signed spork | 16,777,216 bytes (16 MiB) |
+| Largest request body | 1 MiB, 16 MiB (16,777,216 bytes) on `POST /gridspork/wire`, 64 GiB on `/storage`; 413 above it |
 | Spork signing | On the machine of a board member; the node checks both signatures and the key never reaches it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
-| Largest body of `POST /ledger/transaction` | 4096 bytes, answered with 413 above it |
-| Submits that may wait at once | 16, and a place is freed after 60 seconds at the latest |
-| Wait for the ledger's answer to a submit | 10 seconds, then 504 |
 | Data format | JSON; the wire form of a spork and the files of `/storage` in `application/octet-stream` |
 | Protocol names reported by `/version` | `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` first with `--ledger` |
 

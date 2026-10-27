@@ -12,7 +12,7 @@ does not end up in a log of requests. A fingerprint that is not well formed is a
 **Limits.** A file may be up to 64 GiB. The body is streamed, so a file does not have to fit in memory. The
 storage spork must be set and enough gridnodes must be active, see [Grid sporks](Grid-sporks).
 
-> **After 0.0.8.** File storage is on the `master` branch and not in release 0.0.8.
+> **After 0.0.8.** File storage is on the `master` branch and not part of a release yet.
 
 ## POST /storage
 
