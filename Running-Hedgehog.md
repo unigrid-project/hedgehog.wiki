@@ -3,8 +3,9 @@
 This page takes you from a download to a running Hedgehog 0.0.8 node: where to get the program, how to
 check it, how to start and stop it, and where it keeps its data. A 0.0.8 node joins the peer-to-peer
 network, holds the signed network settings ([Grid sporks](Grid-sporks)) and serves the signed
-[legacy chain snapshot](Legacy-chain-snapshot). Gridnodes and network storage are not part of this release,
-see [Network storage](Network-storage).
+[legacy chain snapshot](Legacy-chain-snapshot). Gridnodes, network storage, the ledger, the S3 endpoint, the
+SOCKS proxy and the board keys spork are on the `master` branch and not part of a release yet; the tables
+below mark what they add *after 0.0.8*.
 
 ## Download
 
@@ -93,11 +94,12 @@ the node.
 | --- | --- | --- |
 | 52883, UDP | Other nodes, over QUIC | Allow inbound traffic if you want others to connect to you |
 | 52884, TCP | The REST interface | Leave it on `localhost`, the default |
-| 52885, TCP | The [S3 endpoint](S3-endpoint), on the `s3` branch only | Leave it on `localhost`, the default |
-| `--socks-port`, TCP, off by default | The [SOCKS proxy](SOCKS-proxy), on the `socks-proxy` branch only; each UDP association gets a port of its own on the same address | Leave it on `127.0.0.1`, the default, as it asks for no credentials |
+| 52885, TCP | The [S3 endpoint](S3-endpoint), on by default, *after 0.0.8* | Leave it on `localhost`, the default |
+| `--socks-port`, TCP, off by default | The [SOCKS proxy](SOCKS-proxy), *after 0.0.8*; each UDP association gets a port of its own on the same address | Leave it on `127.0.0.1`, the default, as it asks for no credentials |
 
 The REST interface controls the node and its certificate is not verified by clients, so do not expose it
-beyond the machine, see [REST interface](REST-interface). Change the ports with `--netport` and `--restport`.
+beyond the machine, see [REST interface](REST-interface). Change the ports with `--netport`, `--restport` and
+`--s3port`.
 
 ## Options
 
@@ -110,7 +112,11 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-p`, `--netport` | `52883` | Peer-to-peer port |
 | `--no-seeds` | seeds on | Do not dial the seed nodes, `--seeds` turns them back on |
 | `--network-keys` | the four foundation board keys | Replace the built-in board keys, comma-separated; they are the root of the chain of board keys, so every node and command on a network needs the same list |
-| `--ledger`, `--ledger-genesis`, `--ledger-key`, `--ledger-trusted` | ledger off | Run the ledger, see [Running a ledger node](Running-a-ledger-node#starting) |
+| `--ledger`, `--ledger-genesis`, `--ledger-key`, `--ledger-trusted` | ledger off | Run the ledger, see [Running a ledger node](Running-a-ledger-node#starting); *after 0.0.8* |
+| `-G`, `--gridnode` | not a gridnode | Run as a gridnode with the key pair in this file, as `util key-generate` prints it, see [REST: gridnode](REST-gridnode); *after 0.0.8* |
+| `--announce-address` | the bind address | The `host:port` other nodes reach this gridnode on; *after 0.0.8* |
+| `--no-s3`, `--s3host`, `--s3port` and more | on, `localhost`, `52885` | The S3 endpoint, see [S3 endpoint](S3-endpoint#options); *after 0.0.8* |
+| `--socks-host`, `--socks-port` | `127.0.0.1`, `0` (off) | The SOCKS proxy, see [SOCKS proxy](SOCKS-proxy#turning-it-on); *after 0.0.8* |
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
 | `--resttoken` | see below | Bearer token every REST request must carry |
@@ -138,11 +144,12 @@ The command line is the whole configuration.
 | `spork.db.unsigned-<epoch seconds>` | A copy of `spork.db` made before the node leaves out sporks it does not accept, such as one that no key that was ever a board key signed or one stamped ahead of its clock |
 | `spork.db.unreadable-<epoch seconds>` | A `spork.db` that could not be read, moved aside before the node starts without it |
 | `spork.db.<epoch seconds>` | A copy of `spork.db` made by `util spork-db import` before it installs another |
-| `board-keys-<16 hex of the root>.seen` | The longest chain of board keys that a command on this machine verified, see [Changing the board keys](Changing-the-board-keys#the-record-of-the-longest-chain) |
-| `board-keys-<16 hex of the root>.seen.lock` | Held while a command reads or writes the record beside it |
+| `board-keys-<16 hex of the root>.seen` | The longest chain of board keys that a command on this machine verified, see [Changing the board keys](Changing-the-board-keys#the-record-of-the-longest-chain); *after 0.0.8* |
+| `board-keys-<16 hex of the root>.seen.lock` | Held while a command reads or writes the record beside it; *after 0.0.8* |
 | `rest.token` | The REST token, readable only by its owner |
-| `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are) |
-| `s3data/` | Buckets and objects of the local S3-compatible store; on the `s3` branch `s3/` instead, see [S3 endpoint](S3-endpoint#files) |
+| `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are); *after 0.0.8* |
+| `s3data/` | Buckets and objects of the local S3-compatible store of release 0.0.8 |
+| `s3/` | The index journal and root, the cache and the access keys of the S3 endpoint, see [S3 endpoint](S3-endpoint#files); *after 0.0.8*, in place of `s3data/` |
 | a folder named by a long hash | The unpacked runtime of an executable, safe to delete |
 
 Deleting `bootstrap.dat` makes the next start download it again. On Linux, set `XDG_DATA_HOME` to keep the
@@ -156,15 +163,19 @@ is already running, or work on files.
 | Command | What it does |
 | --- | --- |
 | `hedgehog cli stop` | Shut the node down |
-| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON; `node-add` makes a node that a peer announced configured and prints its URI, and a node that was configured before answers 409; a configured node is dialed outside the 32 outbound connections, stays configured when a dial fails, and `node-remove` clears one added with `node-add`, while the seeds come back on every round |
+| `hedgehog cli node-list`, `node-add <ip:port>`, `node-remove <ip:port>` | Show or change the peers the node knows, `node-list` prints JSON; a node added with `node-add` is configured and dialed again after a dial fails, see [REST: peers](REST-peers) |
 | `hedgehog cli gridspork-list`, `gridspork-log`, `gridspork-pending` | Read the sporks, their signature history, and the changes awaiting a second signature |
-| `hedgehog cli gridspork-get mint-supply\|mint-storage\|board-keys` | Read one spork; `board-keys` shows the epoch, the built-in keys, the chain and the keys active and inactive |
+| `hedgehog cli gridspork-get mint-supply\|mint-storage\|board-keys` | Read one spork; `board-keys` shows the epoch, the built-in keys, the chain and the keys active and inactive; *after 0.0.8* also `storage`, `ledger-blacklist`, `ledger-fee` and `communication` |
+| `hedgehog cli gridnode-start`, `gridnode-stop`, `gridnode-list` | Announce this node as a gridnode or stop, and list the gridnodes; *after 0.0.8* |
+| `hedgehog cli storage-put`, `storage-get`, `storage-delete` | Store a file on the network, read it back or delete it, see [Network storage](Network-storage#using-it); *after 0.0.8* |
+| `hedgehog cli ledger` | Read the ledger, send coins, claim a legacy balance and vote, see [Ledger command line](Ledger-command-line); *after 0.0.8* |
+| `hedgehog s3 key create\|list\|delete` | Manage the access keys of the S3 endpoint, see [S3 endpoint](S3-endpoint#access-keys); *after 0.0.8* |
 | `hedgehog bootstrap info` | Show what the snapshot contains |
 | `hedgehog bootstrap balance <address>` | Show the coins held by a legacy address |
 | `hedgehog bootstrap history <address>` | List its transactions, with `--limit` (100 by default), `--offset` and `--json` |
 | `hedgehog bootstrap fetch` | Download, verify and install the published snapshot, `--force` replaces an existing one |
 | `hedgehog util key-generate` | Create a key pair |
-| `hedgehog util board-keys propose`, `approve`, `apply` | Make a change of the board keys, approve it with a board key, or write it into a spork database file |
+| `hedgehog util board-keys propose`, `approve`, `apply` | Make a change of the board keys, approve it with a board key, or write it into a spork database file; *after 0.0.8* |
 | `hedgehog util spork-db validate\|sign\|import` | Check a spork database file, sign it again with board keys, or install it on this machine |
 
 A change to a spork is signed on the machine of a board member: `gridspork-set` (the board keys among
@@ -211,7 +222,8 @@ releases is gone: use the jar there.
 ## Upgrading from 0.0.8
 
 Nodes of 0.0.8 and 0.0.9 talk over `hedgehog/0.0.4`, but the board keys spork travels only to a peer that
-agreed on `hedgehog/0.0.9` or on the ledger protocol. A 0.0.8 node refuses every spork signed by a key it
+agreed on `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9` or the ledger protocol, and the communication and ledger
+sporks never reach a 0.0.8 node. A 0.0.8 node refuses every spork signed by a key it
 does not know, so every node must be upgraded before the board keys change. It also cannot read a
 `spork.db` that holds a board keys spork: it moves the file aside as `spork.db.unreadable-<epoch seconds>`
 and starts without the sporks it held.
@@ -230,10 +242,9 @@ and starts without the sporks it held.
 ## In the source
 
 - `application/src/main/java/org/unigrid/hedgehog/Hedgehog.java` is the root command and the `-v` option.
-- `application/src/main/java/org/unigrid/hedgehog/command/` holds `daemon`, `cli`, `util` and `bootstrap`
-  and their options.
-- `application/src/main/java/org/unigrid/hedgehog/command/option/` defines the network, REST and snapshot
-  options with their defaults.
+- `application/src/main/java/org/unigrid/hedgehog/command/` holds `daemon`, `cli`, `util`, `bootstrap` and
+  `s3` and their options.
+- `application/src/main/java/org/unigrid/hedgehog/command/option/` defines the options with their defaults.
 - `common/src/main/java/org/unigrid/hedgehog/common/model/ApplicationDirectory.java` decides the data
   directory.
 - `release.sh` and `release-key.asc` are how a release is signed.
