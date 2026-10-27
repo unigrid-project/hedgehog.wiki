@@ -1,11 +1,10 @@
 # S3 blob layer and cache
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may
-> change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
 Part of [S3 implementation](S3-implementation). The gateway keeps object data, and the runs and manifests of its
-[namespace index](S3-namespace-index), as immutable blobs. This page covers the interface to the store of blobs,
-how an object is made of blobs, and the local cache that sits in front of [network storage](Network-storage).
+[namespace index](S3-namespace-index), as immutable blobs, with a local cache in front of
+[network storage](Network-storage).
 
 ## The blob store
 
@@ -54,13 +53,9 @@ and a blob that nothing refers to any more is deleted after a grace period; see
 
 `CachingBlobStore` keeps decoded blobs in local files within a byte budget. The content of these files is
 decrypted, so the cache directory is created `rwx------`, readable by the owner only. Each file is named by the
-SHA-256 of its blob id. A blob never changes, so a cached copy never goes stale.
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--s3cachedir` | `<data>/s3/cache` | Directory of the cache |
-| `--s3cachesize` | 1073741824 (1 GiB) | Byte budget of the cache |
-| `--s3cachehalflife` | `P1D` | Time after which a read counts half as much toward keeping a blob cached |
+SHA-256 of its blob id. A blob never changes, so a cached copy never goes stale. `--s3cachedir`,
+`--s3cachesize` and `--s3cachehalflife` set its directory, byte budget and half-life, see
+[S3 endpoint](S3-endpoint#options).
 
 **On write.** `store()` tees the upload into a `.partial` file while it passes the stream to the store below.
 When the copy fails, would pass the budget, or the stream skips bytes, the cache gives up the copy and never the

@@ -1,6 +1,6 @@
 # S3 endpoint
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
 A Hedgehog daemon serves [network storage](Network-storage) over the
 [Amazon S3 API](https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html), so the AWS SDKs, the `aws`
@@ -131,8 +131,6 @@ already encrypts every object.
 | Tags | 10 per object, 50 per bucket |
 | Lifecycle rules, CORS rules | 1000 and 100 per bucket |
 | XML request body | 1 MiB |
-
-How each feature behaves in detail is on [S3 features](S3-features).
 
 ## The cache
 

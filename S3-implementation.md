@@ -1,6 +1,6 @@
 # S3 implementation
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
 These pages are for a reader who wants to open the code of the [S3 endpoint](S3-endpoint) or to build on it.
 The gateway is a Maven module of its own with the HTTP server, Signature Version 4, the namespace index of

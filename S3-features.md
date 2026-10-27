@@ -1,23 +1,14 @@
 # S3 features
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may
-> change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
-Part of [S3 implementation](S3-implementation). This page covers what the gateway does with checksums,
-conditional and ranged requests, versions, Object Lock, lifecycle rules, CORS, tags and names, with the limits
-it applies.
+Part of [S3 implementation](S3-implementation). What the gateway does with each S3 feature, and the limits it
+applies.
 
 ## Checksums
 
-The gateway knows five checksum algorithms, each with its header `x-amz-checksum-<name>`:
-
-| Algorithm | Header |
-| --- | --- |
-| `CRC32` | `x-amz-checksum-crc32` |
-| `CRC32C` | `x-amz-checksum-crc32c` |
-| `CRC64NVME` | `x-amz-checksum-crc64nvme` |
-| `SHA1` | `x-amz-checksum-sha1` |
-| `SHA256` | `x-amz-checksum-sha256` |
+The gateway knows five checksum algorithms, `CRC32`, `CRC32C`, `CRC64NVME`, `SHA1` and `SHA256`, each with
+its header `x-amz-checksum-<name in lower case>`.
 
 `Crc64Nvme` is a reflected table CRC with the polynomial `0x9A6C9329AC4BC9B5` (`0xAD93D23594C93659`
 bit-reversed), an initial value of all ones and a final inversion. Its check value over `123456789` is
@@ -93,8 +84,6 @@ rule.
 - exactly one of days, a date or expired delete markers in an expiration;
 - `NewerNoncurrentVersions` of 1 to 100;
 - dates at midnight UTC.
-
-The document is stored as sent.
 
 **The sweeper.** `LifecycleSweeper` runs a round every `--s3lifecycleinterval` (default `PT1H`, `PT0S` turns
 the rounds off) on a daemon thread. A round lists the versions of each bucket 1000 at a time, and gathers all

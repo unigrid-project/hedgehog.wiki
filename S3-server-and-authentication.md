@@ -1,11 +1,9 @@
 # S3 server and authentication
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may
-> change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
-Part of [S3 implementation](S3-implementation). This page covers the HTTP server of the `hedgehog-s3` module, how
-a request reaches a resource and what it answers, and how requests are authenticated with Signature Version 4,
-presigned URLs and browser form uploads.
+Part of [S3 implementation](S3-implementation). The HTTP server of the `hedgehog-s3` module, how a request
+reaches a resource and what it answers, and how requests are authenticated.
 
 ## The server
 

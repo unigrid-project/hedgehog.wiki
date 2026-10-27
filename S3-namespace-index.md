@@ -1,6 +1,6 @@
 # S3 namespace index
 
-> **Upcoming.** This page describes the `s3` branch. It is not part of a release, and details may change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change.
 
 Part of [S3 implementation](S3-implementation). The namespace index holds the buckets, object versions,
 multipart uploads and blob references of the S3 endpoint. It lives in the package
