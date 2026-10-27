@@ -1,10 +1,11 @@
 # SOCKS proxy
 
-> **Upcoming.** This page describes the `socks-proxy` branch. It is not part of a release, and details may change.
+> **Upcoming.** This page describes `master`. The proxy is not part of a release yet, and details may change.
 
 A Hedgehog daemon can run a local [SOCKS5](https://www.rfc-editor.org/rfc/rfc1928) proxy whose traffic leaves the
 Unigrid network at a gridnode. It serves `CONNECT` for TCP and `UDP ASSOCIATE` for UDP, refuses `BIND` and asks for
-no authentication. Browsers, `curl` and any other SOCKS5 client can use it without knowing of gridnodes.
+no authentication. A destination can be an IPv4 or IPv6 address or a host name, which the exit looks up. Browsers,
+`curl` and any other SOCKS5 client can use it without knowing of gridnodes.
 
 ## How it works
 
@@ -13,17 +14,24 @@ no authentication. Browsers, `curl` and any other SOCKS5 client can use it witho
 The gridnodes are dealt into *shard groups* of a few members each, anew every epoch. The members of a group keep
 a few append-only *chains* in memory, and several clients share each chain. Your node joins one group, writes your
 traffic to a chain through one or two of its members and reads the answers from the same chain. One member,
-chosen afresh for every connection, is the *exit*: it resolves the destination, connects to it and sends what
-comes back through the chain.
+chosen afresh for every session from its random fingerprint, is the *exit*: it resolves the destination, connects
+to it and sends what comes back through the chain. A session that its exit does not answer within five seconds
+turns to another member, up to three in all.
 
 What your node and the exit send each other is sealed with keys only the two of them hold. The other members and
 the other clients on the chain pass the entries on but cannot read them. The exit itself sees what it relays, see
-[What it does not protect](#what-it-does-not-protect).
+[What to know before relying on it](#what-to-know-before-relying-on-it).
+
+The groups and their chains follow from the communication spork, the list of active gridnodes and the time, so
+every node finds the same ones without talking to the others. They are derived anew every epoch. A session on a
+chain of the epoch that ended runs on for ten minutes, or for the length of an epoch if that is shorter, and is
+then closed at both ends. A chain of an ended epoch that no client or session holds is dropped once
+`retentionSeconds` have passed.
 
 ## Turning it on
 
 The proxy is off unless the daemon is given a port. These options go after `daemon`, for example
-`hedgehog daemon --socks-port <port>`.
+`hedgehog daemon --socks-port 1080`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -33,57 +41,84 @@ The proxy is off unless the daemon is given a port. These options go after `daem
 The proxy asks for no credentials. Bound to any address but a loopback one, it is open to everyone who can reach
 that address, and the daemon logs a warning saying so. A name for `--socks-host` that does not resolve, or a port
 that cannot be bound, is an error that names both options. The proxy holds at most 512 client connections at once
-and closes every one beyond that at once.
+and closes every one beyond that at once. A client has ten seconds for its greeting and command.
+
+A gridnode (`-G` with its gridnode key) that the network lists as active takes part in the groups and can be the
+exit of a session. Any other node only joins a group as a client. A gridnode does not use the group it is a member
+of, so a network with a single group cannot be used from its own gridnodes.
 
 A port alone does not switch the proxy on: until the network has a valid
 [communication spork](#the-communication-spork), every request is refused with reply `0x02`.
 
 ## The communication spork
 
-The communication spork, type `COMMUNICATION` with id 1040, switches the proxy on for the whole network and sets
+The communication spork, type `COMMUNICATION` with id 1060, switches the proxy on for the whole network and sets
 its parameters. Until a node holds a valid one, the proxy is off on that node, both for its own clients and as a
-member of a shard group. On this branch a spork has the encoding of release 0.0.7: one signature, and neither the
-co-signing nor the signature log of [Grid sporks](Grid-sporks).
+member of a shard group. Like every [grid spork](Grid-sporks) it takes two board keys: one signs it and a second
+co-signs it, see [Changing a spork](Changing-a-spork).
 
-Read it with `hedgehog cli gridspork-get communication`, or `GET /gridspork/communication`. Propose a value with
-`hedgehog cli gridspork-set communication -D '<json>' -k <key>`, or `PUT /gridspork/communication`. The JSON holds
-the fields below by name. The REST interface answers 400 with the reason when a value is out of bounds, a node
-drops such a spork when it arrives from a peer, and a stored one that breaks the bounds leaves the proxy off. A new
-spork applies to the streams and associations that start after it arrives.
+Set it on a running daemon, which `cli` reaches at `--resthost` and `--restport` (localhost and 52884 unless
+given). One board key proposes the spork, with the fields below by name. A field left out takes its default, and the
+values shown are the defaults:
+
+```
+hedgehog cli gridspork-set communication --key-file <board key file> --first-version -D '{"groupSize":8,"reorganizePeriodSeconds":3600,"chainsPerGroup":4,"clientsPerChain":16,"chainCapacityBytes":33554432,"retentionSeconds":30,"maxEntryBytes":16384,"sessionIdleSeconds":300,"communicationFlags":3}'
+```
+
+`--first-version` is only for the first spork of the type, as the network holds none of it. `hedgehog cli
+gridspork-pending` lists the proposal, and `hedgehog cli gridspork-cosign <digest> --key-file <other board key file>`
+co-signs it, after which the node passes it on. `hedgehog cli gridspork-get communication`, or
+`GET /gridspork/communication`, prints the spork in force.
+
+A spork with a value outside the bounds below is refused by the daemon it is set on and by every node it reaches,
+and a stored one that breaks the bounds leaves the proxy off. The flags are read when a connection or an association
+starts, so a change does not end what already runs. The other fields apply to the streams and associations that
+start after the spork arrives.
 
 | Field | Default | Allowed | Meaning |
 | --- | ---: | --- | --- |
-| `groupSize` | 8 | 1 to 65535 | Gridnodes per shard group |
+| `groupSize` | 8 | 1 to 65535 | Gridnodes per shard group. The active gridnodes are dealt evenly into as many groups as they fill at this size, and into one group when there are fewer |
 | `reorganizePeriodSeconds` | 3600 | 60 to 4294967295 | Length of an epoch, after which the groups and chains are dealt anew |
-| `chainsPerGroup` | 4 | 1 to 65535 | Chains each group hosts |
-| `clientsPerChain` | 16 | 1 to 65535 | Client writers a chain takes at one member |
-| `chainCapacityBytes` | 33554432 (32 MiB) | `maxEntryBytes` to 4294967295 | Bytes of entries a chain holds |
-| `retentionSeconds` | 30 | 1 to 65535 | Age at which entries are dropped from a chain |
-| `maxEntryBytes` | 16384 (16 KiB) | 1024 to 1048576 | Largest entry, its overhead included |
-| `sessionIdleSeconds` | 300 | 1 to 65535 | Time without traffic after which a connection is closed |
-| `communicationFlags` | 3 | 0 to 3 | `0x01` allows `CONNECT`, `0x02` allows `UDP ASSOCIATE` |
-
-### The same id on master
-
-On the `master` branch the id 1040 belongs to the ledger blacklist, see [Ledger sporks](Ledger-sporks). The two
-branches have not been reconciled, so a network cannot run both as they stand.
+| `chainsPerGroup` | 4 | 1 to 65535 | Chains each group hosts. A client is placed on the one with the fewest clients |
+| `clientsPerChain` | 16 | 1 to 65535 | Clients a chain takes |
+| `chainCapacityBytes` | 33554432 (32 MiB) | `maxEntryBytes` to 4294967295 | Memory a chain may hold. While a chain is full, the TCP connections on it wait and the UDP datagrams a client sends are dropped |
+| `retentionSeconds` | 30 | 1 to 65535 | How long entries stay on a chain, and a chain of an ended epoch that no client or session holds |
+| `maxEntryBytes` | 16384 (16 KiB) | 1024 to 1048576 | Largest entry, its overhead included. A UDP datagram travels in one entry, so this also bounds a datagram |
+| `sessionIdleSeconds` | 300 | 1 to 65535 | A session, TCP or UDP, without traffic for this long is closed |
+| `communicationFlags` | 3 | 0 to 3 | Allowed commands as bits: `0x01` allows `CONNECT`, `0x02` allows `UDP ASSOCIATE` |
 
 ## Using it from a client
 
-Point any SOCKS5 client at the address and port of the proxy. With `curl`:
+Point any SOCKS5 client that can do without authentication at the address and port of the proxy. With `curl`:
 
 ```
 curl --socks5-hostname 127.0.0.1:<port> https://example.org
 ```
 
 `--socks5-hostname`, or a proxy URL starting with `socks5h://`, hands the name to the proxy, so the exit looks it
-up. `--socks5` looks the name up on your own machine and sends the address. A browser takes the proxy as a SOCKS v5
-host and port; let it send names through the proxy where it offers to.
+up and the name does not leak to the local resolver. `--socks5` looks the name up on your own machine and sends the
+address. A browser takes the proxy as a SOCKS v5 host and port; let it send names through the proxy where it offers
+to.
 
-The first connection after a start or a new epoch waits while the node joins a group. A connection that has no
-answer from an exit after two minutes is refused with reply `0x06`. UDP needs a client that speaks
-`UDP ASSOCIATE`: fragmented datagrams are dropped, and so is a datagram too large for one chain entry, about
-16 KiB less its address with the default spork.
+The first connection after a start or a new epoch waits while the node joins a group. A connection or an
+association that no exit has answered after two minutes is refused with reply `0x06`.
+
+UDP needs a client that implements `UDP ASSOCIATE`. The proxy answers with the address of a datagram socket of its
+own, one for each association, on the address the client reached the proxy at. That socket takes datagrams only from
+the IP address of the client's control connection, and from the port the client named in its request or, when it
+named port 0, from the port of the first valid datagram it sends. The exit sends the datagrams of an association
+from one socket of its own and passes on only the replies that come from an address and port the association sent
+to. The association ends with the TCP connection that asked for it, or when its session ends, as it does after
+`sessionIdleSeconds` without traffic.
+
+UDP datagrams that cannot be passed on are dropped, as UDP allows:
+
+- fragments, anything that is not a whole SOCKS5 UDP request, and one longer than 65 507 bytes with its header;
+- one that does not fit one chain entry, about 16 KiB less its address with the default spork, and one the client
+  sends while the chain is full;
+- one to port 0, and one to a destination beyond the 64 an association keeps at a time;
+- one to a host name while four others are being looked up or eight datagrams already wait for that lookup;
+- one for the client while 64 already wait for the proxy's event loop, or before the client's source is known.
 
 ## Replies
 
@@ -103,43 +138,64 @@ The proxy answers each request with one SOCKS5 reply.
 
 ## Where traffic may go
 
-An exit connects only to public addresses. It refuses private, loopback, link-local, carrier-grade NAT,
-documentation, benchmark, multicast and reserved ranges of IPv4 and IPv6, also when an IPv6 address carries such an
-IPv4 address inside it, and the name `localhost` and every name below it. A name is looked up once and refused as
-a whole when any of its addresses is refused; the exit then connects only to the addresses it checked. A refused
-destination gets reply `0x02`. The full rules are on
-[SOCKS proxy implementation](SOCKS-proxy-implementation#destination-policy).
+An exit connects only to public addresses. For TCP and UDP alike it refuses loopback, unspecified, private
+([RFC 1918](https://www.rfc-editor.org/rfc/rfc1918) and `fc00::/7`), shared (`100.64.0.0/10`), link-local,
+site-local, multicast, reserved, benchmarking, documentation, IETF protocol (`192.0.0.0/24`) and local-use NAT64
+addresses, and IPv6 addresses that carry a refused IPv4 address: mapped, translated, compatible, NAT64, 6to4, Teredo
+and ISATAP.
 
-## What it does not protect
+It refuses `localhost` and every name below it without a lookup. A host name that ends in a number, such as `127.1`
+or `2130706433`, or holds a colon, a bracket or a percent sign, is refused before anything looks it up, as resolvers
+read it as an address. Any other name is looked up once, refused when any of its addresses is refused, and reached
+only at the addresses that were checked. A UDP destination is looked up and checked again once its association has
+sent nothing to it for a minute. A destination whose address the policy refuses gets reply `0x02`. The blocks are
+listed on [SOCKS proxy implementation](SOCKS-proxy-implementation#destination-policy).
+
+## What to know before relying on it
 
 - **The exit sees your traffic.** It relays plaintext to the destination. Only TLS between your client and the
-  destination, as with `https://`, keeps it from the exit.
-- **The exit is not proven.** Gridnodes are not authenticated, so any writer on the chain that sees your node's
-  request can answer first in the chosen exit's name and become your exit.
-- **One hop.** The members your node attaches to see your node's address and how much traffic it sends. The reply
-  to a `CONNECT` names the exit's address, and every client on a chain receives every entry of that chain, sealed.
-- **No half-close.** When your client shuts down its sending side, the connection closes as a whole.
-- **Writers can be used up.** A chain takes at most 4096 writers per epoch and never gives a place back within it,
-  so whoever can write to a chain can fill it until the next epoch.
+  destination, as with `https://`, keeps it from the exit, and keeps a hostile exit from reading or changing it.
+- **The exit is not proven.** A gridnode id is a key string that anyone can claim, so any other writer on the chain
+  that sees the OPEN, a group member or another client attached to it, can answer first in the chosen exit's name and
+  become the exit of that session. The keys of a session are derived from the whole handshake, so relayed or
+  replayed entries cannot be spliced into another session, but nothing detects such an impostor.
+- **Not a VPN.** It is a proxy for the applications that are told to use it. There is no virtual network device and
+  nothing is captured system-wide.
+- **Not anonymous.** There is a single hop: traffic does not pass from one shard group to another before it leaves.
+  The members your node attaches to see its network address, and when and how much it sends, but not what. The reply
+  to a `CONNECT` names the exit's address, so a client learns where its exit is, and every client on a chain
+  receives every entry of that chain, sealed. Anyone who watches both ends of a session can match them by timing and
+  size.
+- **No half-close.** When your client shuts down its sending side, the connection closes as a whole, and with it the
+  session. A protocol that sends a request, shuts down its output and then waits for the answer gets none.
+- **Writers can be used up.** A chain takes at most 4096 writers per epoch, a writer being a client attached to it or
+  the feed of an exit, and never gives a place back within it. Whoever can write to a chain can use them up, and
+  until the epoch turns no new client can attach to it and no exit can start a feed on it.
 - **Lost entries.** An entry your node missed is not fetched again; the connection it belonged to breaks once the
   missing entry is too old.
-- **UDP with port 0.** A client that names port 0 in `UDP ASSOCIATE` is identified by the first datagram from its
-  IP address, so another program on that address that sends first is taken for the client.
-- **Ports and the exit's own network.** The rules for destinations have none for ports, and do not know the
-  addresses of the exit's own interfaces.
+- **UDP with port 0.** A client that names no port in `UDP ASSOCIATE` is identified by the first datagram from its
+  IP address, so another program on that address that sends first is taken for the client. Keep the proxy on
+  loopback on a machine you trust, or have the client name its port in the request.
+- **Ports and the exit's own network.** The destination rules are all that protects the exit's own host and the
+  ports of the other gridnodes. There is no rule for ports, so a service that listens on the exit's own public
+  address can be reached through it.
+- **Limits.** The exit of a gridnode relays at most 256 sessions at once, at most 128 of them on one chain and 64 for
+  one writer, and leaves an OPEN beyond that unanswered, so the client asks another member. It closes a session whose
+  client sends nothing within 30 seconds of the exit's answer, and one whose destination falls behind by more than
+  64 full entries of what the client sends. The local proxy drops a client that falls more than 1 MiB behind what its
+  destination sends.
 
 ## Peers and protocol versions
 
-A node of release 0.0.7 can read neither a communication spork, which also throws it off the sporks that follow
-one, nor chain traffic. A node on this branch therefore offers the protocol identifier `hedgehog/0.0.5` first,
-followed by `hedgehog/0.0.2` and `gridspork/0.0.2`. Only a peer that agrees on `hedgehog/0.0.5` is sent the
-communication spork and carries chain traffic, on a second QUIC stream, stream 4. A node of release 0.0.7 offers the
-other two and connects without proxy traffic.
+The proxy runs between nodes of this release. Two nodes agree on the protocol `hedgehog-proxy/0.0.1` when they
+connect, or on `hedgehog-ledger/0.0.1` when both run the [ledger](Ledger), which carries the proxy as well. Only a
+peer that agreed on one of them is sent the communication spork and carries chain traffic, on a second QUIC stream,
+stream 4.
 
-The branch forked shortly after release 0.0.7 and carries the version 0.0.8-SNAPSHOT. Release 0.0.8 offers
-`hedgehog/0.0.4` and `gridspork/0.0.4`, none of which this branch offers, so the two cannot connect, see
-[Peer-to-peer network protocol](Peer-to-peer-network-protocol). The branch also lacks the spork co-signing and the
-signature log of `master`.
+A node of an earlier release, which offers only `hedgehog/0.0.4` and `gridspork/0.0.4`, and a node of this release
+built without the proxy, which offers `hedgehog/0.0.9` first, still connect and exchange the other sporks, but take
+no part in the proxy: they are sent no communication spork and get no stream for chain traffic. See
+[Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
 ## More
 
