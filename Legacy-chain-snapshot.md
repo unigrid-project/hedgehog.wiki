@@ -53,7 +53,7 @@ download in the background and reports its progress, or its failure, on `GET /st
 running either way.
 
 **Using it.** The same data is available from the command line (`bootstrap info`, `balance` and
-`history`) and over HTTP, see [REST interface](REST-interface). The balance endpoint also adds funds
+`history`) and over HTTP, see [REST: legacy chain](REST-legacy-chain). The balance endpoint also adds funds
 that the `MintStorage` spork has promised to an address but the chain has not minted yet, see
 [Grid sporks](Grid-sporks). How the command tree and its shared options are built is
 covered in [Architecture overview](Architecture-overview).
