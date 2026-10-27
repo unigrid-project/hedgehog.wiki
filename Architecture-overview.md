@@ -88,7 +88,7 @@ tooling in [Build, testing and native image](Build-testing-and-native-image).
 | Change signed by one key | Expires after 60 minutes unless a second key co-signs it |
 | Gridnode announcement | Renewed every 5 minutes |
 | Storage sizes | 1 MiB chunks cut into 64 KiB fragments, the storage spork defaults |
-| Largest REST upload | 1 GiB, set with `--restmaxupload`; the option is gone on the `s3` branch |
+| Largest REST upload | 64 GiB, through `/storage` |
 | Data directory on Linux | `~/.local/share/hedgehog`, holding `spork.db` and its lock `spork.db.lock`, copies `spork.db.unsigned-<epoch seconds>`, `rest.token` and `s3data/`, which the `s3` branch replaces with `s3/` |
 | S3 endpoint | On the `s3` branch only: port 52885, see [S3 endpoint](S3-endpoint) |
 

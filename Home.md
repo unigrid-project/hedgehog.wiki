@@ -14,9 +14,8 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
   every node verifies, and that take effect only when two board keys active now have signed them. After
   0.0.8 the board keys themselves change through a signed chain of their own. See
   [Grid sporks](Grid-sporks).
-- **A REST interface.** A node is controlled over HTTPS, which also serves an S3-compatible object
-  store, and the command-line client is built on it. See [REST interface](REST-interface). On the `s3`
-  branch the object store is replaced by the [S3 endpoint](S3-endpoint) on a port of its own.
+- **A REST interface.** A node is controlled over HTTPS, and the command-line client is built on it. See
+  [REST interface](REST-interface). Objects are served by the [S3 endpoint](S3-endpoint) on a port of its own.
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed

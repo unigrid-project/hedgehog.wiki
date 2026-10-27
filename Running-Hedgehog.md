@@ -114,7 +114,6 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
 | `--resttoken` | see below | Bearer token every REST request must carry |
-| `--restmaxupload` | 1 GiB | Largest upload accepted by the S3-compatible store, in bytes; gone on the `s3` branch, whose options are on [S3 endpoint](S3-endpoint#options) |
 | `-s`, `--snapshot` | `bootstrap.dat` in the data directory | Snapshot file, for the `bootstrap` commands |
 | `-h`, `--help` | | Show the options of a command |
 | `-V`, `--version` | | Print the version |
