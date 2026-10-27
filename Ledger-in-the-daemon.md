@@ -4,8 +4,7 @@ Part of [Ledger implementation](Ledger-implementation). The ledger module knows 
 sporks or threads; it asks for them through interfaces. This page covers the classes of the `application`
 module that supply them: the options and their checks, the genesis and key files, the snapshot, the
 authority over the sporks, and `LedgerService`, which puts it all together when the daemon runs with
-`--ledger`. How an operator uses them is on [Running a ledger node](Running-a-ledger-node) and
-[Ledger sporks](Ledger-sporks).
+`--ledger`.
 
 ```mermaid
 flowchart TD
@@ -34,7 +33,8 @@ see [Ledger networking](Ledger-networking#in-the-application).
 ## Before the container starts
 
 `Daemon.run()` calls `LedgerSetup.validate()` before the container starts, so a bad setup stops the daemon
-with a readable message and exit code 2. It does nothing unless `--ledger` is given, and then:
+with a readable message and exit code 2. Without `--ledger` it only warns of ledger options that are given
+and ignored. With it:
 
 1. loads the key file of `--ledger-key`, if given;
 2. parses `--ledger-trusted` as `<height>:<128 hex characters>`, with a height of at least 1;
@@ -249,15 +249,11 @@ is accepted and never changed in place. A cause that is logged once a second wou
 told once, up to 256 of them.
 
 **What an address is granted** is the sum of the amounts of all the entries of the mint storage spork that can
-mint for it: every entry of an account, and for a legacy address those above the snapshot tip. A mint is
-refused when the mints made to the address so far plus this one would pass that sum. An entry already mints
-once, by its reference, but a later spork can replace an entry by another for the same address, with a new
-number and so a new reference, and the cap keeps that from paying the address twice for what the spork grants
-it once. The total comes from `Ledger.mintedTo`, which the service passes in as a supplier for the listing, and
-the ledger passes in for a mint it checks. Each spork object is summed once, each reference once, and a sum
-that a `long` cannot hold is cut at the largest. So a spork that moves an entry of an address that was paid,
-to another height or time, mints nothing more. Only an entry that fits whole in what the spork grants the
-address beyond what it has had is minted.
+mint for it; the rule is on [Ledger sporks](Ledger-sporks#mint-storage). The mints made so far come from
+`Ledger.mintedTo`, which the service passes in as a supplier for the listing, and the ledger passes in for a
+mint it checks. Each spork object is summed once, each reference once, and a sum that a `long` cannot hold is
+cut at the largest. Only an entry that fits whole in what the spork grants the address beyond what it has had
+is minted.
 
 **The maximum supply** of the mint supply spork is cut at eight decimals, so it is never above what the spork
 says, and a maximum that a `long` cannot count is more than there can be. The room is
@@ -285,8 +281,8 @@ Upper-case hex is not an account, which leaves one spelling per account and so o
 
 ## The ledger sporks
 
-The ledger has two governed sporks, each with a data class, a wire encoder and decoder, a field in
-`SporkDatabase`, the periodic publish, a REST resource and a command:
+The ledger has two governed sporks of its own, each with a data class, a wire encoder and decoder, a field in
+`SporkDatabase`, the periodic publish, a read-only REST resource and a command:
 
 | Spork | Id | Data | Wire after the spork header |
 | --- | ---: | --- | --- |
@@ -305,8 +301,8 @@ the wire, and anyone can send a frame. A number such as `1E+999999999` is a few 
 billion digits when it is signed, which takes gigabytes. `SporkAmount` therefore takes an amount of at most
 8 decimals, not counting trailing zeros, and 12 digits before the point, in at most 48 characters, and
 refuses a scale that would write out longer than that. A frame that holds more is corrupt. Real amounts fit
-with room to spare, since the ledger counts in units of 1e-8 in a long. The REST resource of the mint storage
-refuses such an amount with the reason before it signs anything.
+with room to spare, since the ledger counts in units of 1e-8 in a long. The command refuses such an amount
+before it signs, and `POST /gridspork/wire` answers 400 for a spork whose content does not validate.
 
 `GridSpork.Type` carries a factory for each type, and `SporkDatabase` reads and writes each type through
 a table of slots instead of a switch. Its fields are `volatile`, since network threads store sporks while the
@@ -318,9 +314,9 @@ does not know it logs an error and reads the rest of the frame on as more types:
 one spork, a chance of taking garbage for a spork, and with an odd frame length the next frame read out of
 step. `SporkRecipients` therefore sends the blacklist and the fee only over a stream whose connection
 settled on the ledger protocol, which a node of an earlier release never does. Everything that writes a spork
-to a stream goes through it: the periodic publish and new streams, the relay of a spork that came in, and the
-REST resources. A node without `--ledger` neither sends nor relays the two, but may still store one that a
-peer sent it. A spork that is not set is not sent at all.
+to a stream goes through it: the periodic publish and new streams, the relay of a spork that came in, and
+`POST /gridspork/wire`. A node without `--ledger` neither sends nor relays the two, but may still store one
+that a peer sent it. A spork that is not set is not sent at all.
 
 ## Spork lag
 
@@ -331,11 +327,9 @@ before it decides on it, so a spork that this node turns down still tells it tha
 `isBehind(type, database)` is true when that time stamp is newer than the stored spork's, or when the type
 is not stored at all.
 
-A spork sent to this node in wire form is recorded too, once its signature checks out, with the source
-`local`: `/gridspork/wire` records one before it decides whether it stores it or holds it as a proposal.
-A proposal taken in this way waits for the co-signature like every other, and the node does not judge by
-the old spork meanwhile. That matters most for the blacklist, where a claim taken on the old list cannot
-be taken back; the price is a temporary lockout of what the spork governs.
+A spork that a board member hands to this node with `POST /gridspork/wire` is recorded the same way, with
+the source `local`, before the node decides whether it stores it or holds it as a proposal. A proposal is
+not recorded, as below, so the node goes on judging by the stored spork until the co-signed one arrives.
 
 - A spork counts only when the signature check that acceptance relies on passes: signed by two different
   keys active now. A proposal with one signature is not recorded, as it changes nothing until it is
@@ -344,9 +338,10 @@ be taken back; the price is a temporary lockout of what the spork governs.
   are left out on purpose: a validly signed spork that fails them is a rival version of the history, and the
   node waits for it to settle.
 - A check costs a signature verification and anyone can send a frame, so it is made only for a spork newer
-  than the stored one, and only when `VerifySlots` gives a turn from the node's budget, which the sources
-  share by network group (see [Grid sporks](Grid-sporks#key-facts)). A flood of forged sporks from one source
-  uses up only its share. A spork that is turned away is not recorded, and since every peer sends the
+  than the stored one, and only when the source can pay for it from its bucket in `VerifySlots`. A source is
+  named by its network group, and the peers this node dialed share three quarters of the checks of a second,
+  every other peer the quarter left (see [Grid sporks](Grid-sporks#key-facts)). A flood of forged sporks from
+  one source uses up only its share. A spork that is turned away is not recorded, and since every peer sends the
   sporks again and again, a genuine one gets its turn. A spork recorded as `local`, one a board member signed
   and sent in wire form, takes no turn: the holder of the REST token submits it once, and a proposal that is
   turned away would not be sent again by anyone.

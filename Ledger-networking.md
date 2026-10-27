@@ -142,8 +142,9 @@ block costs the peer 50 points and ten minutes of doubt, and an empty batch cost
 ### Promotion
 
 A node with a seed starts as an observer. `Promotion` builds a signing node when the grace period has passed
-and either no peer claims a height above its ledger or its ledger has reached the highest claim, or no
-request is outstanding. A status with another chain id costs its sender 10 points and is not counted. On promotion
+and no claim above its ledger holds it back: no peer claims more, or the ledger has reached the highest claim,
+or no request for blocks waits for an answer and the last batch did not move the ledger. A status with another
+chain id costs its sender 10 points and is not counted. On promotion
 the observer is closed and a signing node is built and started; if that fails, the observer stays and the
 driver tries again with a delay that doubles to 60 seconds. A voting node is never demoted.
 
@@ -201,10 +202,11 @@ node, cancels the timers and completes `closed()`; a caller waits for it before 
 The `application` module carries the ledger's traffic over the existing P2P stack. The ledger rides on the
 same UDP port and the same QUIC connections as the other protocols, 52883 by default.
 
-- **The protocol.** With `--ledger`, `Network.getProtocols()` lists `hedgehog-ledger/0.0.1`, `hedgehog/0.0.4`
-  and `gridspork/0.0.4`, in that order, and the server and the client add the ledger pipeline. Without it the
-  list has only the last two and the node behaves as one of the earlier release: it offers no ledger and
-  installs no ledger pipeline. A stream carries the ledger only if its connection settled on the first:
+- **The protocol.** With `--ledger`, `Network.getProtocols()` lists `hedgehog-ledger/0.0.1`,
+  `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, in that order, and the
+  server and the client add the ledger pipeline. Without it the list starts at `hedgehog-proxy/0.0.1`, and the
+  node offers no ledger and installs no ledger pipeline. A stream carries the ledger only if its connection
+  settled on the first:
   `LedgerProtocol` reads the answer once per connection and does not cache a connection that has not
   finished its handshake, and `LedgerGateway.speaks` is the gate. `GET /version` lists the protocols.
 - **The packets.** `Packet.java` has `LEDGER_TRANSACTION` 4000, `LEDGER_CONSENSUS` 4010, `LEDGER_HEARTBEAT`

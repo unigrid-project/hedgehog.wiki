@@ -22,12 +22,12 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
 
 1. Make a key for each validator, `hedgehog util ledger-key-generate <file>`, and keep the public keys it prints.
 2. Put a snapshot in the data directory of every node as `bootstrap.dat`. A snapshot that is there is not
-   downloaded again. A node uses it only if one of the board keys it knows signed it, including a key that
-   the board has since switched off, so the published snapshot, signed by the real keys, does not do: cut its
-   signature off a copy and sign the copy with `hedgehog bootstrap sign`, which judges its key by the longer
-   of the chain the release ships and this machine's record of the board keys; `--spork-db <file>` adds the
-   chain of a spork database, when it holds more of the chain than this machine verified before. The genesis
-   commits to the content, which stays the same.
+   downloaded again. A node refuses a snapshot whose signature does not verify against a board key it knows,
+   so the published snapshot, signed by the real keys, does not do: cut its signature off a copy. A node uses
+   an unsigned copy with a warning that it is not verified; to sign it, use `hedgehog bootstrap sign`, which
+   judges its key by the longer of the chain the release ships and this machine's record of the board keys;
+   `--spork-db <file>` adds the chain of a spork database, when it holds more of the chain than this machine
+   verified before. The genesis commits to the content, which stays the same.
 3. Make the genesis from the snapshot and the public keys with `hedgehog util ledger-genesis`, see
    [Running a ledger node](Running-a-ledger-node#the-genesis), and give the same file to every node.
 4. Start each node with `--ledger --ledger-genesis <file> --ledger-key <file>`.
@@ -42,5 +42,6 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
    It builds on the same `--network-keys` list, see [Changing the board keys](Changing-the-board-keys).
 7. Check that every node shows the same chain id, that it is running and that the validators sign.
 
-`rehearsal/ledger-rehearsal.sh` in the source does all of this for four nodes on one machine, and sends a mint
-and a transfer through them.
+`rehearsal/ledger-rehearsal.sh` in the source does all of this for four nodes on one machine: it takes the
+spork database of an earlier build through `util spork-db sign` and `import`, sends a mint and a transfer
+through the nodes, and changes the board keys while they run. Its `README.md` gives the ports and options.

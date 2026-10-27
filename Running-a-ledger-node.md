@@ -3,8 +3,8 @@
 Part of [Ledger](Ledger). A node runs the ledger when it is started with `--ledger`. It then follows the
 chain, checks every block and serves the blocks it holds to its peers. Given the key of a validator, it also
 votes and signs blocks once the validators hold that key, and stops when they vote it out. No genesis comes with
-the node yet, so a ledger runs only on a genesis that is given to it. Without `--ledger` a node behaves as
-one of the earlier release, and nothing on this page applies.
+the node yet, so a ledger runs only on a genesis that is given to it. Without `--ledger` a node runs no
+ledger and offers no ledger protocol, and nothing on this page applies.
 
 ## What a ledger node needs
 
@@ -67,7 +67,8 @@ daemon with a message and exit code 2.
 
 A key that the genesis does not list is not an error. The node warns
 `The key <public key> is not a validator of this genesis, this node signs once the validators vote it in`,
-and follows the chain without signing until they do.
+and follows the chain without signing until they do. `--ledger-key`, `--ledger-genesis` or `--ledger-trusted`
+given without `--ledger` are ignored, with the warning `<options> given, ignored because --ledger is off`.
 
 **A trusted checkpoint** protects a new node against a fork. Take the height and hash of a block from a node
 you trust. A node whose ledger holds another block at that height, or that sees two certified blocks at one
@@ -107,8 +108,9 @@ order of the fields do not matter, the order of the validators does.
 Make the file with `hedgehog util ledger-genesis <snapshot> --validator <key> --time <ms> --round-millis <ms>
 --output <file>`, giving `--validator` once for each validator in proposer order. It reads the snapshot for the
 hash and the total, refuses a malformed or repeated key, one that is not an Ed25519 public key, a round below
-60000 ms and an output file that exists, writes the genesis and prints `snapshotHash`, `snapshotTotal`,
-`validators` and `chainId`. Operators compare the chain id with the one `hedgehog cli ledger info` shows.
+60000 ms and an output file that exists, writes the genesis and prints `snapshotHash`, `snapshotTotal`, the
+number of `validators` and `chainId`. Operators compare the chain id with the one `hedgehog cli ledger info`
+shows.
 
 ## Where the files are
 

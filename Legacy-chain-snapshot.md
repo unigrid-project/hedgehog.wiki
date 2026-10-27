@@ -55,8 +55,8 @@ running either way.
 **Using it.** The same data is available from the command line (`bootstrap info`, `balance` and
 `history`) and over HTTP, see [REST: legacy chain](REST-legacy-chain). The balance endpoint also adds funds
 that the `MintStorage` spork has promised to an address but the chain has not minted yet, see
-[Grid sporks](Grid-sporks). How the command tree and its shared options are built is
-covered in [Architecture overview](Architecture-overview).
+[Grid sporks](Grid-sporks). The [ledger](Ledger) takes its legacy balances from this snapshot: its genesis
+commits to the snapshot's hash and total, and a claim moves a balance to a ledger account.
 
 ## Key facts
 
@@ -81,12 +81,13 @@ covered in [Architecture overview](Architecture-overview).
 | `hedgehog bootstrap fetch` | Download, verify and install a published snapshot |
 | `hedgehog bootstrap info`, `balance`, `history` | Inspect a snapshot locally |
 
-An unsigned snapshot can be inspected locally, but `fetch` installs only a signed one, and a file with
-an invalid signature is refused everywhere. `bootstrap sign` judges its key by the longer of the chain
-the release ships and this machine's record of the board keys, and takes an optional `--spork-db <file>`:
-"A spork database whose chain of board keys the key is judged by, as the util commands judge it, when it
-holds more of the chain than this machine verified before." A key that is not one the network trusts is
-refused with `That key is not one the network trusts, so nothing would accept the result`.
+An unsigned snapshot can be inspected locally and a daemon uses one with a warning, but `fetch` installs
+only a signed one, and a file with a signature that does not verify is refused everywhere. `bootstrap sign`
+judges its key by the longer of the chain the release ships and this machine's record of the board keys, or
+by the chain of the spork database given with `--spork-db <file>` when that holds more of it. A key that is
+not one the network trusts is refused with `That key is not one the network trusts, so nothing would accept
+the result`. A signature that is there already is replaced only with `--force`, and one that does not verify
+is not replaced at all.
 
 ## In the source
 
