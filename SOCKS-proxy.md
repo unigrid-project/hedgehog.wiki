@@ -23,10 +23,9 @@ the other clients on the chain pass the entries on but cannot read them. The exi
 [What to know before relying on it](#what-to-know-before-relying-on-it).
 
 The groups and their chains follow from the communication spork, the list of active gridnodes and the time, so
-every node finds the same ones without talking to the others. They are derived anew every epoch. A session on a
-chain of the epoch that ended runs on for ten minutes, or for the length of an epoch if that is shorter, and is
-then closed at both ends. A chain of an ended epoch that no client or session holds is dropped once
-`retentionSeconds` have passed.
+every node finds the same ones without talking to the others. A session on a chain of the epoch that ended runs on
+for ten minutes, or for the length of an epoch if that is shorter, and is then closed at both ends. A chain of an
+ended epoch that no client or session holds is dropped once `retentionSeconds` have passed.
 
 ## Turning it on
 
@@ -39,8 +38,8 @@ The proxy is off unless the daemon is given a port. These options go after `daem
 | `--socks-host` | `127.0.0.1` | Address the proxy binds to; ignored while `--socks-port` is 0 |
 
 The proxy asks for no credentials. Bound to any address but a loopback one, it is open to everyone who can reach
-that address, and the daemon logs a warning saying so. A name for `--socks-host` that does not resolve, or a port
-that cannot be bound, is an error that names both options. The proxy holds at most 512 client connections at once
+that address, and the daemon logs a warning saying so. A name for `--socks-host` that does not resolve, or an
+address and port that cannot be bound, is an error. The proxy holds at most 512 client connections at once
 and closes every one beyond that at once. A client has ten seconds for its greeting and command.
 
 A gridnode (`-G` with its gridnode key) that the network lists as active takes part in the groups and can be the
@@ -67,13 +66,15 @@ hedgehog cli gridspork-set communication --key-file <board key file> --first-ver
 
 `--first-version` is only for the first spork of the type, as the network holds none of it. `hedgehog cli
 gridspork-pending` lists the proposal, and `hedgehog cli gridspork-cosign <digest> --key-file <other board key file>`
-co-signs it, after which the node passes it on. `hedgehog cli gridspork-get communication`, or
-`GET /gridspork/communication`, prints the spork in force.
+co-signs it, with `--first-version COMMUNICATION` for the first one, after which the node passes it on. `hedgehog
+cli gridspork-get communication`, or `GET /gridspork/communication`, prints the spork in force.
 
-A spork with a value outside the bounds below is refused by the daemon it is set on and by every node it reaches,
-and a stored one that breaks the bounds leaves the proxy off. The flags are read when a connection or an association
-starts, so a change does not end what already runs. The other fields apply to the streams and associations that
-start after the spork arrives.
+`cli` refuses a value outside the bounds below before it signs, and so does the daemon it sends the spork to. A
+node that holds a spork which breaks the bounds all the same, from a peer or from its spork file, keeps the proxy
+off. The flags are read when a connection or an association starts, so a change does not end what already runs, and
+`sessionIdleSeconds` applies to the sessions that start after the spork arrives. A change to any other field deals
+the groups and chains anew at once, and the sessions an exit relays on a chain whose `chainCapacityBytes`,
+`retentionSeconds` or `maxEntryBytes` changed end.
 
 | Field | Default | Allowed | Meaning |
 | --- | ---: | --- | --- |
@@ -113,12 +114,13 @@ to. The association ends with the TCP connection that asked for it, or when its 
 
 UDP datagrams that cannot be passed on are dropped, as UDP allows:
 
-- fragments, anything that is not a whole SOCKS5 UDP request, and one longer than 65 507 bytes with its header;
+- fragments, and anything that is not a whole SOCKS5 UDP request;
 - one that does not fit one chain entry, about 16 KiB less its address with the default spork, and one the client
   sends while the chain is full;
 - one to port 0, and one to a destination beyond the 64 an association keeps at a time;
 - one to a host name while four others are being looked up or eight datagrams already wait for that lookup;
-- one for the client while 64 already wait for the proxy's event loop, or before the client's source is known.
+- one for the client that is longer than 65 507 bytes with its header, one that arrives while 64 already wait for
+  the proxy's event loop, and one that arrives before the client's source is known.
 
 ## Replies
 
@@ -138,18 +140,15 @@ The proxy answers each request with one SOCKS5 reply.
 
 ## Where traffic may go
 
-An exit connects only to public addresses. For TCP and UDP alike it refuses loopback, unspecified, private
-([RFC 1918](https://www.rfc-editor.org/rfc/rfc1918) and `fc00::/7`), shared (`100.64.0.0/10`), link-local,
-site-local, multicast, reserved, benchmarking, documentation, IETF protocol (`192.0.0.0/24`) and local-use NAT64
-addresses, and IPv6 addresses that carry a refused IPv4 address: mapped, translated, compatible, NAT64, 6to4, Teredo
-and ISATAP.
+An exit connects only to public addresses. For TCP and UDP alike it refuses loopback, private, link-local,
+multicast, documentation and the other special-purpose blocks, and IPv6 addresses that carry a refused IPv4
+address; the blocks are listed on [SOCKS proxy implementation](SOCKS-proxy-implementation#destination-policy).
 
 It refuses `localhost` and every name below it without a lookup. A host name that ends in a number, such as `127.1`
 or `2130706433`, or holds a colon, a bracket or a percent sign, is refused before anything looks it up, as resolvers
 read it as an address. Any other name is looked up once, refused when any of its addresses is refused, and reached
 only at the addresses that were checked. A UDP destination is looked up and checked again once its association has
-sent nothing to it for a minute. A destination whose address the policy refuses gets reply `0x02`. The blocks are
-listed on [SOCKS proxy implementation](SOCKS-proxy-implementation#destination-policy).
+sent nothing to it for a minute. A destination whose address the policy refuses gets reply `0x02`.
 
 ## What to know before relying on it
 
@@ -192,9 +191,9 @@ connect, or on `hedgehog-ledger/0.0.1` when both run the [ledger](Ledger), which
 peer that agreed on one of them is sent the communication spork and carries chain traffic, on a second QUIC stream,
 stream 4.
 
-A node of an earlier release, which offers only `hedgehog/0.0.4` and `gridspork/0.0.4`, and a node of this release
-built without the proxy, which offers `hedgehog/0.0.9` first, still connect and exchange the other sporks, but take
-no part in the proxy: they are sent no communication spork and get no stream for chain traffic. See
+A node of an earlier release, which offers only `hedgehog/0.0.4` and `gridspork/0.0.4`, and a build of this
+version from before the proxy, which offers `hedgehog/0.0.9` first, still connect and exchange the other sporks, but
+take no part in the proxy: they are sent no communication spork and get no stream for chain traffic. See
 [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
 ## More
