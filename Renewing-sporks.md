@@ -38,8 +38,8 @@ signed comes back through [`util spork-db sign`](Signing-a-spork-database).
 
 1. Member A runs `hedgehog cli gridspork-renew -k <key of A>`. The command reads every spork the node
    holds, checks each stored head and prints all their data before it signs. It signs each spork with its
-   data unchanged and hands it back; every answer is `202 Accepted` and the proposal, with its `digest`
-   and `expires`. If any stored spork cannot be signed, nothing is proposed and the command prints
+   data unchanged and hands it back; for each it prints `Accepted` and the proposal, with its `digest` and
+   `expires`. If any stored spork cannot be signed, nothing is proposed and the command prints
    `Renewing refused, nothing was proposed: <message>`. If the node holds no spork, it prints
    `No sporks to renew`.
 2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests,

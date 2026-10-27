@@ -3,8 +3,7 @@
 Part of [Board instructions](Board-instructions). How to check a spork database, sign its sporks again with
 board keys and install the result on the node of this machine.
 
-`hedgehog util spork-db` checks a spork database, signs its sporks again with board keys and installs the
-result on the node of this machine. It works on the file and never asks a node. The board key comes from
+`hedgehog util spork-db` works on the file and never asks a node. The board key comes from
 `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, and `--network-keys` names the keys the release is built
 with. A file that holds a board keys spork is judged by the keys its chain makes active.
 
@@ -38,8 +37,8 @@ Mind these when following the steps:
   installs into that user's data directory, which the node never reads, and prints
   `backup: none, the node holds no spork database`. The full path of the installed file shows only in the
   last line, `imported: <path>`; check that it is the data directory of the node.
-- A refused `import` prints the report first and the reason after it, followed by the usage; read the line
-  after `valid: yes` or `valid: no`.
+- A refused `import` prints the reason after the report, where it made one: read the line after `valid: yes`
+  or `valid: no`. A refusal with exit code 2 is followed by the usage.
 - The node logs nothing by default. Start it with `-vv` to see the warning on sporks of its `spork.db` that
   two current board keys did not sign, which it leaves out and keeps in `spork.db.unsigned-<epoch seconds>`.
 
@@ -89,37 +88,36 @@ Nothing was signed: the MINT_SUPPLY spork cannot be signed: A second, different 
 Content that does not hold, text that cannot be shown as it is, and a first version stamped ahead of the
 clock of this machine are refused the same way, with `Nothing was signed: ` and the reason.
 
-The first run makes and signs a first version of every spork that two active board keys did not sign, or
-co-signs one that a single active key signed; the second co-signs that output with a different key. The
-keys therefore never have to be on one machine, and `validate` shows `valid: yes` on the result. A board
-keys spork in the file is no different: its first version holds the chain of the file, and the two keys
-that sign it are keys that chain makes active.
+A board keys spork in the file is signed like any other: its first version holds the chain of the file, and
+the two keys that sign it are keys that chain makes active.
 
 What the file holds is judged as history the network already carried, not as a change, so its entries are not
 checked as new mints are. A mint storage entry at a height of the old chain was paid by that chain; the ledger
 mints by time, to ledger accounts.
 
-`import` prints the same lines as `validate` and installs the sporks only when the last is `valid: yes`. A
-file whose board keys do not carry on the node's chain is refused first, as it would take the node back to
-switched-off keys, or onto a fork: `Nothing was imported: the board keys of
-<file> do not carry on the chain of board keys of the node, which would take the node back to keys that the
-board switched off, or onto a fork`, exit 1. Otherwise it prints `Nothing was imported: two current board
-keys did not sign every spork of <file>, or the content of one does not hold` and exits with 1. Once it
-carries on the chain of the node, a file that holds less of the chain of board keys than this machine's
-record (`board-keys-<16 hex of the root>.seen`), or a chain that parts from it, is refused too, with
-`The file <file> holds ...` and exit 2; one that holds more of the chain than the record updates the record
-only after it has been installed; if that write fails, the command prints
-`The chain of board keys of <file> was not recorded: <reason>` and still exits with 0, as the database is
-installed. It copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and prints `backup: <path>`,
-or `backup: none, the node holds no spork database`, then installs the file as a node reads it from the
-wire and prints `imported: <path>`. It exits with 0 when it installs, with 1 for a database that is not
-signed by the board, does not hold, or whose board keys do not carry on the chain of the node, and with 2
-when the file cannot be read or installed, or holds less of the chain than the record or parts from it.
+`import` checks the file in this order, and installs nothing when a check fails:
 
-`import` refuses while another process holds `spork.db.lock`: `Nothing was imported: the spork database in
-<data directory> is in use: a node runs on it, or an import; stop the node of this machine first`. A node of
-an earlier release takes no lock, so stop it before an import all the same: it keeps its sporks in memory and
-writes them over the file when it saves. The command prints the reminder first:
+1. Its board keys carry on the chain of board keys of the node, else it would take the node back to keys
+   that the board switched off, or onto a fork: `Nothing was imported: the board keys of <file> do not carry
+   on the chain of board keys of the node, which would take the node back to keys that the board switched
+   off, or onto a fork`, exit 1.
+2. It holds no less of the chain of board keys than this machine's record
+   (`board-keys-<16 hex of the root>.seen`), and no chain that parts from it: `The file <file> holds ...`,
+   exit 2.
+3. It prints the same lines as `validate`, and the last must be `valid: yes`: `Nothing was imported: two
+   current board keys did not sign every spork of <file>, or the content of one does not hold`, exit 1.
+4. No other process holds `spork.db.lock`: `Nothing was imported: the spork database in <data directory> is
+   in use: a node runs on it, or an import; stop the node of this machine first`, exit 2.
+
+It then copies the `spork.db` it replaces to `spork.db.<epoch seconds>` and prints `backup: <path>`, or
+`backup: none, the node holds no spork database`, installs the file as a node reads it from the wire, prints
+`imported: <path>` and exits with 0. A file that holds more of the chain than the record updates the record
+after the install; if that write fails, the command prints
+`The chain of board keys of <file> was not recorded: <reason>` and still exits with 0. A file that cannot be
+read or installed ends it with exit code 2.
+
+A node of an earlier release takes no lock, so stop it before an import all the same: it keeps its sporks in
+memory and writes them over the file when it saves. The command prints the reminder first:
 
 ```console
 note: stop the node of this machine before the import, as it keeps its sporks in memory and writes them over the file when it saves

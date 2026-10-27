@@ -130,7 +130,7 @@ own and a record of its own beside it.
 
 A release may ship a chain as `/board-keys/release.chain`. A node, a command line and a util command go by
 it before anything else, and every chain they take holds it; a release whose chain does not hold from its
-root does not start. This release ships no chain. A private network has its own root and goes without it.
+root does not start. No release ships one yet. A private network has its own root and goes without it.
 
 Until a release ships a chain or counts the epoch up, a quorum of any key set that the board ever had can
 sign a chain from the built-in root that a fresh node takes, as it has no record yet. A key that the board

@@ -34,13 +34,13 @@ sequenceDiagram
 
 1. Member A proposes on A's node with the command for the spork type, for example
    `hedgehog cli gridspork-set mint-supply -D 1000000000 -k <key of A>`. The command reads what the node
-   holds, prints it in full, signs and hands the spork back; the answer is `202 Accepted` and the
-   proposal, with its `digest` and `expires`.
+   holds, prints it in full, signs and hands the spork back. The node answers `202 Accepted`, and the
+   command prints `Accepted` and the proposal, with its `digest` and `expires`.
 2. A sends B the digest and the value they agreed, over a channel they trust.
 3. B runs `hedgehog cli gridspork-pending` and compares `type` and `data` with what was agreed, and
    `signer` with A's public key. The node checks the keys and that the data can be acted on, not what was
-   agreed. If the list is empty, the proposal has not reached B's node yet. Nodes publish their proposals
-   every three minutes.
+   agreed. If it prints `No sporks await a co-signature`, or the proposal is not listed, it has not reached
+   B's node yet. Nodes publish their proposals every three minutes.
 4. B co-signs within 60 minutes of A's proposal:
    `hedgehog cli gridspork-cosign -k <key of B> <digest>`. A digest that is not 128 lower-case hex
    characters ends the command with exit code 2 and the usage, before the node is asked. It takes several
@@ -154,15 +154,21 @@ height of the legacy chain instead, see [Ledger sporks](Ledger-sporks#mint-stora
 ```console
 $ hedgehog cli gridspork-grow mint-storage --address 3f2a5b7c9d1e4f6081a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708 \
     --time 2026-12-01T00:00:00Z -D 500 -k <key of A>
+Stored MINT_STORAGE made at 2026-10-01T09:00:00Z, digest 5d0c7e21b4a96f3e, signed by 44f21a0c9b7e6d18 and 7c0e35b9a1d24f68
 Stored MINT_STORAGE data:
-none
+{
+  "mints" : {
+    …
+  }
+}
 Proposed MINT_STORAGE data, signed now:
 {
   "mints" : {
+    …
     "3f2a…f708/1796083200" : 500
   }
 }
-202 Accepted
+Accepted
 {
   "type" : "MINT_STORAGE",
   "timeStamp" : "2026-10-16T10:00:00Z",
@@ -171,6 +177,7 @@ Proposed MINT_STORAGE data, signed now:
   "digest" : "9c41d7e00123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
   "data" : {
     "mints" : {
+      …
       "3f2a…f708/1796083200" : 500
     }
   }
@@ -184,11 +191,17 @@ $ hedgehog cli gridspork-pending
 $ hedgehog cli gridspork-cosign -k <key of B> \
     9c41d7e00123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567
 Proposal 9c41d7e0…01234567 of MINT_STORAGE, made at 2026-10-16T10:00:00Z and signed by <public key of A>
+Stored MINT_STORAGE made at 2026-10-01T09:00:00Z, digest 5d0c7e21b4a96f3e, signed by 44f21a0c9b7e6d18 and 7c0e35b9a1d24f68
 Stored data:
-none
+{
+  "mints" : {
+    …
+  }
+}
 Proposed data:
 {
   "mints" : {
+    …
     "3f2a…f708/1796083200" : 500
   }
 }
@@ -216,7 +229,7 @@ Proposed STORAGE data, signed now:
   "maxBytesPerNode" : 21474836480,
   …
 }
-202 Accepted
+Accepted
 {
   "type" : "STORAGE",
   "timeStamp" : "2026-10-16T10:00:00Z",
