@@ -1,6 +1,6 @@
 # SOCKS proxy chains
 
-> **Upcoming.** This page describes the `socks-proxy` branch. It is not part of a release, and details may change.
+> **Upcoming.** This page describes `master`. The proxy is not part of a release yet, and details may change.
 
 Part of [SOCKS proxy](SOCKS-proxy). A chain is the shared, append-only log in memory through which a client node
 and its exits talk. The members of a shard group host the chains of their group, flood new entries to each other
@@ -73,9 +73,9 @@ local clock (`FUTURE`) or behind it (`EXPIRED`). The writer's feed then judges t
 | `FOREIGN` | Signed by another writer |
 
 `DUPLICATE` and `REPLAYED` are answered as such, `BROKEN` and `FOREIGN` as `BROKEN`, without checking the
-signature, since entries a chain already has arrive over and over. The signature is checked last, and a failure is
-`NOT_AUTHENTIC`. An `AHEAD` entry waits for the missing ones; a `NEXT` entry is `ACCEPTED`, and appends with it
-whatever waited behind it and now links.
+signature, since entries a chain already has arrive over and over. The signature is checked next, and a failure is
+`NOT_AUTHENTIC`. Then an `AHEAD` entry waits for the missing ones, and a `NEXT` entry is `ACCEPTED` and appends with
+it whatever waited behind it and now links, unless either finds no room.
 
 Only `SEALED` entries wait for room: a sealed entry that would take the chain past `chainCapacityBytes` is refused
 `FULL`, while `OPEN` and `ACCEPT` are taken all the same, so sessions can open and close on a full chain. Entries
@@ -95,10 +95,12 @@ the gap names closes `BROKEN`.
 ## Chain packets
 
 Chain traffic has a QUIC stream of its own, so it never holds up the main stream. Only between peers that agreed on
-[`hedgehog/0.0.5`](SOCKS-proxy#peers-and-protocol-versions) does the client of a connection open it after the main
-stream, with a `PING`, which makes its id `Network.CHAIN_STREAM_ID`, 4. `StreamRouter` gives that stream its own
-pipeline: a `FrameDecoder` limited to 8 MiB, the ping stages, the chain codecs and handlers, and
-`UnclaimedFrameHandler`, which drops frames of any other type.
+[`hedgehog-proxy/0.0.1` or `hedgehog-ledger/0.0.1`](SOCKS-proxy#peers-and-protocol-versions) does the client of a
+connection open it after the main stream, with a `PING`, which makes its id `Network.CHAIN_STREAM_ID`, 4.
+`StreamRouter` gives that stream its own pipeline (`ChainPipeline.streamHandlers`): `FrameDecoder.forChainStream()`,
+the ping stages, the chain codecs and handlers, and `UnclaimedFrameHandler`. That decoder has a size table of its
+own: it takes frames of at most 8 MiB, header included, and only the ping and the chain packets, each within the
+size its fields allow. The decoder of the main stream has no chain packets in its table and refuses them.
 
 The packets use the frame header of the
 [Peer-to-peer network protocol](Peer-to-peer-network-protocol#the-idea-in-short). A packet holds at most 64 entries
@@ -107,13 +109,13 @@ hash (u64), and a writer named twice among the heads of a packet fails it.
 
 | Packet | Id | Payload |
 | --- | ---: | --- |
-| `JOIN_CHAIN` | 4000 | Request id (u64), writer (32), has chain (u8), chain id (32) when it has one |
-| `JOIN_REPLY` | 4010 | Request id (u64), status (u8); when `JOINED`, chain id (32), n (u16), n heads |
-| `CHAIN_ENTRY` | 4020 | n (u16), then n times entry length (u32) and entry; each entry names its chain |
-| `CHAIN_HEADS` | 4030 | Chain id (32), n (u16), n heads |
-| `FETCH_ENTRIES` | 4040 | Chain id (32), n (u16), n times writer (32), from (u64) and to (u64) |
-| `ENTRY_REFUSED` | 4050 | Chain id (32), writer (32), sequence number (u64), admission (u8) |
-| `LEAVE_CHAIN` | 4060 | Chain id (32), writer (32) |
+| `JOIN_CHAIN` | 5000 | Request id (u64), writer (32), has chain (u8), chain id (32) when it has one |
+| `JOIN_REPLY` | 5010 | Request id (u64), status (u8); when `JOINED`, chain id (32), n (u16), n heads |
+| `CHAIN_ENTRY` | 5020 | n (u16), then n times entry length (u32) and entry; each entry names its chain |
+| `CHAIN_HEADS` | 5030 | Chain id (32), n (u16), n heads |
+| `FETCH_ENTRIES` | 5040 | Chain id (32), n (u16), n times writer (32), from (u64) and to (u64) |
+| `ENTRY_REFUSED` | 5050 | Chain id (32), writer (32), sequence number (u64), admission (u8) |
+| `LEAVE_CHAIN` | 5060 | Chain id (32), writer (32) |
 
 Status and admission bytes are enum ordinals. A status is `JOINED` 0, `FULL` 1, `DISABLED` 2, `UNKNOWN_CHAIN` 3
 or `ERROR` 4; no node sends `ERROR`, and an unknown byte reads as it. An admission is the ordinal of `Admission`, in
@@ -122,9 +124,9 @@ which `FULL` is 10.
 ## Joins and intake
 
 **Joins.** `ChainHost.join` answers `DISABLED` while the proxy is off and `UNKNOWN_CHAIN` when the request names a
-chain that is not a current chain of the member. It answers `FULL` for a stream that takes no writes, is over its
-join budget or already holds 4 writers (`MAX_WRITERS_PER_STREAM`), and for a chain that has `clientsPerChain` clients
-or has taken 4096 writers (`HostedChain.MAX_WRITERS`). A request without a chain id is placed on the chain the writer
+chain that is not a current chain of the member. It answers `FULL` for a stream that is over its join budget or
+already holds 4 writers (`MAX_WRITERS_PER_STREAM`), and for a chain that has `clientsPerChain` clients or has taken
+4096 writers (`HostedChain.MAX_WRITERS`). A request without a chain id is placed on the chain the writer
 is attached to, else on the one with the fewest clients, the lowest index among equals. The reply carries the
 chain's heads, and a chain with more heads than one packet holds takes no client. A stream that takes no writes is
 sent no reply, and the request times out.
@@ -138,8 +140,8 @@ queues what was appended, at most 4096 deliveries. Beyond that a delivery is dro
 chain but not flooded, and the log is warned when the queue fills. One thread at a time drains the queue with no
 lock held: it floods the entries to every member stream and attached client except the one they came from,
 skipping streams that are closed or take no writes, and then tells `ClientSessions` and `ChainExit`. An entry
-refused `FULL` is answered with `ENTRY_REFUSED`; the other refusals are silent. A node's own entries go in through `post`, are drained on a thread of their own and are not
-told to its listeners.
+refused `FULL` is answered with `ENTRY_REFUSED` while the stream takes writes; the other refusals are silent. A
+node's own entries go in through `post`, are drained on a thread of their own and are not told to its listeners.
 
 ## Following
 
@@ -163,10 +165,10 @@ starts a new writer: a client joins again, and an exit closes the sessions of th
 ## Reconcile
 
 Once a second each current chain of a member that has any feed sends its heads to one random member stream that
-is open and takes writes. The receiving member answers with a `FETCH_ENTRIES` for what `HeadsDiff.missing`
-finds: per writer it lags on and can take, the next 64 entries after its own head, at most 8 ranges, starting at a random place in the list when
-there are more. The peer serves them oldest first, up to one 8 MiB frame, as `CHAIN_ENTRY` packets. Only members are
-answered, and only while their stream takes writes.
+is open and takes writes. The receiving member answers with a `FETCH_ENTRIES` for what `HeadsDiff.missing` finds:
+per writer it lags on and can take, the next 64 entries after its own head, at most 8 ranges, starting at a random
+place in the list when there are more. The peer serves them oldest first, up to one 8 MiB frame, as `CHAIN_ENTRY`
+packets. Only members are answered, and only while their stream takes writes.
 
 Nothing is adopted from a peer's heads: a feed the chain has not seen starts at its first entry, and if that is gone
 the entries after it wait until the gap expires. A client never reconciles, so a flood it missed stays lost until
@@ -188,18 +190,8 @@ so a stream can use up to twice its budget across the turn from one window to th
 
 ## In the source
 
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/Chain.java`: admission, the buffer, trimming and gaps
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/Feed.java`, `FeedWriter.java`, `Link.java`,
-  `Admission.java`: feeds and their answers
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/Entry.java`, `EntryCodec.java`, `EntryKind.java`,
-  `FnvJ64.java`: entries and their bytes
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/WriterKey.java`, `WriterId.java`: writers
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/HeadsDiff.java`, `Gap.java`: reconcile and gaps
-- `application/src/main/java/org/unigrid/hedgehog/service/chain/ChainHost.java`, `HostedChain.java`,
-  `Hosting.java`: hosting, joins, intake, flooding, following and reconcile
-- `application/src/main/java/org/unigrid/hedgehog/service/chain/ChainOutbox.java`, `WriterPauses.java`,
-  `StreamBudgets.java`: posting, pauses and budgets
-- `application/src/main/java/org/unigrid/hedgehog/model/network/codec/ChainCodecs.java` and the packet codecs
-  beside it: the chain packets
-- `application/src/main/java/org/unigrid/hedgehog/model/network/initializer/StreamRouter.java`,
-  `ChainStreamInitializer.java`: stream 4
+- `proxy/src/main/java/org/unigrid/hedgehog/proxy/chain/`: chains, feeds, entries, admission, reconcile and gaps
+- `application/src/main/java/org/unigrid/hedgehog/service/chain/`: hosting, joins, intake, flooding, following,
+  reconcile, posting, pauses and budgets
+- `application/src/main/java/org/unigrid/hedgehog/model/network/`: the chain packets and their codecs, and in
+  `initializer` the pipeline of stream 4

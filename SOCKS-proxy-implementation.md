@@ -1,6 +1,6 @@
 # SOCKS proxy implementation
 
-> **Upcoming.** This page describes the `socks-proxy` branch. It is not part of a release, and details may change.
+> **Upcoming.** This page describes `master`. The proxy is not part of a release yet, and details may change.
 
 Part of [SOCKS proxy](SOCKS-proxy). The protocol of the proxy is a Maven module of its own, `proxy`, which knows
 nothing of QUIC, CDI or sporks; the `application` module adds the daemon glue, the chain packets and the services
@@ -9,10 +9,8 @@ in `service/chain`. The chains themselves, their entries and the traffic between
 
 ## Modules and packages
 
-The module is the Maven module `hedgehog-proxy`, in the directory `proxy/`, and the JPMS module
-`org.unigrid.hedgehog.proxy`, version 0.0.8-SNAPSHOT. It depends on no other Hedgehog module, only on Netty
-4.1.90.Final (with its SOCKS codec), BouncyCastle 1.70, SLF4J and Lombok. The `application` module depends on it
-(`requires org.unigrid.hedgehog.proxy`).
+The Maven module `hedgehog-proxy`, in the directory `proxy/`, is the JPMS module `org.unigrid.hedgehog.proxy`. It
+depends on no other Hedgehog module, only on Netty (with its SOCKS codec), BouncyCastle, SLF4J and Lombok.
 
 | Package | Main classes |
 | --- | --- |
@@ -25,13 +23,15 @@ The module is the Maven module `hedgehog-proxy`, in the directory `proxy/`, and 
 | `application`, `service/chain` | `ChainHost`, `HostedChain`, `ChainClient`, `ClientSessions`, `ChainTunnel`, `ChainExit`, `ChainOutbox`, `WriterPauses`, `StreamBudgets`, `ExitContexts` |
 
 The rest of the glue in `application`: `SocksOptions` holds the two options, `CommunicationSpork` and
-`CommunicationFlag` the spork, `ChainProducer` turns a stored spork into the `ProxySettings` the services read,
-and `TunnelProducer` builds the `ChainTunnel` that `SocksServer` hands its connections to. `PeerProtocol`,
-`StreamRouter`, `ChainStreamInitializer`, `ChainPipeline` and `ChainCodecs` carry the chain traffic between nodes.
+`CommunicationFlag` in `model/spork` the spork, `ChainProducer` turns a stored spork into the `ProxySettings` the
+services read, and `TunnelProducer` builds the `ChainTunnel` that `SocksServer` hands its connections to.
+`PeerProtocol`, `StreamRouter`, `ChainStreamInitializer`, `ChainPipeline` and `ChainCodecs` carry the chain traffic
+between nodes.
 
 ## The communication spork on the wire
 
-The [fields](SOCKS-proxy#the-communication-spork) follow the spork header, big-endian, 32 bytes in all.
+`CommunicationSporkEncoder` and `CommunicationSporkDecoder` put the
+[fields](SOCKS-proxy#the-communication-spork) after the spork header, big-endian, 32 bytes in all.
 
 | Offset | Size | Field |
 | ---: | ---: | --- |
@@ -46,11 +46,11 @@ The [fields](SOCKS-proxy#the-communication-spork) follow the spork header, big-e
 | 22 | 2 | `communicationFlags` |
 | 24 | 8 | Reserved, zero |
 
-`SporkData.validate` enforces the bounds, which are those of the wire widths. The REST route
-`PUT /gridspork/communication` answers 400 with its message, `PublishSporkChannelHandler` drops a spork that fails it
-after the signature check and logs a warning, and `ChainProducer` treats a stored one that fails it as no spork, so
-the proxy stays off. The REST route, the relay of a received spork and the periodic publish send it only to peers
-for which `PeerProtocol.speaksProxy` holds.
+`CommunicationSpork.SporkData.validate` enforces the bounds, which are those of the wire widths, through
+`SporkContent`. `cli` checks the data before it signs, and `POST /gridspork/wire` answers 400 with the message. A
+spork that comes in from a peer is not held to the bounds, but `ChainProducer` treats a stored one that fails them as
+no spork, so the proxy stays off. `SporkRecipients` sends the spork, from the periodic publish, a relay or the REST
+interface, only over a connection for which `PeerProtocol.speaksProxy` holds.
 
 ## SOCKS5 front end
 
@@ -295,21 +295,8 @@ closes, fragments and strangers.
 
 ## In the source
 
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/socks/`: the SOCKS5 front end, `Tunnel` and the UDP association
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/group/`: settings, epochs, shard groups and the exit choice
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/session/`: the handshake, keys, sealing, messages and
-  `DestinationPolicy`
-- `proxy/src/main/java/org/unigrid/hedgehog/proxy/exit/`: `ExitRelay`, the connectors and the datagram destinations
-- `application/src/main/java/org/unigrid/hedgehog/server/socks/SocksServer.java`, `ConnectionLimit.java`: the
-  listener
-- `application/src/main/java/org/unigrid/hedgehog/command/option/SocksOptions.java`: the options
-- `application/src/main/java/org/unigrid/hedgehog/model/spork/CommunicationSpork.java`: the spork and its bounds
-- `application/src/main/java/org/unigrid/hedgehog/model/network/codec/chunk/CommunicationSporkEncoder.java`: the
-  spork's bytes
-- `application/src/main/java/org/unigrid/hedgehog/model/producer/ChainProducer.java`, `TunnelProducer.java`: the
-  settings and the tunnel
-- `application/src/main/java/org/unigrid/hedgehog/service/chain/ChainTunnel.java`, `ClientSessions.java`,
-  `ChainClient.java`: the client side
-- `application/src/main/java/org/unigrid/hedgehog/service/chain/ChainExit.java`, `ExitContexts.java`: the exit side
-- `application/src/test/java/org/unigrid/hedgehog/service/chain/ChainFleet.java`,
-  `ChainProxyEndToEndTest.java`, `ChainProxyUdpEndToEndTest.java`: the fleet and the end-to-end tests
+- `proxy/src/main/java/org/unigrid/hedgehog/proxy/`: the packages `socks`, `group`, `session` and `exit`
+- `application/src/main/java/org/unigrid/hedgehog/`: `server/socks`, `command/option/SocksOptions.java`,
+  `model/spork` for the spork and its codecs, `model/producer` for `ChainProducer` and `TunnelProducer`, and
+  `service/chain` for the client and exit sides
+- `application/src/test/java/org/unigrid/hedgehog/service/chain/`: the fleet and the end-to-end tests
