@@ -1,12 +1,13 @@
 # CDI container and component lifecycle
 
-> **After 0.0.8.** The storage repair job, `RepairService`, is on the `master` branch and not in release 0.0.8,
-> where a node starts the peer-to-peer listener and the REST interface eagerly.
+> **After 0.0.8.** The storage repair job, the S3 endpoint, the SOCKS proxy and its chains, and the ledger are on
+> the `master` branch and not part of a release yet. Release 0.0.8 starts only the peer-to-peer listener and the
+> REST interface eagerly.
 
 A Hedgehog node is a single program that runs several long-lived services at once: a peer-to-peer listener, a
-local web interface, a record of the network's parameters and a storage repair job. This page describes the
-part that creates those services, starts them in the right order and shuts them down cleanly, so that one
-`daemon` command is enough to bring a whole node to life.
+local web interface, a record of the network's parameters, a storage repair job and, when switched on, the S3
+endpoint, the SOCKS proxy and the ledger. This page describes the part that creates those services, starts
+them in the right order and shuts them down cleanly.
 
 Hedgehog is written in Java and delegates this work to a standard dependency-injection container (CDI,
 implemented by Weld). Each service is declared as a managed component, the container builds them and hands each
@@ -25,7 +26,7 @@ sequenceDiagram
     participant PC as picocli
     participant W as Weld container
     participant EE as EagerExtension
-    participant S as P2PServer, RestServer,<br/>RepairService
+    participant S as P2PServer, RestServer,<br/>RepairService and others
 
     M->>PC: execute(args)
     PC->>PC: bind NetOptions / RestOptions
@@ -43,7 +44,9 @@ sequenceDiagram
 The container creates components lazily, on first use, so a component that must be running from the start is
 marked `@Eager`. A small extension, `EagerExtension`, finds those components once discovery is finished and
 creates them before the container reports that it is ready. This is how the peer-to-peer server, the REST
-server and the storage repair job are already running when startup completes.
+server and the storage repair job are already running when startup completes. The S3 gateway, the SOCKS server
+and the ledger service are created the same way, and do nothing further when `--no-s3`, `--socks-port 0` or the
+absence of `--ledger` switches them off.
 
 ## Shared state and its guards
 
@@ -73,11 +76,11 @@ waiting main thread. The program exits, the container's shutdown hook runs, and 
 | --- | --- |
 | Peer-to-peer listener | QUIC over UDP, default `0.0.0.0:52883` |
 | REST interface | default `localhost:52884` |
-| Components started eagerly | `P2PServer`, `RestServer`, `RepairService` |
+| Components started eagerly | `P2PServer`, `RestServer`, `RepairService`, `S3Gateway`, `SocksServer`, `LedgerService`, `ChainHost`, `ChainExit` |
 | Event-loop threads | 4 per server |
-| QUIC data limit | 256 MiB per connection and stream |
-| QUIC streams and idle timeout | 512 streams, 15 minutes |
-| `hedgehog` subcommands | `bootstrap`, `cli`, `daemon`, `util` |
+| QUIC data in flight | 16 MiB per connection and stream |
+| QUIC streams and idle timeout | 16 streams, 15 minutes |
+| `hedgehog` subcommands | `bootstrap`, `cli`, `daemon`, `s3`, `util` |
 
 ## In tests
 

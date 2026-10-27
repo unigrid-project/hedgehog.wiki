@@ -1,9 +1,5 @@
 # Build, testing and native image
 
-> **After 0.0.8.** Release 0.0.8 has only the `release.yml` workflow. It runs the tests on Linux, and starts
-> each executable once without arguments. The `build.yml` workflow and the tests and smoke tests on all
-> three systems are on the `master` branch.
-
 Hedgehog is a program that people run to take part in the Unigrid network. This page describes how that
 program is built from source, how it is tested, and how it reaches users as a single download for Linux,
 macOS and Windows that runs without installing Java first. For what the program does once it runs, see
@@ -11,14 +7,19 @@ macOS and Windows that runs without installing Java first. For what the program 
 
 ## What gets built
 
-The build is a Maven project of three modules. Maven is the standard build tool of the Java world, and the
-project requires Java 25 or newer; the build refuses to start on an older version.
+The build is a Maven project of six modules. The project requires Java 25 or newer; the build refuses to
+start on an older version.
 
 | Module | Role |
 | --- | --- |
-| `application` | The program itself: command line, network, REST interface and sporks. It holds all the tests. |
+| `application` | The program itself: command line, network, REST interface, sporks and storage. It pulls in the three modules below it. |
 | `common` | A very small library that knows the program's name, version and per-user directories. |
+| `ledger` | The [ledger](Ledger-implementation): its state, rules and consensus engine. |
+| `proxy` | The SOCKS5 front end, chains, sessions and exits of the [SOCKS proxy](SOCKS-proxy-implementation). |
+| `s3` | The [S3 endpoint](S3-implementation): its server, authentication, namespace index and cache. |
 | `native-image` | The launcher that packages the program as one executable per operating system. |
+
+The `ledger`, `proxy` and `s3` modules are on the `master` branch and not part of a release yet.
 
 One `mvn clean install` produces three kinds of output:
 
@@ -39,6 +40,7 @@ launcher carries a trimmed-down Java runtime and the real program inside it.
 ```mermaid
 flowchart LR
     C[common] --> A[application]
+    M[ledger, proxy, s3] --> A
     A -->|assembly| FAT[fat jar]
     A --> N[native-image]
     C --> N
@@ -56,7 +58,7 @@ build came to about 109 MB for the executable and roughly 175 MB on disk once un
 
 | Fact | Value |
 | --- | --- |
-| Commands | `daemon` (a network node), `cli`, `util` and `bootstrap` |
+| Commands | `daemon` (a network node), `cli`, `util`, `bootstrap` and `s3` |
 | Peer-to-peer port | `52883`, listening on `0.0.0.0` by default |
 | REST port | `52884`, listening on `localhost` by default |
 | Needed to build | Java 25 and Maven; the native build also needs GraalVM 25 in `GRAALVM_HOME` |
@@ -84,13 +86,15 @@ alone does not.
 
 ## Continuous integration and releases
 
-Two GitHub workflows cover the work:
+Three GitHub workflows cover the work:
 
 - `build.yml` builds and tests every push and pull request to `master` on Linux, and publishes the test
   coverage figure shown on the project page.
 - `release.yml` runs when a tag such as `v0.0.8` is pushed. It tests on Linux, macOS and Windows, builds
   the native executable on each of the three systems, smoke-tests it by starting a node and asking it for
-  its version over REST, and prepares a draft release.
+  its version over REST, and prepares a draft release. Started by hand, it only builds and keeps the
+  outputs as run artefacts.
+- `activity.yml` draws the chart of lines of code by month on every push to `master`.
 
 A draft becomes a release on the maintainer's machine with `release.sh`. There the assets are signed with
 the Unigrid Foundation release key, whose public half is `release-key.asc` in the repository, and a signed
@@ -111,6 +115,6 @@ credited in the code and in the command-line header. The terms are in `COPYING` 
 - `application/src/test/java/org/unigrid/hedgehog/jqwik/` - the test harness that boots nodes and mocks.
 - `native-image/src/main/java/org/unigrid/hedgehog/nativeimage/NativeImage.java` - the launcher.
 - `native-image/src/main/java/org/unigrid/hedgehog/nativeimage/BundleFeature.java` - embeds the runtime.
-- `.github/workflows/build.yml` and `.github/workflows/release.yml` - the two workflows.
+- `.github/workflows/` - the three workflows.
 - `release.sh` - cutting and publishing a release.
 - `checkstyle.xml` - the style rules the build enforces.
