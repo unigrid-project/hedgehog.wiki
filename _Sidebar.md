@@ -44,7 +44,7 @@
   - [Signing a spork database](Signing-a-spork-database)
   - [Changing the board keys](Changing-the-board-keys)
 
-**Upcoming**
+**On master, not released**
 - [Network storage](Network-storage)
   - [Erasure coding](Erasure-coding)
 - [S3 endpoint](S3-endpoint)

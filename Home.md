@@ -20,22 +20,22 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
   by more than two thirds of them. A daemon started with `--ledger` runs it, taking its mints, blacklist and
-  fees from the sporks. It is on the `master` branch and not in release 0.0.8. See [Ledger](Ledger) and
+  fees from the sporks. It is on `master` and not in release 0.0.8. See [Ledger](Ledger) and
   [Running a ledger node](Running-a-ledger-node).
 
-## Upcoming
+## On master, not released yet
 
-Release 0.0.8 does not have gridnodes or network storage yet.
+Release 0.0.8 does not have gridnodes, network storage, the S3 endpoint or the SOCKS5 proxy. They are on
+`master`.
 
 - **Network storage.** A file is encrypted on the owner's node, cut into fragments and spread over the
   gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
   gridnodes rebuild missing fragments among themselves while the owner is offline. See
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
 - **An S3 endpoint.** The Amazon S3 API over network storage, for the AWS SDKs, rclone, restic and other S3
-  clients. It is on the `s3` branch and not part of a release. See [S3 endpoint](S3-endpoint).
+  clients. See [S3 endpoint](S3-endpoint).
 - **A SOCKS5 proxy.** A local SOCKS5 server whose TCP and UDP traffic leaves the network at a gridnode,
-  sealed between the client and that exit. It is on the `socks-proxy` branch and not part of a release. See
-  [SOCKS proxy](SOCKS-proxy).
+  sealed between the client and that exit. See [SOCKS proxy](SOCKS-proxy).
 
 ## Where to start
 
