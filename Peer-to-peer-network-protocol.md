@@ -1,20 +1,22 @@
 # Peer-to-peer network protocol
 
-> **After 0.0.8.** The `GRIDNODE` packet, gridnode announcements and the seven storage packets are on the
-> `master` branch and not in release 0.0.8, which uses the same protocol identifiers without them.
+> **After 0.0.8.** The `GRIDNODE` packet, gridnode announcements, the storage, ledger and chain packets, the
+> chain stream and the identifiers `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9` and `hedgehog-ledger/0.0.1` are on
+> the `master` branch and not part of a release yet. Release 0.0.8 offers `hedgehog/0.0.4` and `gridspork/0.0.4`.
 
 Every Hedgehog node is both a client and a server: it keeps encrypted connections open to other nodes and
 uses them to find more peers, agree on network-wide settings, advertise gridnodes and move storage
-requests around. There is no central server; a new node needs only the six seed addresses to join. This
-page is a first overview of how that communication works, for readers who want the idea before the code.
+requests around. There is no central server; a new node needs only the six seed addresses to join.
 
 ## The idea in short
 
-- **Transport.** Nodes talk QUIC, a modern encrypted protocol that runs over UDP. One connection carries
-  one bidirectional stream, and everything between two nodes travels on that stream in both directions.
-  A connection allows at most 16 streams and 16 MiB in flight on the connection and on each stream; it is
-  closed after 15 minutes without traffic, and a dial that takes more than 2 seconds fails. A node that
-  stops closes every connection, those its peers dialed included.
+- **Transport.** Nodes talk QUIC, an encrypted protocol that runs over UDP. The dialing node opens one
+  bidirectional stream, the main stream, and everything between two nodes travels on it in both directions.
+  When the connection settled on the proxy or the ledger protocol it also opens a second, stream 4, for the
+  chain traffic of the [SOCKS proxy](SOCKS-proxy-chains#chain-packets). A connection allows at most 16
+  streams and 16 MiB in flight on the connection and on each stream; it is closed after 15 minutes without
+  traffic, and a dial that takes more than 2 seconds fails. A node that stops closes every connection, those
+  its peers dialed included.
 - **Messages.** Each message is a small binary frame with an eight-byte header: a magic number, a packet
   type and the payload length. The receiving side reads the type and hands the payload to the matching
   decoder and handler.
@@ -22,15 +24,16 @@ page is a first overview of how that communication works, for readers who want t
   them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list, but one
   an operator configured stays configured and is dialed again; a dropped node returns if a seed or another
   peer announces it again.
-- **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.9`, `hedgehog/0.0.4` and
-  `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger offers
-  `hedgehog-ledger/0.0.1` ahead of them. A node that shares none of them cannot connect, and the other side
-  logs that it is running an incompatible release. The `socks-proxy` branch offers other identifiers, see
-  [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
+- **Compatibility.** Both sides offer the protocol identifiers `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`,
+  `hedgehog/0.0.4` and `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger
+  offers `hedgehog-ledger/0.0.1` ahead of them. A node that shares none of them cannot connect, and the other
+  side logs that it is running an incompatible release. What the proxy and ledger identifiers tell a peer is
+  on [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
 
 ## What nodes say to each other
 
-Twelve packet types are live on a connection. They fall into four groups.
+Twelve packet types are live on the main stream, six more on a connection that settled on the ledger
+protocol, and seven on the chain stream.
 
 | Group | Packets | Purpose |
 | --- | --- | --- |
@@ -38,6 +41,8 @@ Twelve packet types are live on a connection. They fall into four groups.
 | Topology | `PUBLISH_PEERS`, `GRIDNODE` | Share the list of known nodes and the signed list of active gridnodes |
 | Settings | `PUBLISH_SPORK` | Spread grid sporks, the signed network-wide settings (see [Grid sporks](Grid-sporks)) |
 | Storage | Seven packets, from `STORE_FRAGMENT` to `STORAGE_ACK` | Store, fetch, count and delete data fragments (see [Network storage](Network-storage)) |
+| Ledger | Six packets, from `LEDGER_TRANSACTION` to `LEDGER_BLOCK_BATCH` | Transactions, consensus, status and block sync of the [ledger](Ledger-networking) |
+| Chains | Seven packets, from `JOIN_CHAIN` to `LEAVE_CHAIN`, on the chain stream | The chains of the SOCKS proxy (see [SOCKS proxy chains](SOCKS-proxy-chains#chain-packets)) |
 
 The storage packets can travel in either direction, so whichever node dialed, either side can ask and
 either side can answer. Each request carries an id, and the reply is matched to it by id, stream and type.
@@ -47,7 +52,7 @@ sequenceDiagram
     participant A as Dialing node
     participant B as Remote node
 
-    A->>B: QUIC handshake (offers hedgehog/0.0.9, hedgehog/0.0.4 and gridspork/0.0.4)
+    A->>B: QUIC handshake (offers hedgehog-proxy/0.0.1, hedgehog/0.0.9, hedgehog/0.0.4, gridspork/0.0.4)
     A->>B: Open one bidirectional stream
     A->>B: HELLO with the port A listens on
     Note over B: B records A as a known node
@@ -72,8 +77,7 @@ sequenceDiagram
   still dialed. It dials the nodes an operator configured, the seeds and those added with `node-add`, outside
   that limit, before the others, which it takes in random order, at most one in each network group, an IPv4
   /16 or an IPv6 /32. A configured node stays configured when a dial fails. `node-remove`, the REST
-  `DELETE`, clears a node added with `node-add`; the seeds are configured again on every round. On the `s3` branch, a `HELLO` from a known peer replaces the connection that peer
-  made before, while a connection the node dialed itself stays.
+  `DELETE`, clears a node added with `node-add`; the seeds are configured again on every round.
 - **Sporks.** A node sends the spork of the board keys first, then its other stored sporks, on a new stream
   and every three minutes, and passes on each spork it accepts and that counts. An ordinary spork is
   accepted only when two different keys active now signed its head, it follows on the stored one under [the
@@ -83,8 +87,10 @@ sequenceDiagram
   clock is dropped, as is one whose head does not take the place of the stored spork. A proposal with one
   signature is held only when it was made over the stored spork, or over nothing when the node stores none,
   and is forwarded in the same way; a node that lags takes it after it has caught up to the version it was
-  made from. The board keys spork goes only to a peer whose connection settled on `hedgehog/0.0.9` or on
-  the ledger protocol, see [Board keys on the wire](#board-keys-on-the-wire).
+  made from. The board keys spork goes only to a peer whose connection settled on `hedgehog/0.0.9`, the
+  proxy protocol or the ledger protocol, see [Board keys on the wire](#board-keys-on-the-wire). The
+  communication spork goes only over the proxy or the ledger protocol, and the ledger sporks only over the
+  ledger protocol.
 - **Gridnodes.** Each gridnode signs an announcement of its address and status with its own key. A receiver
   accepts an entry only if the signature verifies, the timestamp is recent, and the entry is newer than the
   one it already has. It then forwards the entry to every peer except the sender. Entries that are not
@@ -95,8 +101,7 @@ sequenceDiagram
   for, or a second answer, is ignored. A peer that sends nothing at all while three pings in a row go
   unanswered, about a minute, has crashed or hangs: the node closes its connection, as a peer that crashed
   sends no close. Any data from the peer counts as an answer, as one can wait behind a large frame on the
-  stream. On the `s3` branch the QUIC idle timeout is 1 minute, so a dead or
-  restarted peer is noticed within about a minute.
+  stream.
 
 ## Board keys on the wire
 
@@ -110,10 +115,10 @@ a count above its cap before it reads what the count covers.
 
 A node of release 0.0.8 reads the two bytes of the type of a spork, and for a type it does not know it logs an
 error and leaves the rest of the frame unread, which it then reads on as more types. The board keys spork
-therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, the identifier this release offers
-first, or on the ledger protocol, and it is published before any other spork, as every other spork is judged by
-the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it must be
-upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
+therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.1` or the ledger
+protocol, none of which release 0.0.8 offers, and it is published before any other spork, as every other spork is
+judged by the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it
+must be upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
 moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes themselves are described in
 [Changing the board keys](Changing-the-board-keys).
 
@@ -141,16 +146,17 @@ while the node remembers it. What arrives over REST is not counted against that 
 | Default port | `52883` (`--netport` or `-p`) |
 | Default bind address | `0.0.0.0` (`--nethost` or `-H`) |
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
-| Protocol identifiers | `hedgehog/0.0.9` first, then `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` with a ledger; `hedgehog/0.0.5` first on the `socks-proxy` branch |
+| Protocol identifiers | `hedgehog-proxy/0.0.1` first, then `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` ahead of them with a ledger |
+| Streams | The main stream; stream 4 for chain traffic over the proxy or the ledger protocol |
 | Frame | 8-byte header, magic `0xBABE`; the size cap depends on the packet type |
 | Spork frame | At most 16 MiB |
-| Board keys spork | Published first, only to a peer that agreed on `hedgehog/0.0.9` or the ledger protocol |
+| Board keys spork | Published first, only to a peer that agreed on `hedgehog/0.0.9`, the proxy or the ledger protocol |
 | Board keys chain | At most 64 changes, each 2 to 16 keys, with at most 32 approvals |
 | Storage fragment frame | At most 256 MiB |
 | Ledger transaction | At most 163 bytes, behind a 4-byte length |
 | Ledger consensus message | At most 528,441 bytes, behind a 4-byte length |
 | Ledger block batch | At most 8 MiB plus 64 KiB, behind a request id and a 4-byte length |
-| QUIC limits | 16 streams, 16 MiB in flight, 15 minutes idle timeout (1 minute on the `s3` branch), 2 second connect timeout |
+| QUIC limits | 16 streams, 16 MiB in flight, 15 minutes idle timeout, 2 second connect timeout |
 | Connections per address | At most 8; loopback is exempt |
 | Known nodes | At most 1,000; the seeds are always kept |
 | Outbound connections | At most 32 dialed, not counting configured nodes, which are dialed as well; among the others, one in each network group (IPv4 /16 or IPv6 /32) |
@@ -178,5 +184,6 @@ The [Architecture overview](Architecture-overview) shows where the network layer
 - `application/src/main/java/org/unigrid/hedgehog/model/network/codec/FrameDecoder.java` bounds each frame by its packet type
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysEncoder.java` and `BoardKeysDecoder.java` are the wire form of the board keys chain
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java` decides which peer each spork type may go to, and `SporkProtocol.java` whether the connection reads the board keys
+- `application/src/main/java/org/unigrid/hedgehog/model/network/PeerProtocol.java` tells whether a connection speaks the proxy, and `initializer/StreamRouter.java` sets up the main and the chain stream
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/` contains the handler for each packet
 - `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/` contains the periodic sends, the sporks among them with the board keys first

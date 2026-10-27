@@ -1,11 +1,11 @@
 # Grid sporks
 
 > **After 0.0.8.** The storage spork, type 1030, with its REST resource and `gridspork-get` and
-> `gridspork-set` support, is on the `master` branch and not in release 0.0.8. So are the `block`, `cliff`
-> and `percent` fields of a vesting schedule, the ledger blacklist and ledger fee sporks, the mint
-> storage entries that name a ledger account, and the board keys spork, type 3000, with the chain of
-> changes to the board keys. Release 0.0.8 has the mint storage, mint supply, vesting storage and
-> statistics key sporks, and all of the co-signing.
+> `gridspork-set` support, is on the `master` branch and not part of a release yet. So are the `block`,
+> `cliff` and `percent` fields of a vesting schedule, the ledger blacklist and ledger fee sporks, the
+> communication spork, the mint storage entries that name a ledger account, and the board keys spork, type
+> 3000, with the chain of changes to the board keys. Release 0.0.8 has the mint storage, mint supply,
+> vesting storage and statistics key sporks, and all of the co-signing.
 
 A *grid spork* is a small, signed settings record that every node on the Unigrid network holds and
 passes on to its peers. Sporks let the network's key holders change shared parameters, such as the
@@ -26,12 +26,12 @@ storage spork at most 4,096 schedules, and a signature history at most 4,096 ent
 | [Mint supply](#mint-supply-1010) | 1010 | The network's maximum supply | A *set*: replaces the value |
 | [Vesting storage](#vesting-storage-1020) | 1020 | Vesting schedules per address | A *grow*: adds or replaces an address |
 | [Storage](#storage-1030) | 1030 | The parameters of [Network storage](Network-storage) | A *set*: replaces the value |
+| [Communication](SOCKS-proxy#the-communication-spork) | 1060 | Switches on the [SOCKS proxy](SOCKS-proxy) and sets how its chains are built | A *set*: replaces the value |
 | [Statistics public key](#statistics-public-key-2001) | 2001 | A public key held as text | Cannot be changed from Hedgehog |
 | [Board keys](#board-keys-3000) | 3000 | The chain of changes to the keys that sign sporks | A *change*: appends one change to the chain |
 
 The [Ledger](Ledger) adds two more, the ledger blacklist (1040) and the ledger fee (1050), and gives the
-mint sporks a use, see [Ledger sporks](Ledger-sporks). The upcoming `socks-proxy` branch uses the
-id 1040 for the communication spork instead, which switches on the [SOCKS proxy](SOCKS-proxy).
+mint sporks a use, see [Ledger sporks](Ledger-sporks).
 
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
 proposal still waiting for its second signature, so several changes can go into one co-signature. No
@@ -62,8 +62,8 @@ request changes a spork.
 
 Holds one number, the maximum coin supply, which is zero until a value is set. Hedgehog stores and
 distributes it and shows it in `GET /gridspork`, and the [Ledger](Ledger) mints nothing beyond it. Release
-0.0.8 enforces nothing of it. It is the only spork of a release with the *governed* flag, which is meant to
-send a change to a vote of the network. Nothing checks that flag yet.
+0.0.8 enforces nothing of it. It carries the *governed* flag, as do the ledger, communication and board keys
+sporks, which is meant to send a change to a vote of the network. Nothing checks that flag yet.
 
 Read it with `gridspork-get mint-supply`. Propose a value with
 `gridspork-set mint-supply -D <number>` and a board key; the command signs it on the machine and hands it to
@@ -183,7 +183,7 @@ goes by.
 
 **On the network.** A node publishes the board keys first, before the other sporks, to each peer every
 three minutes and whenever a connection comes up. The spork travels only over a connection that settled on
-`hedgehog/0.0.9` or on the ledger protocol, as a node of 0.0.8 cannot read the type, see
+`hedgehog/0.0.9`, `hedgehog-proxy/0.0.1` or the ledger protocol, as a node of 0.0.8 cannot read the type, see
 [Peer-to-peer network protocol](Peer-to-peer-network-protocol#what-nodes-say-to-each-other). A node of
 0.0.8 refuses every spork signed by a key it does not know, so it must be upgraded before the board keys
 change. It cannot read a `spork.db` that holds a board keys spork either, and moves the file aside as
@@ -237,8 +237,8 @@ file to
 kept as <path>`. A stored spork stamped further ahead is logged at error level: `The stored <TYPE> spork is
 stamped at <time>, further ahead of the clock of this machine, <time>, than clocks drift apart: the clock of
 this machine may be behind. The spork is left out, and the file as it was is kept as <path>`. A `spork.db`
-that cannot be read is moved aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it;
-a node of 0.0.8 cannot read a file that holds a board keys spork and moves it aside so. A running node holds
+that cannot be read is moved aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it.
+A running node holds
 `spork.db.lock` in its data directory; a second node does not start while that lock is held, and
 `util spork-db import` refuses.
 
@@ -306,12 +306,11 @@ How a spork database is checked, signed again and installed on a node is on
 | Dropped sporks | `spork.db` copied to `spork.db.unsigned-<epoch seconds>`, and one warning per dropped type |
 | Lock | `spork.db.lock` in the data directory, held while the node runs |
 | Stored in | `spork.db` in the user data directory |
-| Default network port | 52883 (`--netport`) |
 
 ## In the source
 
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/GridSpork.java`: the base type and the acceptance rules
-- `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java`, `StatisticsPubKey.java`, `LedgerBlacklist.java` and `LedgerFee.java`: the spork types
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java`, `StatisticsPubKey.java`, `LedgerBlacklist.java`, `LedgerFee.java` and `CommunicationSpork.java`: the spork types
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeys.java`, `KeyChange.java`, `BoardKeyChain.java`, `ProposedKeyChange.java` and `model/crypto/ActiveKeys.java`: the chain of board keys and the rules a change holds by
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysEncoder.java` and `BoardKeysDecoder.java`: the chain in wire form
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SignatureLog.java`: the signature history
