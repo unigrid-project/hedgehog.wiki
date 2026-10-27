@@ -118,7 +118,7 @@ off while its stored value is invalid.
 
 Read it with `gridspork-get storage`. Propose a value with `gridspork-set storage -D '<json>'` and a board
 key; the command prints the stored and proposed data, signs on the machine and prints the answer, such as
-`202 Accepted` and the proposal with its digest. No JSON request changes a spork.
+`Accepted` and the proposal with its digest. No JSON request changes a spork.
 
 ### Statistics public key (2001)
 

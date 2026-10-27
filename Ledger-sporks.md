@@ -147,7 +147,7 @@ Proposed LEDGER_BLACKLIST data, signed now:
 {
   "legacyAddresses" : [ "0a1b…4567" ]
 }
-202 Accepted
+Accepted
 {
   "type" : "LEDGER_BLACKLIST",
   …
@@ -187,7 +187,7 @@ Proposed LEDGER_FEE data, signed now:
   "minimumTransferFee" : 0.001,
   "minimumNewAccountAmount" : 1
 }
-202 Accepted
+Accepted
 {
   "type" : "LEDGER_FEE",
   …
