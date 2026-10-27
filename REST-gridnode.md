@@ -1,0 +1,42 @@
+# REST: gridnode
+
+The endpoints under `/gridnode` start or stop the announcement of this node as a gridnode, list the gridnodes the
+node knows and tell the collateral required for the number of active ones. They are part of the
+[REST interface](REST-interface) and need the bearer token like every other endpoint. The announcements are
+signed with the gridnode key of the node and sent to the peers.
+
+A gridnode has `status` (`ACTIVE` or `INACTIVE`), `id`, the public key of the gridnode, `hostName`, the address it
+announces, and `timestamp`, in Unix milliseconds. The signature is kept out of the answer.
+
+> **After 0.0.8.** These endpoints are on the `master` branch and not in release 0.0.8.
+
+## GET /gridnode
+
+Answers 200 with the list of the gridnodes the node knows, also those that are inactive. The list is empty when
+the node knows none.
+
+## GET /gridnode/collateral
+
+Answers 200 with the collateral, as a number of coins, that a gridnode has to hold now. It is 3000 while fewer than
+500 gridnodes are active, and falls with each further 500 active gridnodes the node knows.
+
+## PUT /gridnode/start
+
+Announces this node as an active gridnode: the node signs an entry and sends it to its peers.
+
+| Answer | Meaning |
+| --- | --- |
+| 202 | The entry is signed and sent |
+| 409 | The node has no gridnode key, so there is nothing to sign |
+
+## PUT /gridnode/stop
+
+Announces this node as inactive in the same way, with the same answers.
+
+## In the source
+
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/GridnodeResource.java`: the four endpoints.
+* `application/src/main/java/org/unigrid/hedgehog/model/network/GridnodeAnnouncer.java`: signs and keeps the own
+  entry fresh.
+* `application/src/main/java/org/unigrid/hedgehog/model/gridnode/Collateral.java`: the collateral for a number of
+  active gridnodes.
