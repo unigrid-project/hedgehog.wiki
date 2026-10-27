@@ -1,9 +1,7 @@
 # Ledger implementation
 
-These pages are for a reader who wants to open the code of the ledger or to build on it. The concepts, what
-the ledger records, how a block is agreed and why it needs more than two thirds of the validators, are on
-the [Ledger](Ledger) page. This page gives the module, its classes and its API. The detail is on these
-pages:
+These pages are for a reader who wants to open the code of the ledger or to build on it; the concepts are on
+[Ledger](Ledger). This page gives the module, its classes and its API. The detail is on these pages:
 
 | Page | What it covers |
 | --- | --- |
@@ -247,23 +245,19 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
 
 ## What the implementation does not do yet
 
-- **No bundled genesis.** A node runs a ledger only with `--ledger-genesis`.
+Beyond the list on [Ledger](Ledger#not-there-yet):
+
 - **A node whose ledger did not start** still offers the ledger protocol. It drops what its peers send, and
   answers a request for blocks with an empty batch at once.
 - **Heartbeats go unused.** `isProgressing` has no caller.
 - **No penalty for equivocation.** The evidence is recorded and lost at the next start.
-- **Waiting transactions are not stored.** A restart of the process drops them. A node that replaces another
-  in the same process takes over its waiting transactions, so a promotion keeps them.
-- **Signed heights depend on the file.** A sign state that is deleted or replaced by an older copy is not
-  noticed, and the directory is not flushed on Windows or an in-memory file system.
 - **A fork among an earlier validator set goes unseen.** `ChainGuard` checks certificates against the
   current set only.
-- **Everything is kept in memory.** The log holds every block, the state every used reference, and a start
-  replays every block and verifies every signature, twice for a validator.
 - **Work is repeated.** A block is checked with its certificate when the engine decides, again when the
   ledger commits it and a third time when the state applies it, and every waiting transaction is checked
-  again afterwards.
-- **No lock on the log file.** Two processes could open the same block log.
+  again afterwards. A validator replays the log twice at each start.
+- **The module locks no block log.** `BlockLog` takes no lock; in the daemon `LedgerNodes` locks the folder
+  of the chain with `ledger.lock`, see [Ledger storage](Ledger-storage#the-block-log).
 
 ## In the source
 
@@ -277,5 +271,3 @@ transfer, a claim signed as the legacy wallet signs it, a vote and a node withou
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/ledger/`: the commands of `hedgehog cli ledger`
 - `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/LedgerText.java`: addresses and coin amounts as people write them
 - `ledger/src/test/java/org/unigrid/hedgehog/ledger/` and `application/src/test/java/org/unigrid/hedgehog/service/ledger/`: the tests and their fixtures
-
-Each subpage ends with the files of its part.

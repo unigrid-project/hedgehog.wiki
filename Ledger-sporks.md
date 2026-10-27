@@ -3,8 +3,8 @@
 Part of [Ledger](Ledger). The ledger takes its policy from four [Grid sporks](Grid-sporks): what to mint and
 when, how much may exist, which legacy addresses may not claim, and what a transfer pays: its lowest fee and
 the least amount to a new account. Each is changed by two board keys active now, like any other spork, and
-counts only while two of them have signed it. This page says what each one means to the ledger and how to
-change it. The code behind it is on [Ledger in the daemon](Ledger-in-the-daemon#the-authority).
+counts only while two of them have signed it. The code behind it is on
+[Ledger in the daemon](Ledger-in-the-daemon#the-authority).
 
 | Spork | Id | What the ledger does with it | Without it |
 | --- | ---: | --- | --- |
@@ -206,14 +206,14 @@ while none is set. The fees paid go to the validators that signed the block befo
 
 ## Co-signing
 
-Both new sporks are *governed* and co-signed like every other: the set command prints the stored and proposed
-data, signs on the machine and answers `202 Accepted` with the proposal and its digest. The second member
-compares `data` with what was agreed and co-signs, see [Changing a spork](Changing-a-spork). Nodes
-publish them to their peers with the
-other sporks every three minutes and when a connection comes up, but only between nodes that run
-`--ledger`: they travel only over connections that settled on the ledger protocol. A node of release 0.0.8
-would misread them, and never receives them. Both board members must therefore propose and co-sign these
-two sporks on nodes started with `--ledger`, or the change does not reach the network.
+The blacklist and fee sporks are *governed* and co-signed like every other: the set command prints the stored
+and proposed data, signs on the machine and answers `202 Accepted` with the proposal and its digest. The
+second member compares `data` with what was agreed and co-signs, see [Changing a spork](Changing-a-spork).
+Nodes publish them to their peers with the other sporks every three minutes and when a connection comes up,
+but only between nodes that run `--ledger`: they travel only over connections that settled on the ledger
+protocol. A node of release 0.0.8 would misread them, and never receives them. Both board members must
+therefore send the proposal and the co-signature of these two sporks to nodes started with `--ledger`, or
+the change does not reach the network.
 
 ## In the source
 

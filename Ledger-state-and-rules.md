@@ -49,11 +49,11 @@ authority the daemon uses is described on [Ledger in the daemon](Ledger-in-the-d
 overflow (`Supply would overflow`), and when the authority does not authorise it (`Mint is not
 authorized`). The authority is told the supply of the state the mint would be made on, which already holds
 the mints before it in the same block, so a limit on the supply holds for the block as a whole. It is also
-told the sum of the mints made to the recipient so far, so the sum that the mint spork grants an address can
-be kept in the same way. The state counts that sum under the address the mint names, before any redirect to a
-claimer, so a claimed legacy address goes on counting under its own address. It is not part of the state root,
-since the transaction roots already commit to the mints, and a replay of the blocks builds it again. A mint
-credits the recipient, or the claimer if the recipient is a claimed legacy address, and adds to the supply.
+told the sum of the mints made to the recipient so far (`mintedTo`), for the grant of the mint spork, see
+[Ledger sporks](Ledger-sporks#mint-storage). The state counts that sum under the address the mint names,
+before any redirect to a claimer. It is not part of the state root, since the transaction roots already
+commit to the mints, and a replay of the blocks builds it again. A mint credits the recipient, or the claimer
+if the recipient is a claimed legacy address, and adds to the supply.
 
 **A claim** is refused, in this order, when the address is already claimed, when its snapshot balance is
 negative, when it is above what is left of the snapshot (`Claim is above what the snapshot has left`),
@@ -128,7 +128,8 @@ anyone.
 
 **Fees.** Every transfer adds its fee to the pool. At the start of the next block the pool is paid to the
 signers of that block's last commit: each gets `pool / n`, and the remainder `pool % n` goes one unit each
-to the first signers in key order. A signer can spend what it is paid in the same block. An empty block is
+to the first signers in key order. A signer whose payment is 0 gets nothing, so no empty account is made
+for it. A signer can spend what it is paid in the same block. An empty block is
 allowed only when the pool is above zero, or when its time lies in a later round than the tip's and the tip's
 round holds votes. For example, a pool of 10 units and three signers pays 4, 3 and 3 units, the first signer
 in key order getting the extra unit. The whole path of a coin is drawn on
@@ -169,12 +170,21 @@ A transaction waits in a slot: a mint is identified by its reference, a vote by 
 claim by its legacy address and a transfer by its sender and nonce. A second transaction for a slot that
 is taken is refused, except that a transfer may replace a waiting one by paying a strictly higher fee.
 
-`submit` refuses, in this order, a taken slot, a full mempool (nothing is evicted, except that a transfer
-may replace one), a validator that already has 64 votes waiting, and anything the current state refuses.
-A transfer must have a nonce within 16 of the sender's next, and the transfers it waits behind must leave
-its balance covered. `propose` takes the oldest 1000, with each sender's transfers in nonce order, and
-keeps those that fit together. After a commit the transactions of the block leave, every remaining one is
-checked again against the new state, and every heartbeat is dropped, since each was for the old tip.
+`submit` refuses a mint, vote or claim, in this order, for a taken slot, a validator that already has 64
+votes waiting, anything the current state refuses, and a full mempool. A transfer is refused, in this order,
+when it takes a slot without paying a higher fee, when its nonce is not within 16 of the sender's next, when
+the state refuses it for any reason but its turn, and when the transfers it waits behind would leave its
+balance uncovered.
+
+A full mempool makes room by dropping its weakest transfer. For a new transfer, one that can go into the next
+block beats one that waits behind a gap in its sender's nonces, and between two of a kind the higher fee wins;
+the newest of equals goes. A mint, vote or claim takes only the place of a transfer behind a gap. Otherwise
+the newcomer is refused.
+
+`propose` takes the oldest 1000 that can go into a block, with each sender's transfers in nonce order from
+its next nonce up to the first gap, and keeps those that fit together. After a commit the transactions of the
+block leave, every remaining one is checked again against the new state, and every heartbeat is dropped,
+since each was for the old tip.
 
 The pool is in memory only. A `Ledger` that replaces another in the same process, as a signing node replaces
 an observer, takes in the waiting transactions of the old one with `takeWaitingFrom`, in the order they were

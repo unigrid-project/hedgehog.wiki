@@ -5,8 +5,8 @@ validators that maintain it. Every block carries a certificate, the signatures o
 the validators, so a node that holds the blocks can check the whole history on its own. The rules and the
 consensus engine are in their own Maven module, `ledger`. The `application` module depends on it, carries
 its messages over the node's QUIC connections and answers its questions from the [Grid sporks](Grid-sporks).
-It is on the `master` branch and not in release 0.0.8. A daemon started with `--ledger` runs the ledger, but
-no genesis comes with the node, see [Not there yet](#not-there-yet).
+It is on `master` and not part of a release yet. A daemon started with `--ledger` runs the ledger, but no
+genesis comes with the node, see [Not there yet](#not-there-yet).
 
 The name is unrelated to the ledger entries of the [Legacy chain snapshot](Legacy-chain-snapshot), which
 hold the history of the earlier chain.
@@ -58,9 +58,8 @@ can be held back by a node's policy, for example for a blacklisted address.
 
 **A mint** credits an amount to an account or a legacy address under a 32-byte reference that can be used
 once. A mint has no signature. Whether it may be made is the question the node answers, see below. The
-mints come from the entries of the mint storage spork, and none passes the maximum of the mint supply
-spork, nor, added to the mints made to its address before, the sum that the spork grants that address, see
-[Ledger sporks](Ledger-sporks#mint-storage). An entry for a legacy address sits at a block height of the
+mints come from the entries of the mint storage spork, within the maximum of the mint supply spork and the
+sum that the spork grants each address, see [Ledger sporks](Ledger-sporks#mint-storage). An entry for a legacy address sits at a block height of the
 legacy chain. This chain has no such heights, so a height becomes a time: the time of the last block of the
 snapshot plus one minute for every height after it. Entries at or below the snapshot's last height are
 already in the snapshot balances and never mint here. An entry for an account says its time in seconds
@@ -96,7 +95,7 @@ newer version of, is a no.
 **Fees.** The minimum fee and the least amount that a transfer to an address with no account must carry come
 from a spork, not from the rules of the chain. The fees of a block collect in a pool and are paid in the next
 block, evenly to the validators that signed the block before it. The remainder goes one unit each to the
-first signers.
+first signers, and a signer whose share is 0 gets nothing.
 
 ## How a block is made
 
@@ -143,7 +142,9 @@ sequenceDiagram
 
 ![The genesis hashes to the chain id; each block names the hash of the header before it and carries the certificate of the block before as its last commit](images/ledger-chain.svg)
 
-Up to 10,000 transactions wait for a block. Beyond that, new ones are refused and nothing is evicted.
+Up to 10,000 transactions wait for a block. When that is full, a new transaction takes the place of the
+weakest waiting transfer if it is stronger: a transfer that can go into the next block beats one that waits
+behind a gap in its sender's nonces, and between two of a kind the higher fee wins. Otherwise it is refused.
 
 **When the proposer is absent.** Every validator waits for a proposal for 3 seconds in the first view, and
 half a second longer in each later one, until it waits 30 seconds from view 54. With no proposal they vote
@@ -165,14 +166,8 @@ Two blocks at one height in different views are legitimate, so the rule that mat
 signed in each view. That is kept outside the ledger, in a *sign state* file: the proposals and ballots
 this validator has signed for the height now being decided, with its lock. It is written, forced to disk
 and swapped in atomically before any message leaves the node, so a restart re-sends what was signed and
-never signs something else. A crash leaves the old state or the new one.
-
-- The file carries a checksum, and a node refuses one that is damaged or that it could not have written.
-- A second node opening the same file gets an error: the file is locked while a node holds it.
-- If the block log is shorter than the sign state needs, the node refuses to start and tells the operator
-  to restore the tail of the log from a peer. Nothing deletes the sign state.
-
-The protection depends on the file surviving: a deleted or older copy of it is not noticed.
+never signs something else. A crash leaves the old state or the new one. The file is checksummed and
+locked, and the protection depends on it surviving, see [Ledger storage](Ledger-storage#the-sign-state-file).
 
 ## Validators and rounds
 
@@ -232,10 +227,10 @@ still sync the blocks it holds.
 
 The ledger uses the node's existing QUIC connections and the same port, 52883, with no ports or channels
 of its own. A connection speaks the ledger only if both ends settled on the protocol
-`hedgehog-ledger/0.0.1`, which a node started with `--ledger` offers before `hedgehog/0.0.4` and
-`gridspork/0.0.4`. A node without `--ledger`, or from a release before it, settles on the older protocol and
-is never treated as a ledger peer. There are six kinds of message: transaction, consensus, heartbeat,
-status, block request and block batch. The detail is on [Ledger networking](Ledger-networking).
+`hedgehog-ledger/0.0.1`, which a node started with `--ledger` offers first, ahead of the protocols every node
+offers. A node without `--ledger`, or from an earlier release, settles on another protocol and is never
+treated as a ledger peer. There are six kinds of message: transaction, consensus, heartbeat, status, block
+request and block batch. The detail is on [Ledger networking](Ledger-networking).
 
 - **Gossip.** A transaction, vote or heartbeat that a node takes in as new is passed on to at most 8
   other peers, never back to the sender.
@@ -249,16 +244,10 @@ status, block request and block batch. The detail is on [Ledger networking](Ledg
 
 ## Storage
 
-Blocks are stored in one append-only file. A record is the length of the block, a checksum of that
-length, a checksum of the block, and the block itself. A block counts as stored only once it has been
-forced to disk.
-
-- **A torn last record is dropped.** A crash can only damage the end of the file: a record cut short, or
-  a tail of zeros. Opening the log cuts that off with a warning.
-- **Damage elsewhere is refused.** A record that fails its checksum in the middle of the file stops the log
-  from opening and leaves the file untouched, since dropping one record would drop every block behind it.
-  The checksum of the length is what tells the two cases apart.
-- **A failed write is rolled back**, so the next block does not land behind half a record.
+Blocks are stored in one append-only file, each record with checksums of its length and of the block. A
+block counts as stored only once it has been forced to disk. Opening the log drops a torn last record with a
+warning, and refuses damage in the middle of the file, leaving the file untouched, since dropping one record
+would drop every block behind it.
 
 The state is not stored. A node rebuilds it on start by replaying every block with all checks, so a log
 that was tampered with does not come up as a state. The files are described on
@@ -270,17 +259,8 @@ A daemon started with `--ledger` runs the ledger beside everything else, and the
 whatever goes wrong with the ledger. It loads the genesis, waits for the bootstrap snapshot and checks that
 it is the one the genesis names, since every claim is judged against it. Then it replays its block log,
 joins as an observer and, given a validator key, starts to sign once it has caught up and the validators
-hold its key.
-
-| Option | Meaning |
-| --- | --- |
-| `--ledger` | Run the ledger. Off by default |
-| `--ledger-genesis <file>` | The genesis of the chain, a JSON file |
-| `--ledger-key <file>` | The validator's seed, made by `hedgehog util ledger-key-generate <file>`. Without it the node never signs |
-| `--ledger-trusted <height>:<hash>` | The block a synced ledger must have, with the hash as 128 hexadecimal characters |
-
-How to run one, the genesis format and what the log says are on
-[Running a ledger node](Running-a-ledger-node).
+hold its key. The options `--ledger`, `--ledger-genesis`, `--ledger-key` and `--ledger-trusted`, the genesis
+format and what the log says are on [Running a ledger node](Running-a-ledger-node).
 
 **Reading and using it.** The node answers over its [REST interface](REST-ledger):
 the state of the chain, the balance of an address and any block can be read, and a signed transfer, claim or
@@ -324,7 +304,7 @@ sent by anyone: it comes from the sporks.
 | Blocks per sync request | 16 |
 | Log record header | 12 bytes: the length and two CRC32C checksums |
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
-| Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered only with `--ledger` |
+| Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered first and only with `--ledger` |
 | Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
 | Files | `blocks.log`, `ledger.lock` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
 

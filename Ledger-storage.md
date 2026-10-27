@@ -18,9 +18,8 @@ first 16 characters of the chain id:
 | `ledger/<chain>/sign.state.lock` | The lock that keeps a second node off the sign state | A validator only |
 | `ledger/<chain>/sign.state.tmp` | A save in progress; a stale one is ignored | A validator only |
 
-A sign state says what a validator signed on one chain, and a block log holds that chain, so the files of
-another chain must never meet them. A node that is given another genesis has another chain id, opens a folder
-of its own, and leaves the folders of the chains it had as they were.
+A node that is given another genesis has another chain id, so its files never meet those of the chain it had,
+which stay as they were.
 
 ## The block log
 
@@ -50,8 +49,8 @@ checksum of the length is what tells a torn end from damage in the middle.
 
 The log has no lock of its own; the folder has. The first node of a process takes `ledger.lock` beside the
 files, an observer too, and holds it until the ledger closes, so a second process over the same folder gets
-`FileLockedException`. A driver builds one node at a time and closes it before it builds another over the same
-files.
+`FileLockedException` with `The ledger directory <folder> is locked: another process uses it`. A driver
+builds one node at a time and closes it before it builds another over the same files.
 
 ## Replay
 
