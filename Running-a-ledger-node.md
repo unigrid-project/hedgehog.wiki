@@ -165,7 +165,7 @@ A halted ledger still serves the blocks it holds, so its peers can go on syncing
 
 ## Using a running node
 
-A node that runs the ledger answers over the [REST interface](REST-interface#the-ledger-endpoints), and the
+A node that runs the ledger answers over the [REST interface](REST-ledger), and the
 commands of [Ledger command line](Ledger-command-line) use it. This one shows that the node is up and on
 your chain:
 

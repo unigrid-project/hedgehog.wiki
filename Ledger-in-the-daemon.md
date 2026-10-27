@@ -151,7 +151,7 @@ submit that is made while the driver closes is answered `The ledger is not runni
 `LedgerResource` reads all of this: `GET /ledger` is the report together with the chain, the supply, the
 round and when it ends, the validators that sign blocks, the set that the round's votes are judged by, and the
 minimum fee of the fee spork, see
-[REST interface](REST-interface#the-ledger-endpoints). A halted ledger shows `running` false, `halted` true
+[REST interface](REST-ledger). A halted ledger shows `running` false, `halted` true
 with its reason, and the height and tip hash of the newest ledger; `GET /ledger` shows the same. A node signs
 only while its key is among the validators: it starts when they vote it in, and a key that is voted out stops
 signing.

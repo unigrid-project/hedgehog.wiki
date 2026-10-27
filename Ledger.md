@@ -282,7 +282,7 @@ hold its key.
 How to run one, the genesis format and what the log says are on
 [Running a ledger node](Running-a-ledger-node).
 
-**Reading and using it.** The node answers over its [REST interface](REST-interface#the-ledger-endpoints):
+**Reading and using it.** The node answers over its [REST interface](REST-ledger):
 the state of the chain, the balance of an address and any block can be read, and a signed transfer, claim or
 vote can be sent. The commands of `hedgehog cli ledger` do the same and sign for you, see
 [Ledger command line](Ledger-command-line). The client signs and the node never sees a key. A mint is not

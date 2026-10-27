@@ -70,7 +70,7 @@ $ hedgehog cli ledger info
 }
 ```
 
-The fields are described on [REST interface](REST-interface#reading-the-state). A spork in `unsetSporks` or
+The fields are described on [REST interface](REST-ledger#get-ledger). A spork in `unsetSporks` or
 `laggingSporks` means the node answers no for what it governs, see [Ledger sporks](Ledger-sporks).
 
 `balance` takes an account as 64 hex characters, in any case, or a legacy address. It prints the balance, and
