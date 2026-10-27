@@ -12,6 +12,13 @@
 - [Peer-to-peer network protocol](Peer-to-peer-network-protocol)
 - [Grid sporks](Grid-sporks)
 - [REST interface](REST-interface)
+  - [Grid sporks](REST-sporks)
+  - [Peers](REST-peers)
+  - [Gridnode](REST-gridnode)
+  - [File storage](REST-storage)
+  - [Legacy chain](REST-legacy-chain)
+  - [Ledger](REST-ledger)
+  - [Node control](REST-node-control)
 
 **Ledger**
 - [Ledger](Ledger)
