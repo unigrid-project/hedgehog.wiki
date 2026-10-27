@@ -85,55 +85,8 @@ branch the S3-style buckets and `--restmaxupload` are gone.
 
 ## The spork endpoints
 
-A spork is signed on the machine of a board member, never on the node. The wire endpoints carry the form
-peers exchange, so the bytes a signature covers are the bytes every node reads:
-
-| Endpoint | Answers |
-| --- | --- |
-| `GET /gridspork/wire/{TYPE}` | 200 with the stored spork in wire form, 204 when the node holds none, 404 for a type it does not know |
-| `GET /gridspork/pending/{digest}` | 200 with the proposal in wire form, 404 when no proposal has that digest |
-| `POST /gridspork/wire` | The signed spork as the body, `application/octet-stream`, at most 16 MiB (16,777,216 bytes): 200 when the node stores it, 202 when it holds it as a proposal, with `PendingSporkInfo` as JSON |
-
-`TYPE` is one of `MINT_STORAGE`, `MINT_SUPPLY`, `VESTING_STORAGE`, `STORAGE`, `LEDGER_BLACKLIST`,
-`LEDGER_FEE`, `STATISTICS_PUBKEY` and `BOARD_KEYS`. A body that is not a spork, or that holds data no node
-can act on, is answered 400 with the reason in plain text. One that no current board key signed, or that no
-second current board key co-signed, is answered 401 with `No current board key signed the spork, or no
-second one co-signed it`. One that does not follow on the stored spork is answered 409 with `The spork does
-not follow on the stored spork and the proposal held`. One stamped further ahead of the clock of the node
-than clocks drift apart is answered 409 with `The spork is stamped further ahead of the clock of this node
-than clocks drift apart`. The 202 answer holds `type`, `timeStamp`, `expires`, `signer`, `digest` and
-`data`.
-
-A board keys spork is judged by its chain rather than by the data of the other types. Its signatures are
-checked against the keys its own chain ends in, and the node stores it only when it carries the whole stored
-chain and is longer, or the same chain and newer. A chain that neither holds the other is a fork, against
-which the node keeps its own, see [Changing the board keys](Changing-the-board-keys#releases-and-forks).
-
-The command line is a client of these endpoints: it fetches, checks and signs on its own machine, then posts
-the result, see [Changing a spork](Changing-a-spork). A board key never reaches the node.
-
-The JSON endpoints show what the node holds and change nothing:
-
-| Endpoint | Shows | 204 when unset |
-| --- | --- | :---: |
-| `GET /gridspork` | An overview of the mint storage, mint supply and vesting storage sporks, with the types that count for nothing in `notCounting` | |
-| `GET /gridspork/log` | The signature history of every stored spork, with the signers that are switched off in `switchedOff` | yes |
-| `GET /gridspork/board-keys` | The epoch, the keys built into the release, the chain of changes and the keys active and inactive | |
-| `GET /gridspork/pending` | The proposals awaiting a co-signature, each with its digest | yes |
-| `GET /gridspork/mint-storage` | The mint storage spork | yes |
-| `GET /gridspork/mint-storage/{address}/{height}` | The amount of one entry; 404 when that key has none, 400 when the address or the number does not fit its kind | yes |
-| `GET /gridspork/mint-supply` | The mint supply spork | yes |
-| `GET /gridspork/vesting-storage` | The vesting storage spork | yes |
-| `GET /gridspork/vesting-storage/{address}` | The vesting schedule of one address; 404 when it has none | yes |
-| `GET /gridspork/storage` | The storage spork | yes |
-| `GET /gridspork/ledger-blacklist` | The ledger blacklist spork | yes |
-| `GET /gridspork/ledger-fee` | The ledger fee spork | yes |
-
-**The board keys.** `GET /gridspork/board-keys` answers `epoch`, `builtInKeys`, `chain`, `active` and
-`inactive`. Each change in `chain` holds `sequence`, `madeAt`, `previous`, `active` and `approvals`, and each
-approval a `key` and its `signature`; `previous` is the digest the change follows on. `active` and `inactive`
-are the keys that the chain makes active now and those that were active before. A spork's JSON holds
-`counting`, false for one that a key signed which the board has switched off since.
+The JSON endpoints that show the sporks and the wire endpoints that carry a signed spork in and out of the node are
+on [REST: grid sporks](REST-sporks).
 
 ## The ledger endpoints
 
