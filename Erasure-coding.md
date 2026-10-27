@@ -1,15 +1,14 @@
 # Erasure coding
 
-> **Upcoming.** This page describes the `master` branch. Erasure coding belongs to network storage, which is
-> not part of release 0.0.8, and details may change.
+> Erasure coding belongs to network storage, which is on `master` and not part of a release yet; details may
+> change.
 
 Erasure coding is how Hedgehog keeps a stored file alive on machines run by strangers. A file is encrypted,
 cut into pieces and spread over the network together with extra "parity" pieces, so the original can be
 rebuilt even when a good share of the machines holding it have gone offline or lost their data. It lets
 the network store files durably without keeping full copies, and without any gridnode seeing the content.
 
-This page covers the coding itself. Where the pieces are placed, fetched and repaired is described in
-[Network storage](Network-storage), and the surrounding system in [Architecture overview](Architecture-overview).
+Where the pieces are placed, fetched and repaired is on [Network storage](Network-storage).
 
 ## Why not just copy the file
 

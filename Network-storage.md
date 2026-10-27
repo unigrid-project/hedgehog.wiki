@@ -1,7 +1,6 @@
 # Network storage
 
-> **Upcoming.** This page describes the `master` branch. Network storage is not part of release 0.0.8, and
-> details may change.
+> Network storage is on `master` and not part of a release yet; details may change.
 
 Hedgehog can store a file on the Unigrid network without trusting any single machine with it. The file is
 encrypted on your own node, cut into small pieces and spread over the network's gridnodes, which are the
@@ -96,7 +95,8 @@ hedgehog cli storage-delete -f
 
 With `-f` and no value the command prompts for the fingerprint without echo, which keeps it out of shell
 history. Pieces travel over the existing peer connections described in
-[Peer-to-peer network protocol](Peer-to-peer-network-protocol).
+[Peer-to-peer network protocol](Peer-to-peer-network-protocol). The [S3 endpoint](S3-endpoint) serves the same
+storage to S3 clients.
 
 ## What it is not, today
 
@@ -108,9 +108,6 @@ history. Pieces travel over the existing peer connections described in
   nothing records or penalises them.
 * Placement ignores where gridnodes run, so nothing keeps a file's pieces within one country or the EU.
 * A delete relies on gridnodes obeying it. One that ignores it keeps its pieces and still serves them.
-* The S3-compatible `/bucket` and `/storage-object` endpoints are a separate feature. They keep plain
-  files in the local data directory and do not use this network storage. On the `s3` branch the
-  [S3 endpoint](S3-endpoint) replaces them and stores its objects in network storage.
 
 ## In the source
 
@@ -126,5 +123,4 @@ Paths are relative to `application/src/main/java/org/unigrid/hedgehog/`.
   repairing and deleting a file; see [Build, testing and native image](Build-testing-and-native-image).
 
 The design rationale and durability analysis are in
-`documentation/storage-white-paper/sharded-and-redundant-storage.tex`. For the surrounding system, start at
-[Home](Home) or the [Architecture overview](Architecture-overview).
+`documentation/storage-white-paper/sharded-and-redundant-storage.tex`.
