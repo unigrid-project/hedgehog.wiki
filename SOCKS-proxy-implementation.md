@@ -125,11 +125,10 @@ with any other.
 active gridnodes or its own id change. A rebuilt hosting keeps a chain whose id and limits stay the same.
 
 **Countries.** The client's node looks each active gridnode up in its own database. `HostLiteral` takes the host of
-the announced address, without port or brackets, only when it is an IP literal: a name is never resolved, as the
-lookup would tell a resolver which gridnodes the node weighs. `MmdbCountryLookup` reads the whole file into memory,
-refuses one over 64 MiB before reading it, and takes the `iso_code` of a record's `country`, where the network is,
-not of its `registered_country`. A node without a readable database uses `CountryLookup.NONE`, which places no
-gridnode anywhere.
+the announced address, without port or brackets, when it is an IP literal, and resolves no name.
+`MmdbCountryLookup` reads the whole file into memory, refuses one over `MAX_BYTES` by its size before reading it,
+and takes the `iso_code` of a record's `country`, where the network is, not of its `registered_country`. A node
+without a readable database uses `CountryLookup.NONE`, which places no gridnode anywhere.
 
 **Joining.** `ChainClient.attachment` finds the attachment for the country a session asks for, or for none.
 
