@@ -3,29 +3,29 @@
 > **Upcoming.** This page describes `master`. The proxy is not part of a release yet, and details may change.
 
 A Hedgehog daemon can run a local [SOCKS5](https://www.rfc-editor.org/rfc/rfc1928) proxy whose traffic leaves the
-Unigrid network at a gridnode. It serves `CONNECT` for TCP and `UDP ASSOCIATE` for UDP, refuses `BIND` and asks for
-no authentication. A destination can be an IPv4 or IPv6 address or a host name, which the exit looks up. Browsers,
-`curl` and any other SOCKS5 client can use it without knowing of gridnodes.
+Unigrid network at a gridnode, in a country the client may name. It serves `CONNECT` for TCP and `UDP ASSOCIATE`
+for UDP and refuses `BIND`. A destination can be an IPv4 or IPv6 address or a host name, which the exit looks up.
+Browsers, `curl` and any other SOCKS5 client can use it without knowing of gridnodes.
 
 ## How it works
 
 ![One proxy session: the SOCKS client, the local node, the members of a shard group, the exit and the destination](images/socks-architecture.svg)
 
 The gridnodes are dealt into *shard groups* of a few members each, anew every epoch. The members of a group keep
-a few append-only *chains* in memory, and several clients share each chain. Your node joins one group, writes your
-traffic to a chain through one or two of its members and reads the answers from the same chain. One member,
-chosen afresh for every session from its random fingerprint, is the *exit*: it resolves the destination, connects
-to it and sends what comes back through the chain. A session that its exit does not answer within five seconds
-turns to another member, up to three in all.
+a few append-only *chains* in memory, and several clients share each chain. Your node joins a group that has
+gridnodes in the country you ask for, writes your traffic to a chain through one or two of its members and reads
+the answers from the same chain. For every session it draws the *exit* among the members of that group in that
+country, other than those it writes through: the exit resolves the destination, connects to it and sends what
+comes back through the chain. A session that its exit does not answer within five seconds turns to another member,
+up to three in all.
 
-What your node and the exit send each other is sealed with keys only the two of them hold. The other members and
-the other clients on the chain pass the entries on but cannot read them. The exit itself sees what it relays, see
-[What to know before relying on it](#what-to-know-before-relying-on-it).
+What your node and the exit send each other is sealed with keys only the two of them hold, and nothing on the
+chain says which member is the exit or which country was asked for. The exit passes what it writes on to another
+member before any member floods it, so the first member to flood it is seldom the exit.
 
 The groups and their chains follow from the communication spork, the list of active gridnodes and the time, so
 every node finds the same ones without talking to the others. A session on a chain of the epoch that ended runs on
-for ten minutes, or for the length of an epoch if that is shorter, and is then closed at both ends. A chain of an
-ended epoch that no client or session holds is dropped once `retentionSeconds` have passed.
+for ten minutes, or for the length of an epoch if that is shorter, and is then closed at both ends.
 
 ## Turning it on
 
@@ -36,18 +36,22 @@ The proxy is off unless the daemon is given a port. These options go after `daem
 | --- | --- | --- |
 | `--socks-port` | `0` | Port of the proxy, 0 to 65535; 0 means no proxy |
 | `--socks-host` | `127.0.0.1` | Address the proxy binds to; ignored while `--socks-port` is 0 |
+| `--socks-country` | any country | Country of the exit for a connection that names none, see [Choosing the country](#choosing-the-country) |
+| `--socks-geoip` | `geoip/country.mmdb` in the data directory | GeoIP country database the gridnodes are looked up in |
 
-The proxy asks for no credentials. Bound to any address but a loopback one, it is open to everyone who can reach
-that address, and the daemon logs a warning saying so. A name for `--socks-host` that does not resolve, or an
-address and port that cannot be bound, is an error. The proxy holds at most 512 client connections at once
-and closes every one beyond that at once. A client has ten seconds for its greeting and command.
+The proxy checks no credentials: the username only names a country. Bound to any address but a loopback one, it is
+open to everyone who can reach that address, and the daemon logs a warning saying so. A name for `--socks-host`
+that does not resolve, or an address and port that cannot be bound, is an error. The proxy holds at most 512 client
+connections at once and closes every one beyond that at once. A client has ten seconds for its greeting, its
+username and its command.
 
 A gridnode (`-G` with its gridnode key) that the network lists as active takes part in the groups and can be the
 exit of a session. Any other node only joins a group as a client. A gridnode does not use the group it is a member
 of, so a network with a single group cannot be used from its own gridnodes.
 
 A port alone does not switch the proxy on: until the network has a valid
-[communication spork](#the-communication-spork), every request is refused with reply `0x02`.
+[communication spork](#the-communication-spork), every request is refused with reply `0x02`. The board sets none on
+the Unigrid network until gridnodes prove collateral, so the proxy stays off there.
 
 ## The communication spork
 
@@ -83,14 +87,44 @@ the groups and chains anew at once, and the sessions an exit relays on a chain w
 | `chainsPerGroup` | 4 | 1 to 65535 | Chains each group hosts. A client is placed on the one with the fewest clients |
 | `clientsPerChain` | 16 | 1 to 65535 | Clients a chain takes |
 | `chainCapacityBytes` | 33554432 (32 MiB) | `maxEntryBytes` to 4294967295 | Memory a chain may hold. While a chain is full, the TCP connections on it wait and the UDP datagrams a client sends are dropped |
-| `retentionSeconds` | 30 | 1 to 65535 | How long entries stay on a chain, and a chain of an ended epoch that no client or session holds |
+| `retentionSeconds` | 30 | 1 to 65535 | How long entries stay on a chain |
 | `maxEntryBytes` | 16384 (16 KiB) | 1024 to 1048576 | Largest entry, its overhead included. A UDP datagram travels in one entry, so this also bounds a datagram |
 | `sessionIdleSeconds` | 300 | 1 to 65535 | A session, TCP or UDP, without traffic for this long is closed |
 | `communicationFlags` | 3 | 0 to 3 | Allowed commands as bits: `0x01` allows `CONNECT`, `0x02` allows `UDP ASSOCIATE` |
 
+## Choosing the country
+
+A connection names the country of its exit as its SOCKS username: an ISO 3166-1 alpha-2 code, in upper or lower
+case, such as `de` or `SE`. The password is not read. With `curl`:
+
+```
+curl --proxy socks5h://de:@127.0.0.1:<port> https://example.org
+```
+
+- An empty username names no country. A connection that names none gets the country of `--socks-country`, or an
+  exit in any country when that is not set. Browsers cannot send a SOCKS username, so they always get that default.
+- A username that is no country code is refused, and the client is disconnected.
+- A client that offers both no authentication and username/password is asked for the username. The JDK's own SOCKS
+  client offers both and then sends the name of the operating system user, which is refused, unless a
+  `java.net.Authenticator` gives it an empty username or a country.
+
+Your node finds the country of each gridnode itself, in a GeoIP database on your machine, and never asks an online
+service or a name server: only a gridnode that announces an IP address has a country. The database is a country
+database in the MaxMind DB format, such as DB-IP's "IP to Country Lite", which DB-IP publishes under CC BY 4.0. None
+comes with Hedgehog: put one at `geoip/country.mmdb` in the data directory or name it with `--socks-geoip`. A file
+over 64 MiB is refused. The node reads the file once, so a new one takes effect at the next start.
+
+A connection that asks for a country fails with reply `0x03` when no database is loaded, or when no shard group has
+an active gridnode in that country.
+
+Your node chooses the group and the exit itself. A group is drawn with a weight of its members in the country, so
+one with more of them is chosen more often, and the exit at random among those members. The country rests on the
+address a gridnode announces: an exit that has that address on its own host connects from it, but one behind NAT
+connects from another.
+
 ## Using it from a client
 
-Point any SOCKS5 client that can do without authentication at the address and port of the proxy. With `curl`:
+Point any SOCKS5 client at the address and port of the proxy. With `curl`:
 
 ```
 curl --socks5-hostname 127.0.0.1:<port> https://example.org
@@ -119,6 +153,7 @@ UDP datagrams that cannot be passed on are dropped, as UDP allows:
   sends while the chain is full;
 - one to port 0, and one to a destination beyond the 64 an association keeps at a time;
 - one to a host name while four others are being looked up or eight datagrams already wait for that lookup;
+- one to an address of the other IP family, when the exit sends from the address it announces;
 - one for the client that is longer than 65 507 bytes with its header, one that arrives while 64 already wait for
   the proxy's event loop, and one that arrives before the client's source is known.
 
@@ -128,11 +163,11 @@ The proxy answers each request with one SOCKS5 reply.
 
 | Reply | Sent when |
 | --- | --- |
-| `0x00` succeeded | The exit connected, and the bound address is its own end of that connection; or the association is up, and the bound address is the proxy's UDP socket |
+| `0x00` succeeded | The exit connected, and the bound address is `0.0.0.0:0`, so the client does not learn where the exit is; or the association is up, and the bound address is the proxy's UDP socket |
 | `0x01` general failure | The request cannot be read, or the connection ended before the exit replied |
 | `0x02` not allowed by ruleset | No valid spork, its flag for the command is unset, or the exit refuses the destination |
-| `0x03` network unreachable | No exit answered, no group took the node, or a socket error at the exit |
-| `0x04` host unreachable | The name has no address, or there is no route to it |
+| `0x03` network unreachable | No exit answered, no group took the node, a country was asked for with no database loaded or no group with an active gridnode in it, or a socket error at the exit |
+| `0x04` host unreachable | The name has no address the exit can reach, or there is no route to it |
 | `0x05` connection refused | The destination refused the connection |
 | `0x06` TTL expired | The connection timed out at the exit, no answer came within two minutes, or the session went idle before the reply |
 | `0x07` command not supported | `BIND` |
@@ -150,26 +185,42 @@ read it as an address. Any other name is looked up once, refused when any of its
 only at the addresses that were checked. A UDP destination is looked up and checked again once its association has
 sent nothing to it for a minute. A destination whose address the policy refuses gets reply `0x02`.
 
+## Who learns what
+
+| Who | Learns | Does not learn |
+| --- | --- | --- |
+| Your node | The exit, the country, the destination | |
+| The members your node attaches through, one or two | Your node's address, and when and how much it sends | The exit, the country, the destination |
+| The other members of the group | That writers write and how much; which entries are likely openings or answers; that the entries of one exit writer belong to one session | The exit, the country, the destination |
+| The exit | The destination and, without TLS, what you send; the writer and the members your node uses | Your node's address |
+| Other clients on the chain | The sealed entries | All of the above |
+
+What the protocol still gives away:
+
+- **The first hop.** The member an exit passes its entries to first learns that the member it got them from is the
+  exit or relays for it, a better guess than chance.
+- **The first answer.** The exit knows the members your node attaches through as the first to flood your writer's
+  entries to it. Until both have, its answer to the first opening of that writer may go to one of them first, which
+  then has that guess about the exit as well as your node's address.
+- **Traffic.** There is a single hop: traffic does not pass from one shard group to another before it leaves.
+  Members that compare notes over many entries, or watch their timing, can narrow down a busy exit. An attach
+  member and the exit working together, or anyone who watches both ends of a session, can match them by timing and
+  size.
+
 ## What to know before relying on it
 
 - **The exit sees your traffic.** It relays plaintext to the destination. Only TLS between your client and the
   destination, as with `https://`, keeps it from the exit, and keeps a hostile exit from reading or changing it.
-- **The exit is not proven.** A gridnode id is a key string that anyone can claim, so any other writer on the chain
-  that sees the OPEN, a group member or another client attached to it, can answer first in the chosen exit's name and
-  become the exit of that session. The keys of a session are derived from the whole handshake, so relayed or
-  replayed entries cannot be spliced into another session, but nothing detects such an impostor.
+- **Gridnodes are not proven.** Nothing checks collateral yet, so any key can announce itself as a gridnode. Cheap
+  fake gridnodes could weigh a group towards a rare country and take the sessions that ask for it.
 - **Not a VPN.** It is a proxy for the applications that are told to use it. There is no virtual network device and
   nothing is captured system-wide.
-- **Not anonymous.** There is a single hop: traffic does not pass from one shard group to another before it leaves.
-  The members your node attaches to see its network address, and when and how much it sends, but not what. The reply
-  to a `CONNECT` names the exit's address, so a client learns where its exit is, and every client on a chain
-  receives every entry of that chain, sealed. Anyone who watches both ends of a session can match them by timing and
-  size.
 - **No half-close.** When your client shuts down its sending side, the connection closes as a whole, and with it the
   session. A protocol that sends a request, shuts down its output and then waits for the answer gets none.
-- **Writers can be used up.** A chain takes at most 4096 writers per epoch, a writer being a client attached to it or
-  the feed of an exit, and never gives a place back within it. Whoever can write to a chain can use them up, and
-  until the epoch turns no new client can attach to it and no exit can start a feed on it.
+- **Writers can be used up.** A chain holds at most 4096 writers, a writer being a client attached to it or one
+  session of an exit. The writer of an exit session gives its place back once its last entry is older than
+  `retentionSeconds`; any other keeps it until the epoch turns. Whoever can write to a chain can fill it with
+  writers, and then no new client can attach to it and no exit can answer on it.
 - **Lost entries.** An entry your node missed is not fetched again; the connection it belonged to breaks once the
   missing entry is too old.
 - **UDP with port 0.** A client that names no port in `UDP ASSOCIATE` is identified by the first datagram from its
@@ -179,15 +230,15 @@ sent nothing to it for a minute. A destination whose address the policy refuses 
   ports of the other gridnodes. There is no rule for ports, so a service that listens on the exit's own public
   address can be reached through it.
 - **Limits.** The exit of a gridnode relays at most 256 sessions at once, at most 128 of them on one chain and 64 for
-  one writer, and leaves an OPEN beyond that unanswered, so the client asks another member. It closes a session whose
-  client sends nothing within 30 seconds of the exit's answer, and one whose destination falls behind by more than
-  64 full entries of what the client sends. The local proxy drops a client that falls more than 1 MiB behind what its
-  destination sends.
+  one writer, and holds at most 256 writers of its sessions on one chain. It leaves an opening beyond that
+  unanswered, so the client asks another member. It closes a session whose client sends nothing within 30 seconds
+  of the exit's answer, and one whose destination falls behind by more than 64 full entries of what the client
+  sends. The local proxy drops a client that falls more than 1 MiB behind what its destination sends.
 
 ## Peers and protocol versions
 
-The proxy runs between nodes of this release. Two nodes agree on the protocol `hedgehog-proxy/0.0.1` when they
-connect, or on `hedgehog-ledger/0.0.1` when both run the [ledger](Ledger), which carries the proxy as well. Only a
+The proxy runs between nodes of this release. Two nodes agree on the protocol `hedgehog-proxy/0.0.2` when they
+connect, or on `hedgehog-ledger/0.0.2` when both run the [ledger](Ledger), which carries the proxy as well. Only a
 peer that agreed on one of them is sent the communication spork and carries chain traffic, on a second QUIC stream,
 stream 4.
 
@@ -200,5 +251,5 @@ take no part in the proxy: they are sent no communication spork and get no strea
 
 | Page | For |
 | --- | --- |
-| [SOCKS proxy implementation](SOCKS-proxy-implementation) | Developers: the modules, the SOCKS5 front end, shard groups and exits, sessions and their keys, the exit side and the destination policy |
-| [SOCKS proxy chains](SOCKS-proxy-chains) | Developers: chains, entries and their bytes, admission, the chain packets, joins, reconcile and stream budgets |
+| [SOCKS proxy implementation](SOCKS-proxy-implementation) | Developers: the modules, the SOCKS5 front end, groups, countries and exits, the handshake and sealing, the exit side, the stem and the destination policy |
+| [SOCKS proxy chains](SOCKS-proxy-chains) | Developers: chains, entries and their bytes, size classes, admission, the chain packets, joins, reconcile and stream budgets |
