@@ -37,7 +37,7 @@ The proxy is off unless the daemon is given a port. These options go after `daem
 | `--socks-port` | `0` | Port of the proxy, 0 to 65535; 0 means no proxy |
 | `--socks-host` | `127.0.0.1` | Address the proxy binds to; ignored while `--socks-port` is 0 |
 | `--socks-country` | any country | Country of the exit for a connection that names none, see [Choosing the country](#choosing-the-country) |
-| `--socks-geoip` | `geoip/country.mmdb` in the data directory | GeoIP country database the gridnodes are looked up in |
+| `--socks-geoip` | `geoip/country.mmdb` in the data directory | Country database in the MMDB format the gridnodes are looked up in |
 
 The proxy checks no credentials: the username only names a country. Bound to any address but a loopback one, it is
 open to everyone who can reach that address, and the daemon logs a warning saying so. A name for `--socks-host`
@@ -109,10 +109,11 @@ curl --proxy socks5h://de:@127.0.0.1:<port> https://example.org
   `java.net.Authenticator` gives it an empty username or a country.
 
 Your node finds the country of each gridnode itself, in a GeoIP database on your machine, and never asks an online
-service or a name server: only a gridnode that announces an IP address has a country. The database is a country
-database in the MaxMind DB format, such as DB-IP's "IP to Country Lite", which DB-IP publishes under CC BY 4.0. None
-comes with Hedgehog: put one at `geoip/country.mmdb` in the data directory or name it with `--socks-geoip`. A file
-over 64 MiB is refused. The node reads the file once, so a new one takes effect at the next start.
+service or a name server: only a gridnode that announces an IP address has a country. Any database in the MMDB format
+whose records hold `country.iso_code` works, such as DB-IP's "IP to Country Lite", which DB-IP publishes under CC BY
+4.0 with attribution to DB-IP.com required. None comes with Hedgehog: put one at `geoip/country.mmdb` in the data
+directory or name it with `--socks-geoip`. A file over 64 MiB is refused. The node reads the file once, so a new one
+takes effect at the next start.
 
 A connection that asks for a country fails with reply `0x03` when no database is loaded, or when no shard group has
 an active gridnode in that country.
