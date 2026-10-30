@@ -330,10 +330,10 @@ member in `CHAIN_STEM` packets before any member floods it, so the first member 
 author. Clients do not stem, as the members they attach through know them anyway.
 
 - **Draws.** Each member draws once for each writer, the first time it takes an entry of the writer into the stem,
-  and keeps the draw while the chain knows the writer (`StemRouter`). A writer it relays is diffused or relayed with
-  even odds: a diffuser floods a stem entry it receives, a relay passes it on. An exit relays its own writers always,
-  so to a successor an author and a relay look alike. A draw that lasts keeps a member that watches who floods a
-  writer's entries first from ruling members out over time.
+  and keeps the draw while the chain knows the writer (`StemRouter`). A writer not its own is diffused or relayed
+  with even odds: a diffuser floods a stem entry it receives, a relay passes it on. An exit relays its own writers
+  always, so to a successor an author and a relay look alike. A draw that lasts keeps a member that watches who floods
+  a writer's entries first from narrowing down the members over time.
 - **Successors.** A relayed writer gets a primary and a secondary successor among the streams to the other members
   of the group, and every entry of it goes to the primary. A relay draws outside the members the writer's entries
   came in from, the exit outside the two members the client of the session attached through: the first two member
