@@ -196,6 +196,7 @@ sent nothing to it for a minute. A destination whose address the policy refuses 
 | The other members of the group | That writers write and how much; which entries are likely openings or answers; that the entries of one exit writer belong to one session | The exit, the country, the destination |
 | The exit | The destination and, without TLS, what you send; the writer and the members your node uses | Your node's address |
 | Other clients on the chain | The sealed entries | All of the above |
+| Someone who watches an exit's links | That it answered an opening, as a packet of the smallest class leaves it for one member right after the opening arrives; there is no cover traffic | Your node's address |
 
 What the protocol still gives away:
 
@@ -205,10 +206,19 @@ What the protocol still gives away:
   entries to it for them, and passes them nothing first. When another member's copy comes in before that of one of
   them, the exit never recognises that one, and its entries for your sessions may go to it first: it then has that
   guess about the exit as well as your node's address.
+- **Dropped entries.** A successor that drops what it is passed can tell the author from a relay by who floods the
+  entry and when: the exit floods after 4 seconds plus an exponential wait with a mean of 4, a relay after 2 plus one
+  with a mean of 2. These timers keep sessions alive, not private.
+- **Stalled sessions.** When the stem of a session closes back at its exit, the relays on that cycle race their
+  timers for every entry, so the first to flood rotates over the cycle, and now and then it is the exit. In tests
+  about 7 in 100 sessions stall so in a group of 8, and each of their entries waits 2 to 6 seconds.
+- **Late stems.** The signed timestamp of an entry tells the next successor how long a stalled stem held it.
 - **Traffic.** There is a single hop: traffic does not pass from one shard group to another before it leaves.
   Members that compare notes over many entries, or watch their timing, can narrow down a busy exit. An attach
   member and the exit working together, or anyone who watches both ends of a session, can match them by timing and
   size.
+- **Sessions fail closed.** A session ends when its exit has no member left to pass its entries to, rather than
+  have the exit flood them itself. Your node is not told and closes the session once it goes idle.
 
 ## What to know before relying on it
 
