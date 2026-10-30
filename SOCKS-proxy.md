@@ -199,9 +199,10 @@ What the protocol still gives away:
 
 - **The first hop.** The member an exit passes its entries to first learns that the member it got them from is the
   exit or relays for it, a better guess than chance.
-- **The first answer.** The exit knows the members your node attaches through as the first to flood your writer's
-  entries to it. Until both have, its answer to the first opening of that writer may go to one of them first, which
-  then has that guess about the exit as well as your node's address.
+- **The members your node attaches through.** The exit takes the first two members that flood your writer's
+  entries to it for them, and passes them nothing first. When another member's copy comes in before that of one of
+  them, the exit never recognises that one, and its entries for your sessions may go to it first: it then has that
+  guess about the exit as well as your node's address.
 - **Traffic.** There is a single hop: traffic does not pass from one shard group to another before it leaves.
   Members that compare notes over many entries, or watch their timing, can narrow down a busy exit. An attach
   member and the exit working together, or anyone who watches both ends of a session, can match them by timing and
