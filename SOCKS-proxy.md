@@ -11,13 +11,13 @@ Browsers, `curl` and any other SOCKS5 client can use it without knowing of gridn
 
 ![One proxy session: the SOCKS client, the local node, the members of a shard group, the exit and the destination](images/socks-architecture.svg)
 
-The gridnodes are dealt into *shard groups* of a few members each, anew every epoch. The members of a group keep
-a few append-only *chains* in memory, and several clients share each chain. Your node joins a group that has
-gridnodes in the country you ask for, writes your traffic to a chain through one or two of its members and reads
-the answers from the same chain. For every session it draws the *exit* among the members of that group in that
-country, other than those it writes through: the exit resolves the destination, connects to it and sends what
-comes back through the chain. A session that its exit does not answer within five seconds turns to another member,
-up to three in all.
+The gridnodes are dealt into *shard groups* of a few members each, anew every epoch. The members of a group keep a
+few append-only *chains* in memory, and several clients share each chain. Your node joins a group that has gridnodes
+in the country you ask for, writes your traffic to a chain through one or two of its members and reads the answers
+from the same chain. For every session it draws the *exit* among the members of that group in that country, other
+than those it writes through: the exit resolves the destination, connects to it and sends what comes back through the
+chain. A session that its exit does not answer within five seconds turns to another member, up to three in all, and
+the first of them to answer carries it.
 
 What your node and the exit send each other is sealed with keys only the two of them hold, and nothing on the
 chain says which member is the exit or which country was asked for. The exit passes what it writes on to another

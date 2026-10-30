@@ -207,11 +207,13 @@ It passes over an opening stamped more than 15 seconds ago (the 5 seconds a clie
 more than 10 seconds ahead, and one it answered already: the record of answered openings keeps each for the
 retention of its chain and at least 25 seconds, 4096 at most.
 
-The client takes only an answer under its answer tag whose sealed writer id is the writer that posted it, so a copy
-under another writer completes nothing, and passes over one that does not complete, so the exit's own can still. It
-forgets its ephemeral key once the handshake is over or given up, and sends its `Connect` at once. An exit key that
-is no X25519 key, or one of low order, is passed over without using an attempt. An attempt left unanswered for 5
-seconds is posted again towards the next exit, up to 3 attempts; then the session closes `UNREACHABLE`.
+The client takes only an answer under the answer tag of one of its openings whose sealed writer id is the writer that
+posted it, so a copy under another writer completes nothing, and passes over one that does not complete, so the
+exit's own can still. The first answer completes the session, and the client sends its `Connect` at once. An exit key
+that is no X25519 key, or one of low order, is passed over without using an attempt. An attempt left unanswered for 5
+seconds is followed by one towards the next exit, up to 3 attempts; then the session closes `UNREACHABLE`. Each
+opening keeps its ephemeral key until it is answered or the session ends, so an answer the stem held up still
+completes the session. An exit that answers after another one did is sent `Close(DONE)` and lets its relay go.
 
 ### Sealing
 
@@ -257,7 +259,7 @@ feed that names a tag the session looks out for and on the drain of its chain.
 | `ClientSession` | Left when |
 | --- | --- |
 | `NEW` | The opening is posted; or no exit fits, and it closes |
-| `OPENING` | An answer completes the handshake; after 5 seconds a new attempt stays here, and after 3 attempts or with no exit left it closes |
+| `OPENING` | An answer to any of its openings completes the handshake; after 5 seconds a new attempt stays here, and after 3 attempts or with no exit left it closes |
 | `OPEN` | A `Close` or the idle limit |
 | `CLOSED` | Never |
 
