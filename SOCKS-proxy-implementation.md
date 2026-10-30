@@ -253,8 +253,8 @@ reply fails the stream: `REFUSED` as `0x02`, `UNREACHABLE` as `0x03`, `IDLE` as 
 
 ### States
 
-Each end closes after `sessionIdleSeconds` without traffic either way, and on a `Close`, on a gap in the peer's
-feed that names a tag the session looks out for and on the drain of its chain.
+Each end closes after `sessionIdleSeconds` without traffic either way, on a `Close`, on the drain of its chain and on
+a gap in the peer's feed: at the client any gap, at the exit one that names a tag the session looks out for.
 
 | `ClientSession` | Left when |
 | --- | --- |

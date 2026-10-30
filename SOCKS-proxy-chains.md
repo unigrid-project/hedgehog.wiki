@@ -91,9 +91,10 @@ timestamp, which the feed never saw, and a head with the end mark starts the fee
 
 Once a second `Chain.trim` drops the entries older than the retention window, and `expireGaps` gives up on a gap
 whose first waiting entry has aged past it, since every member has trimmed the missing entries by then. The feed
-skips past the entries that waited, or ends at the first of them that carries the end mark, and the `Gap` it
-reports names the writer, the skipped sequence numbers and the tags of the entries that waited. At either end, a
-session whose peer is that writer and that looks out for one of those tags closes `BROKEN`.
+skips past the entries that waited, or ends at the first of them that carries the end mark, and the `Gap` it reports
+names the writer, the skipped sequence numbers and the tags of the entries that waited. A client session whose exit
+is that writer closes `BROKEN`, as the exit writes each session as a writer of its own; at the exit, a session whose
+client is that writer closes so only when it looks out for one of those tags.
 
 In the same second the host forgets every feed whose last entry carries the end mark and is older than the
 retention window: its head and what the chain kept of it go, and its writer's place comes free. Whatever the writer
