@@ -1,7 +1,7 @@
 # Peer-to-peer network protocol
 
 > **After 0.0.8.** The `GRIDNODE` packet, gridnode announcements, the storage, ledger and chain packets, the
-> chain stream and the identifiers `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9` and `hedgehog-ledger/0.0.1` are on
+> chain stream and the identifiers `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9` and `hedgehog-ledger/0.0.2` are on
 > the `master` branch and not part of a release yet. Release 0.0.8 offers `hedgehog/0.0.4` and `gridspork/0.0.4`.
 
 Every Hedgehog node is both a client and a server: it keeps encrypted connections open to other nodes and
@@ -24,16 +24,16 @@ requests around. There is no central server; a new node needs only the six seed 
   them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list, but one
   an operator configured stays configured and is dialed again; a dropped node returns if a seed or another
   peer announces it again.
-- **Compatibility.** Both sides offer the protocol identifiers `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`,
+- **Compatibility.** Both sides offer the protocol identifiers `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`,
   `hedgehog/0.0.4` and `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger
-  offers `hedgehog-ledger/0.0.1` ahead of them. A node that shares none of them cannot connect, and the other
+  offers `hedgehog-ledger/0.0.2` ahead of them. A node that shares none of them cannot connect, and the other
   side logs that it is running an incompatible release. What the proxy and ledger identifiers tell a peer is
   on [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
 
 ## What nodes say to each other
 
 Twelve packet types are live on the main stream, six more on a connection that settled on the ledger
-protocol, and seven on the chain stream.
+protocol, and eight on the chain stream.
 
 | Group | Packets | Purpose |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ protocol, and seven on the chain stream.
 | Settings | `PUBLISH_SPORK` | Spread grid sporks, the signed network-wide settings (see [Grid sporks](Grid-sporks)) |
 | Storage | Seven packets, from `STORE_FRAGMENT` to `STORAGE_ACK` | Store, fetch, count and delete data fragments (see [Network storage](Network-storage)) |
 | Ledger | Six packets, from `LEDGER_TRANSACTION` to `LEDGER_BLOCK_BATCH` | Transactions, consensus, status and block sync of the [ledger](Ledger-networking) |
-| Chains | Seven packets, from `JOIN_CHAIN` to `LEAVE_CHAIN`, on the chain stream | The chains of the SOCKS proxy (see [SOCKS proxy chains](SOCKS-proxy-chains#chain-packets)) |
+| Chains | Eight packets, from `JOIN_CHAIN` to `CHAIN_STEM`, on the chain stream | The entries, heads and stem of the chains of the SOCKS proxy (see [SOCKS proxy chains](SOCKS-proxy-chains#chain-packets)) |
 
 The storage packets can travel in either direction, so whichever node dialed, either side can ask and
 either side can answer. Each request carries an id, and the reply is matched to it by id, stream and type.
@@ -52,7 +52,7 @@ sequenceDiagram
     participant A as Dialing node
     participant B as Remote node
 
-    A->>B: QUIC handshake (offers hedgehog-proxy/0.0.1, hedgehog/0.0.9, hedgehog/0.0.4, gridspork/0.0.4)
+    A->>B: QUIC handshake (offers hedgehog-proxy/0.0.2, hedgehog/0.0.9, hedgehog/0.0.4, gridspork/0.0.4)
     A->>B: Open one bidirectional stream
     A->>B: HELLO with the port A listens on
     Note over B: B records A as a known node
@@ -91,7 +91,8 @@ sequenceDiagram
   proxy protocol or the ledger protocol, see [Board keys on the wire](#board-keys-on-the-wire). The
   communication spork goes only over the proxy or the ledger protocol, and the ledger sporks only over the
   ledger protocol.
-- **Gridnodes.** Each gridnode signs an announcement of its address and status with its own key. A receiver
+- **Gridnodes.** Each gridnode signs an announcement of its address, its status and its sealing key with its
+  own key, see [Gridnode announcements on the wire](#gridnode-announcements-on-the-wire). A receiver
   accepts an entry only if the signature verifies, the timestamp is recent, and the entry is newer than the
   one it already has. It then forwards the entry to every peer except the sender. Entries that are not
   refreshed for 30 minutes expire.
@@ -115,12 +116,29 @@ a count above its cap before it reads what the count covers.
 
 A node of release 0.0.8 reads the two bytes of the type of a spork, and for a type it does not know it logs an
 error and leaves the rest of the frame unread, which it then reads on as more types. The board keys spork
-therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.1` or the ledger
+therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger
 protocol, none of which release 0.0.8 offers, and it is published before any other spork, as every other spork is
 judged by the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it
 must be upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
 moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes themselves are described in
 [Changing the board keys](Changing-the-board-keys).
+
+## Gridnode announcements on the wire
+
+A `GRIDNODE` packet (2030) holds one announcement, big-endian:
+
+| Field | Bytes |
+| --- | --- |
+| Status | 1: `ACTIVE` 1, `INACTIVE` 2 |
+| Timestamp | 8, Unix milliseconds |
+| Gridnode id | A u16 length, then 262: the gridnode's P-521 public key in hex |
+| Host | A u16 length, then at most 255 of UTF-8: the announced `host:port` |
+| Sealing key | 32: the X25519 public key a client seals a [SOCKS proxy](SOCKS-proxy-implementation#the-sealing-key) session to |
+| Signature | A u16 length, then at most 150 |
+
+The signature is ECDSA with SHA-512 under the gridnode key, over `hh-gridnode-v2` in ASCII, the id behind a u16
+length, the status (u8), the host behind a u16 length, the sealing key and the timestamp (u64). The sealing key is
+signed with the rest, so it is bound to the gridnode, and an announcement without one does not verify.
 
 ## Security
 
@@ -146,7 +164,7 @@ while the node remembers it. What arrives over REST is not counted against that 
 | Default port | `52883` (`--netport` or `-p`) |
 | Default bind address | `0.0.0.0` (`--nethost` or `-H`) |
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
-| Protocol identifiers | `hedgehog-proxy/0.0.1` first, then `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` ahead of them with a ledger |
+| Protocol identifiers | `hedgehog-proxy/0.0.2` first, then `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.2` ahead of them with a ledger |
 | Streams | The main stream; stream 4 for chain traffic over the proxy or the ledger protocol |
 | Frame | 8-byte header, magic `0xBABE`; the size cap depends on the packet type |
 | Spork frame | At most 16 MiB |
@@ -183,6 +201,7 @@ The [Architecture overview](Architecture-overview) shows where the network layer
 - `application/src/main/java/org/unigrid/hedgehog/model/network/ConnectionLimiter.java` caps the connections from one address
 - `application/src/main/java/org/unigrid/hedgehog/model/network/codec/FrameDecoder.java` bounds each frame by its packet type
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysEncoder.java` and `BoardKeysDecoder.java` are the wire form of the board keys chain
+- `application/src/main/java/org/unigrid/hedgehog/model/gridnode/GridnodeSignature.java` is what a gridnode announcement signs, and `model/network/codec/GridnodeEncoder.java` and `GridnodeDecoder.java` its wire form
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java` decides which peer each spork type may go to, and `SporkProtocol.java` whether the connection reads the board keys
 - `application/src/main/java/org/unigrid/hedgehog/model/network/PeerProtocol.java` tells whether a connection speaks the proxy, and `initializer/StreamRouter.java` sets up the main and the chain stream
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/` contains the handler for each packet
