@@ -183,7 +183,7 @@ goes by.
 
 **On the network.** A node publishes the board keys first, before the other sporks, to each peer every
 three minutes and whenever a connection comes up. The spork travels only over a connection that settled on
-`hedgehog/0.0.9`, `hedgehog-proxy/0.0.1` or the ledger protocol, as a node of 0.0.8 cannot read the type, see
+`hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger protocol, as a node of 0.0.8 cannot read the type, see
 [Peer-to-peer network protocol](Peer-to-peer-network-protocol#what-nodes-say-to-each-other). A node of
 0.0.8 refuses every spork signed by a key it does not know, so it must be upgraded before the board keys
 change. It cannot read a `spork.db` that holds a board keys spork either, and moves the file aside as

@@ -80,7 +80,7 @@ connection is closed. A body of any other path that is not complete within 30 se
 | Spork signing | On the machine of a board member; the node checks both signatures and the key never reaches it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
 | Data format | JSON; the wire form of a spork and the files of `/storage` in `application/octet-stream` |
-| Protocol names reported by `/version` | `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog-ledger/0.0.1` first with `--ledger` |
+| Protocol names reported by `/version` | `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog-ledger/0.0.2` first with `--ledger` |
 
 ## In the source
 

@@ -227,7 +227,7 @@ still sync the blocks it holds.
 
 The ledger uses the node's existing QUIC connections and the same port, 52883, with no ports or channels
 of its own. A connection speaks the ledger only if both ends settled on the protocol
-`hedgehog-ledger/0.0.1`, which a node started with `--ledger` offers first, ahead of the protocols every node
+`hedgehog-ledger/0.0.2`, which a node started with `--ledger` offers first, ahead of the protocols every node
 offers. A node without `--ledger`, or from an earlier release, settles on another protocol and is never
 treated as a ledger peer. There are six kinds of message: transaction, consensus, heartbeat, status, block
 request and block batch. The detail is on [Ledger networking](Ledger-networking).
@@ -304,7 +304,7 @@ sent by anyone: it comes from the sporks.
 | Blocks per sync request | 16 |
 | Log record header | 12 bytes: the length and two CRC32C checksums |
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
-| Protocol | `hedgehog-ledger/0.0.1`, on the QUIC port 52883, offered first and only with `--ledger` |
+| Protocol | `hedgehog-ledger/0.0.2`, on the QUIC port 52883, offered first and only with `--ledger` |
 | Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
 | Files | `blocks.log`, `ledger.lock` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
 

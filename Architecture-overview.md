@@ -89,7 +89,7 @@ and test tooling in [Build, testing and native image](Build-testing-and-native-i
 | Peer-to-peer port | 52883 over UDP, bound to all interfaces (`-p`, `-H`) |
 | REST port | 52884 over HTTPS, bound to `localhost` (`-r`, `-R`) |
 | Seed hosts | `seed1` to `seed6` at `unigrid.org`; `--no-seeds` turns them off |
-| Wire protocols | `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, with `hedgehog-ledger/0.0.1` first on a ledger node |
+| Wire protocols | `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, with `hedgehog-ledger/0.0.2` first on a ledger node |
 | Change signed by one key | Expires after 60 minutes unless a second key co-signs it |
 | Gridnode announcement | Renewed every 5 minutes |
 | Storage sizes | 1 MiB chunks cut into 64 KiB fragments, the storage spork defaults |

@@ -30,8 +30,8 @@ status stays `failed` until the next download.
 ## GET /version
 
 Answers 200 with `version`, the version of the program, and `protocols`, the protocol names the node offers its
-peers, in the order it offers them: `hedgehog-ledger/0.0.1` when the node runs the ledger, then
-`hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`. See
+peers, in the order it offers them: `hedgehog-ledger/0.0.2` when the node runs the ledger, then
+`hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`. See
 [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
 ## POST /stop

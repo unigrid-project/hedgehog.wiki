@@ -202,9 +202,9 @@ node, cancels the timers and completes `closed()`; a caller waits for it before 
 The `application` module carries the ledger's traffic over the existing P2P stack. The ledger rides on the
 same UDP port and the same QUIC connections as the other protocols, 52883 by default.
 
-- **The protocol.** With `--ledger`, `Network.getProtocols()` lists `hedgehog-ledger/0.0.1`,
-  `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, in that order, and the
-  server and the client add the ledger pipeline. Without it the list starts at `hedgehog-proxy/0.0.1`, and the
+- **The protocol.** With `--ledger`, `Network.getProtocols()` lists `hedgehog-ledger/0.0.2`,
+  `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, in that order, and the
+  server and the client add the ledger pipeline. Without it the list starts at `hedgehog-proxy/0.0.2`, and the
   node offers no ledger and installs no ledger pipeline. A stream carries the ledger only if its connection
   settled on the first:
   `LedgerProtocol` reads the answer once per connection and does not cache a connection that has not
