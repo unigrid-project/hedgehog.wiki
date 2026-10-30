@@ -118,10 +118,11 @@ takes effect at the next start.
 A connection that asks for a country fails with reply `0x03` when no database is loaded, or when no shard group has
 an active gridnode in that country.
 
-Your node chooses the group and the exit itself. A group is drawn with a weight of its members in the country, so
-one with more of them is chosen more often, and the exit at random among those members. The country rests on the
-address a gridnode announces: an exit that has that address on its own host connects from it, but one behind NAT
-connects from another.
+Your node chooses the group and the exit itself. A group is drawn with a weight of its members in the country, so one
+with more of them is chosen more often, and the exit at random among those members. The country rests on the address
+a gridnode announces: an exit that has that address on its own host connects from it, but one behind NAT connects
+from another. A gridnode logs at INFO as it starts when its announced address is none of its host's, as behind 1:1
+NAT, or a loopback one, from which its exit reaches no public destination.
 
 ## Using it from a client
 
