@@ -78,7 +78,7 @@ is done. The country of `--socks-country`, if any, is set on the channel first.
   resolvers read such names as addresses. Trailing dots do not hide the number. Anything else gets `0x08`.
 
 The client gets one [reply](SOCKS-proxy#replies). Every reply but that of a `UDP ASSOCIATE` that succeeded names
-`0.0.0.0:0`, whatever the exit sent.
+`0.0.0.0:0`.
 
 ## Tunnel and pacing
 
@@ -240,7 +240,7 @@ u16 port.
 | Type | After the type | Meaning |
 | --- | --- | --- |
 | 1 `Connect` | Command (u8), address | `CONNECT` (1) or `UDP_ASSOCIATE` (3) |
-| 2 `Connected` | Status (u8, 0 to 8), address | The exit's SOCKS5 reply, with its bound address or `0.0.0.0:0` |
+| 2 `Connected` | Status (u8, 0 to 8), address | The exit's SOCKS5 reply; the address is always `0.0.0.0:0`, as where the exit connects from would point at it |
 | 3 `Data` | Bytes | TCP bytes, in order |
 | 4 `Datagram` | Address, bytes | The destination from the client, the source towards it |
 | 5 `Close` | Reason (u8) | `DONE` 0, `IDLE` 1, `REFUSED` 2, `UNREACHABLE` 3, `BROKEN` 4 |
@@ -292,12 +292,11 @@ drains: it holds no place among the relays, and at most 256 drain at once, beyon
 once with what waited. A draining relay goes once all it wrote came back by flood, or after the retention of its
 chain, as what waited longer would be refused as too old.
 
-**Streams.** On `Connect(CONNECT)` the relay checks the `CONNECT` flag of the spork it accepted the session under
-and admits the destination. A name is looked up on a pool of 32 threads with a queue of 256, and a full pool
-answers `0x01`; an IP literal skips the pool. `NettyExitConnector` tries up to 8 admitted addresses, one after the
-other, for 10 seconds each. A failure maps to `0x06` for a timeout, `0x04` for no route or no address left to try,
-`0x05` for a refusal, `0x03` for any other socket error and `0x01` otherwise. Success answers `Connected(SUCCESS)`
-with the exit's own end as the bound address, which the client's node does not pass on.
+**Streams.** On `Connect(CONNECT)` the relay checks the `CONNECT` flag of the spork it accepted the session under and
+admits the destination. A name is looked up on a pool of 32 threads with a queue of 256, and a full pool answers
+`0x01`; an IP literal skips the pool. `NettyExitConnector` tries up to 8 admitted addresses, one after the other, for
+10 seconds each. A failure maps to `0x06` for a timeout, `0x04` for no route or no address left to try, `0x05` for a
+refusal, `0x03` for any other socket error and `0x01` otherwise. Success answers `Connected(SUCCESS, 0.0.0.0:0)`.
 
 The relay reads the destination only while its outbox can write, which it learns once a second. It closes `BROKEN`
 when more than 64 full `Data` messages wait for a slow destination, and answers the destination's close with
