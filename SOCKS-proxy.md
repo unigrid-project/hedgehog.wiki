@@ -86,7 +86,7 @@ the groups and chains anew at once, and the sessions an exit relays on a chain w
 | `reorganizePeriodSeconds` | 3600 | 60 to 4294967295 | Length of an epoch, after which the groups and chains are dealt anew |
 | `chainsPerGroup` | 4 | 1 to 65535 | Chains each group hosts. A client is placed on the one with the fewest clients |
 | `clientsPerChain` | 16 | 1 to 65535 | Clients a chain takes |
-| `chainCapacityBytes` | 33554432 (32 MiB) | `maxEntryBytes` to 4294967295 | Memory a chain may hold. While a chain is full, the TCP connections on it wait and the UDP datagrams a client sends are dropped |
+| `chainCapacityBytes` | 33554432 (32 MiB) | 4 × `maxEntryBytes`, and at least 32768, to 4294967295 | Memory a chain may hold. While a chain is full, the TCP connections on it wait and the UDP datagrams a client sends are dropped |
 | `retentionSeconds` | 30 | 1 to 65535 | How long entries stay on a chain |
 | `maxEntryBytes` | 16384 (16 KiB) | 1024 to 1048576 | Largest entry, its overhead included. A UDP datagram travels in one entry, so this also bounds a datagram |
 | `sessionIdleSeconds` | 300 | 1 to 65535 | A session, TCP or UDP, without traffic for this long is closed |

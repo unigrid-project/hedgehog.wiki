@@ -49,11 +49,11 @@ the chain traffic between nodes. `MmdbCountryLookup` reads the database with the
 | 22 | 2 | `communicationFlags` |
 | 24 | 8 | Reserved, zero |
 
-`CommunicationSpork.SporkData.validate` enforces the bounds, which are those of the wire widths, through
-`SporkContent`. `cli` checks the data before it signs, and `POST /gridspork/wire` answers 400 with the message. A
-spork that comes in from a peer is not held to the bounds, but `ChainProducer` treats a stored one that fails them as
-no spork, so the proxy stays off. `SporkRecipients` sends the spork, from the periodic publish, a relay or the REST
-interface, only over a connection for which `PeerProtocol.speaksProxy` holds.
+`CommunicationSpork.SporkData.validate` enforces the bounds through `SporkContent`. `cli` checks the data before it
+signs, and `POST /gridspork/wire` answers 400 with the message. A spork that comes in from a peer is not held to the
+bounds, but `ChainProducer` treats a stored one that fails them as no spork, so the proxy stays off.
+`SporkRecipients` sends the spork, from the periodic publish, a relay or the REST interface, only over a connection
+for which `PeerProtocol.speaksProxy` holds.
 
 ## SOCKS5 front end
 
