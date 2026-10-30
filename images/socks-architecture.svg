@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="sans-serif" role="img" aria-labelledby="title desc">
 	<title id="title">One session through the SOCKS5 proxy</title>
-	<desc id="desc">A SOCKS client such as curl or a browser talks SOCKS5 to the local node. There SocksServer hands the connection to ChainTunnel and its ClientSession, which write to and read from the chain replica that ChainHost follows. The local node attaches over QUIC stream 4 to two members of a shard group, whose members keep chains c0 to c3 and flood entries to each other. One member is the exit and talks TCP or UDP to the destination.</desc>
+	<desc id="desc">A SOCKS client such as curl or a browser talks SOCKS5 to the local node. There SocksServer hands the connection to ChainTunnel and its ClientSession, which write to and read from the chain replica that ChainHost follows. The local node attaches over QUIC stream 4 to two members of a shard group, whose members keep chains c0 to c3, pass the entries of the exit on along a stem and flood entries to each other. One member, chosen per session in the asked country, is the exit and talks TCP or UDP to the destination.</desc>
 	<defs>
 		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
 			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
@@ -19,7 +19,7 @@
 
 	<rect x="0" y="0" width="960" height="500" fill="#f8f9fb"/>
 	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">One proxy session</text>
-	<text x="32" y="66" font-size="13" fill="#3d4a57">A client's traffic goes to the members of one shard group. One member, chosen per session, is the exit.</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">A client's traffic goes to the members of one shard group. One member, chosen per session in the asked country, is the exit.</text>
 
 	<rect x="184" y="96" width="192" height="298" rx="10" fill="#e6eef8" stroke="#3b6ea8" stroke-width="1.5"/>
 	<text x="198" y="120" font-size="15" font-weight="bold" fill="#1f2933">Local node</text>
@@ -83,8 +83,8 @@
 		<line x1="32" y1="426" x2="72" y2="426" stroke="#4a5560" stroke-width="2" marker-end="url(#head)"/>
 		<text x="82" y="430">SOCKS5, QUIC stream 4, TCP and UDP</text>
 		<line x1="400" y1="426" x2="440" y2="426" stroke="#3d8b5a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#green)"/>
-		<text x="450" y="430">entries flooded between members</text>
+		<text x="450" y="430">entries stemmed, then flooded between members</text>
 		<text x="32" y="462" fill="#3d4a57">The local node attaches a writer to a chain at two members and follows the chain through them.</text>
-		<text x="32" y="482" fill="#3d4a57">The members flood entries to each other and reconcile once a second.</text>
+		<text x="32" y="482" fill="#3d4a57">The exit passes its entries along a stem; the members flood entries to each other and reconcile once a second.</text>
 	</g>
 </svg>

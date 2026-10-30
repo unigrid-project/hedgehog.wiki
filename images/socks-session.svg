@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="sans-serif" role="img" aria-labelledby="title desc">
 	<title id="title">A CONNECT session through the SOCKS5 proxy</title>
-	<desc id="desc">The client node sends JOIN_CHAIN to the attached members, which answer JOIN_REPLY with the heads. The client node posts OPEN with its key and the exit's id; the exit member answers ACCEPT with its key and the confirmation. The client sends Connect with CONNECT and host and port; the exit applies its policy and connects to the destination, then answers Connected with SUCCESS and the bound address. Data flows both ways between client and exit, and bytes between exit and destination. The exit ends with Close DONE. Every entry passes through the members, and the messages after ACCEPT are SEALED entries.</desc>
+	<desc id="desc">The client node sends JOIN_CHAIN to the attached members, which answer JOIN_REPLY with the heads. The client node posts the opening of a Noise NK handshake, -> e, es, sealed to the exit's sealing key; the exit member posts the answer, &lt;- e, ee, which names its writer. The client sends Connect with CONNECT and host and port; the exit applies its policy and connects to the destination, then answers Connected with SUCCESS. Data flows both ways between client and exit, and bytes between exit and destination. The exit ends with Close DONE. Every entry passes through the members, and every entry is sealed and padded to a size class.</desc>
 	<defs>
 		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
 			<path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/>
@@ -13,7 +13,7 @@
 
 	<rect x="0" y="0" width="960" height="600" fill="#f8f9fb"/>
 	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">A CONNECT session</text>
-	<text x="32" y="66" font-size="13" fill="#3d4a57">A session lives on one chain under one fingerprint; the client node joins that chain first.</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">A session lives on one chain; the client node joins that chain first.</text>
 
 	<rect x="28" y="318" width="640" height="204" rx="10" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
 
@@ -59,11 +59,11 @@
 	<g font-size="12" fill="#1f2933" text-anchor="middle">
 		<text x="245" y="160" font-weight="bold">JOIN_CHAIN</text>
 		<text x="245" y="198"><tspan font-weight="bold">JOIN_REPLY</tspan>, heads</text>
-		<text x="245" y="246"><tspan font-weight="bold">OPEN</tspan>: client key, exit id</text>
-		<text x="495" y="286"><tspan font-weight="bold">ACCEPT</tspan>: exit key, confirmation</text>
+		<text x="245" y="246"><tspan font-weight="bold">Opening</tspan> (-&gt; e, es)</text>
+		<text x="495" y="286"><tspan font-weight="bold">Answer</tspan> (&lt;- e, ee), exit writer</text>
 		<text x="245" y="336"><tspan font-weight="bold">Connect</tspan>(CONNECT, host:port)</text>
 		<text x="740" y="374">policy, connect</text>
-		<text x="495" y="412"><tspan font-weight="bold">Connected</tspan>(SUCCESS, bound)</text>
+		<text x="495" y="412"><tspan font-weight="bold">Connected</tspan>(SUCCESS)</text>
 		<text x="245" y="452" font-weight="bold">Data</text>
 		<text x="740" y="452">bytes</text>
 		<text x="495" y="492"><tspan font-weight="bold">Close</tspan>(DONE)</text>
@@ -71,7 +71,7 @@
 
 	<g font-size="13" fill="#1f2933">
 		<rect x="32" y="558" width="40" height="16" rx="4" fill="#e7f2ea" stroke="#3d8b5a" stroke-width="1.5"/>
-		<text x="82" y="571">messages after ACCEPT are SEALED entries</text>
+		<text x="82" y="571">every entry is sealed and padded to a size class</text>
 		<circle cx="470" cy="566" r="4.5" fill="#3d8b5a"/>
 		<text x="484" y="571">the entry passes through the attached members</text>
 	</g>
