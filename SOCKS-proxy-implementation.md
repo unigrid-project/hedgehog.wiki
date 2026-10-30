@@ -68,7 +68,7 @@ is done. The country of `--socks-country`, if any, is set on the channel first.
   only `NO AUTH` gets `0x00`, and the two username stages leave the pipeline; any other gets `0xFF` and a close.
 - **Username.** `SocksPasswordHandler` reads the username through `Country.of`: two ASCII letters that
   `Locale.getISOCountries()` holds in upper case set the country of the connection, an empty one leaves the default.
-  Any other gets status 1 and a close. The password is not read.
+  Any other gets status `0xFF` and a close. The password is not read.
 - **Deadline.** `HandshakeTimeout` closes a connection that has sent no command 10 seconds after it opened.
 - **Read failures.** `QuietClose` closes a connection whose read failed and logs only the class of the failure.
 - **Command.** `SocksCommandHandler` stops reads at the command. For `CONNECT` it holds bytes the client sends
