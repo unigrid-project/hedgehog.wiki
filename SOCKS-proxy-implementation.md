@@ -137,10 +137,11 @@ without a readable database uses `CountryLookup.NONE`, which places no gridnode 
   member is asked.
 - The node holds at most 4 attachments (`MAX_ATTACHMENTS`), one for each group drawn. A country keeps the one it
   was given while that is under way or in use; past four, it takes the joined group with the most members there.
-- The members the node holds an open stream to are taken in a random order, and the first two are the pair it
-  would attach through, whatever their country. When they hold every candidate exit of the group in the country,
-  the group is passed over before either is asked, as two members asked and then left without a session would
-  learn that the country is theirs.
+- The members the node holds an open stream to are taken in a random order, and the first two are the pair it would
+  attach through, whatever their country. When they hold every candidate exit of the group in the country, the group
+  is passed over before either is asked, as two members asked and then left without a session would learn that the
+  country is theirs. When that passes over every group drawn, the attachment fails with a message that says so and
+  names no country, and the session closes `UNREACHABLE`.
 - With a fresh `WriterKey` the node sends `JOIN_CHAIN` without a chain id to the first. A `JOINED` reply must name a
   chain of the group, and the node follows that chain and asks the second member for it as a spare path. A refusal,
   or no reply within 10 seconds (`PendingRequests.TIMEOUT`), passes the group over for the next draw. How a member
