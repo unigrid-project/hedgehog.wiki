@@ -95,7 +95,7 @@ the node.
 | 52883, UDP | Other nodes, over QUIC | Allow inbound traffic if you want others to connect to you |
 | 52884, TCP | The REST interface | Leave it on `localhost`, the default |
 | 52885, TCP | The [S3 endpoint](S3-endpoint), on by default, *after 0.0.8* | Leave it on `localhost`, the default |
-| `--socks-port`, TCP, off by default | The [SOCKS proxy](SOCKS-proxy), *after 0.0.8*; each UDP association gets a port of its own on the same address | Leave it on `127.0.0.1`, the default, as it asks for no credentials |
+| `--socks-port`, TCP, off by default | The [SOCKS proxy](SOCKS-proxy), *after 0.0.8*; each UDP association gets a port of its own on the same address | Leave it on `127.0.0.1`, the default, as it checks no credentials |
 
 The REST interface controls the node and its certificate is not verified by clients, so do not expose it
 beyond the machine, see [REST interface](REST-interface). Change the ports with `--netport`, `--restport` and
@@ -116,7 +116,7 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-G`, `--gridnode` | not a gridnode | Run as a gridnode with the key pair in this file, as `util key-generate` prints it, see [REST: gridnode](REST-gridnode); *after 0.0.8* |
 | `--announce-address` | the bind address | The `host:port` other nodes reach this gridnode on; *after 0.0.8* |
 | `--no-s3`, `--s3host`, `--s3port` and more | on, `localhost`, `52885` | The S3 endpoint, see [S3 endpoint](S3-endpoint#options); *after 0.0.8* |
-| `--socks-host`, `--socks-port` | `127.0.0.1`, `0` (off) | The SOCKS proxy, see [SOCKS proxy](SOCKS-proxy#turning-it-on); *after 0.0.8* |
+| `--socks-host`, `--socks-port`, `--socks-country`, `--socks-geoip` | `127.0.0.1`, `0` (off), any country, `geoip/country.mmdb` in the data directory | The SOCKS proxy, see [SOCKS proxy](SOCKS-proxy#turning-it-on); *after 0.0.8* |
 | `-R`, `--resthost` | `localhost` | Address the REST interface binds to |
 | `-r`, `--restport` | `52884` | REST port |
 | `--resttoken` | see below | Bearer token every REST request must carry |
@@ -147,6 +147,8 @@ The command line is the whole configuration.
 | `board-keys-<16 hex of the root>.seen` | The longest chain of board keys that a command on this machine verified, see [Changing the board keys](Changing-the-board-keys#the-record-of-the-longest-chain); *after 0.0.8* |
 | `board-keys-<16 hex of the root>.seen.lock` | Held while a command reads or writes the record beside it; *after 0.0.8* |
 | `rest.token` | The REST token, readable only by its owner |
+| `gridnode-sealing.key` | The key a gridnode opens SOCKS proxy sessions with, made on its first start, readable only by its owner; *after 0.0.8* |
+| `geoip/country.mmdb` | A GeoIP country database you put there, which the [SOCKS proxy](SOCKS-proxy#choosing-the-country) finds the countries of gridnodes in; *after 0.0.8* |
 | `ledger/` | The block log and sign state of the ledger, a folder for each chain, see [Running a ledger node](Running-a-ledger-node#where-the-files-are); *after 0.0.8* |
 | `s3data/` | Buckets and objects of the local S3-compatible store of release 0.0.8 |
 | `s3/` | The index journal and root, the cache and the access keys of the S3 endpoint, see [S3 endpoint](S3-endpoint#files); *after 0.0.8*, in place of `s3data/` |
@@ -222,7 +224,7 @@ releases is gone: use the jar there.
 ## Upgrading from 0.0.8
 
 Nodes of 0.0.8 and 0.0.9 talk over `hedgehog/0.0.4`, but the board keys spork travels only to a peer that
-agreed on `hedgehog-proxy/0.0.1`, `hedgehog/0.0.9` or the ledger protocol, and the communication and ledger
+agreed on `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9` or the ledger protocol, and the communication and ledger
 sporks never reach a 0.0.8 node. A 0.0.8 node refuses every spork signed by a key it
 does not know, so every node must be upgraded before the board keys change. It also cannot read a
 `spork.db` that holds a board keys spork: it moves the file aside as `spork.db.unreadable-<epoch seconds>`
