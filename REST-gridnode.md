@@ -6,7 +6,8 @@ node knows and tell the collateral required for the number of active ones. They 
 signed with the gridnode key that the daemon was given with `--gridnode` and sent to the peers.
 
 A gridnode has `status` (`ACTIVE` or `INACTIVE`), `id`, the public key of the gridnode, `hostName`, the address it
-announces, and `timestamp`, in Unix milliseconds. The signature is kept out of the answer.
+announces, `sealingKey`, the [SOCKS proxy](SOCKS-proxy-implementation#the-sealing-key) key in hex, and `timestamp`,
+in Unix milliseconds. The signature is kept out of the answer.
 
 > **After 0.0.8.** These endpoints are on the `master` branch and not part of a release yet.
 
