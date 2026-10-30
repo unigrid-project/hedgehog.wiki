@@ -20,7 +20,7 @@ depends on no other Hedgehog module, only on Netty (with its SOCKS codec), Bounc
 | `proxy/session` | `ClientSession`, `Session`, `NoiseNk`, `Tags`, `SealingCipher`, `SealedCodec`, `ExitSelector`, `ExitCandidate`, `SocksAddress`, `DestinationPolicy` |
 | `proxy/exit` | `ExitRelay`, `NettyExitConnector`, `NettyUdpConnector`, `AddressFamily`, `DatagramRelay`, `DatagramDestinations`, `Target` |
 | `application`, `server/socks` | `SocksServer`, `ConnectionLimit` |
-| `application`, `service/chain` | `ChainHost`, `HostedChain`, `ChainClient`, `ChainAttachment`, `ClientSessions`, `ChainTunnel`, `ChainExit`, `ChainOutbox`, `StemRouter`, `StemEmbargo`, `WriterPauses`, `StreamBudgets`, `ExitContexts` |
+| `application`, `service/chain` | `ChainHost`, `HostedChain`, `ChainClient`, `ChainAttachment`, `ClientSessions`, `ChainTunnel`, `ChainExit`, `ChainOutbox`, `StemRouter`, `StemEmbargo`, `StemStalls`, `WriterPauses`, `StreamBudgets`, `ExitContexts` |
 | `application`, `model/geo` | `CountryLookup`, `MmdbCountryLookup`, `HostLiteral` |
 | `application`, `model/gridnode` | `SealingKeyFile`, `SealingKey`, `GridnodeSignature` |
 
@@ -329,30 +329,44 @@ What an exit writes travels a stem first, as in Dandelion++ (Fanti et al., 2018)
 member in `CHAIN_STEM` packets before any member floods it, so the first member to flood an entry is seldom its
 author. Clients do not stem, as the members they attach through know them anyway.
 
-- **Modes.** For each chain and each period of one minute, every member is at random a relay or a diffuser, with
-  even odds (`StemRouter`). A diffuser floods a stem entry it receives; a relay passes it on. An exit stems its own
-  entries whatever its mode, so to a successor an author and a relay look alike.
-- **Successors.** Each member draws two successors per chain and period among its streams to the other members of
-  the group, and sends every entry of one writer in the period to the same one. The exit avoids the two members the
-  client of the session attached through: the first two member streams that flooded the client writer's entries to
-  it. A writer for which both drawn successors are avoided or gone goes to another member for the period. A relay
-  never passes an entry back to the stream it came on. Past 4096 writers in a period, a writer is routed by a keyed
-  hash of its id instead of a stored route.
+- **Draws.** Each member draws once for each writer, the first time it takes an entry of the writer into the stem,
+  and keeps the draw while the chain knows the writer (`StemRouter`). A writer it relays is diffused or relayed with
+  even odds: a diffuser floods a stem entry it receives, a relay passes it on. An exit relays its own writers always,
+  so to a successor an author and a relay look alike. A draw that lasts keeps a member that watches who floods a
+  writer's entries first from ruling members out over time.
+- **Successors.** A relayed writer gets a primary and a secondary successor among the streams to the other members
+  of the group, and every entry of it goes to the primary. A relay draws outside the members the writer's entries
+  came in from, the exit outside the two members the client of the session attached through: the first two member
+  streams that flooded the client writer's entries to it. Members count by their gridnode id, so one that comes back
+  on a new stream is the same member, and none is drawn twice for one writer.
+- **Moves.** A refusal or a round moves the writer to its secondary, once for its life, at the author and at a relay
+  alike. On `ENTRY_REFUSED` with `FULL` for an entry it stemmed, a member sends what it holds of that writer from the
+  refused sequence number on, of what went to the refuser, to the secondary, unless one of those entries came from
+  there; a refusal after the move only drops the route that refused. A successor that closes, leaves the group or,
+  at the exit, turns out to be an attach member leaves the writer to the other one, which is no move. Only once both
+  are gone is a member drawn in their place, at most twice for each writer.
+- **Rounds.** An entry that comes back from a stream other than one it was passed to or came in on has come round
+  the stem. A relay floods it at once, which ends the round and tells nothing of the exit, as a relay is never the
+  author; the author leaves it to the shorter timers of the relays. One that comes back from a member it was passed
+  to is left to the timers and moves nothing, and one the member it came from sends again is dropped as a duplicate.
+- **Cap.** A member keeps a draw for at most 4096 writers it relays, as many as a chain takes. A writer past them is
+  routed by a keyed hash of its id, which gives its mode and its successor among the members other than the one it
+  came from, and nothing moves it. The exit's own writers count against no cap.
 - **Checks.** `CHAIN_STEM` is taken only from the member streams of a chain the node hosts, and counts against the
   same entry budget as `CHAIN_ENTRY`. Each entry is checked as a flooded one would be, signature included, without
   being appended; only one the chain would take, or hold past a gap, goes on.
 - **Embargo.** Every member that handles a stem entry, the author too, holds it in `StemEmbargo` until it comes
   back by flood. A relay waits 2 seconds plus an exponential wait with a mean of 2 seconds, the author 4 plus one
-  with a mean of 4, so a lost entry is almost always flooded by a relay first. A member whose timer fires floods the
-  entry itself; the author keeps its own held under a new timer until they come back.
-- **Loops.** An entry that comes round the stem to a relay that holds it already is flooded at once, which ends the
-  round and tells nothing of the exit, as a relay is never the author. The author leaves it to the shorter timers
-  of the relays, and so does a relay that gets it back from a member it passed it to.
-- **Refusals.** A member that gets `ENTRY_REFUSED` with `FULL` for an entry it stemmed does the same whether it is
-  the author or a relay: what it holds of that writer from the refused sequence number on, of what went to the
-  refuser, goes to its other drawn successor, unless one of those entries came from there. It moves a writer once a
-  period, the refuser gets nothing more of that writer for the period, and with no successor left the entries wait
-  for their timers.
+  with a mean of 4, so a lost entry is almost always flooded by a relay first. At its deadline a relay floods what
+  it passed on and did not get back, and what waits because its route is the stream it came in on. The author floods
+  its own that it passed on and keeps them held under a new timer until they come back.
+- **Stalls.** A route whose stream takes no writes is skipped and stays the route: what it did not take waits and
+  goes to it as soon as it takes writes again (`StemStalls`). At the deadline of an entry that never left, the
+  writer moves off a route that stalled, one that took no writes for the whole wait or on which the entry missed two
+  deadlines, its write there on its way or not. A stalled route counts as gone. A relay floods what never left only
+  with no successor left, as for a writer routed by the hash once its route stalls. An exit whose writer has no
+  successor left ends the outbox of the writer, and with it the session, rather than flood an entry of its own that
+  never left, as the first to flood it would be its author.
 - **Back-pressure.** The exit appends its own entries to its replica, reports them in its heads and serves them in
   reconcile only once they came back by flood. Before it stems one, `HostedChain.holdOwn` checks that the replica
   would take it, counting what the stem holds of its own; otherwise the outbox waits, as for `FULL`.
