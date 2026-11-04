@@ -3,6 +3,8 @@
 > **After 0.0.8.** The `GRIDNODE` packet, gridnode announcements, the storage, ledger and chain packets, the
 > chain stream and the identifiers `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9` and `hedgehog-ledger/0.0.2` are on
 > the `master` branch and not part of a release yet. Release 0.0.8 offers `hedgehog/0.0.4` and `gridspork/0.0.4`.
+> Release 0.0.9 adds `hedgehog/0.0.9`, and carries the rest only with the hidden `--preview` switch, see
+> [Stages a node carries](#stages-a-node-carries).
 
 Every Hedgehog node is both a client and a server: it keeps encrypted connections open to other nodes and
 uses them to find more peers, agree on network-wide settings, advertise gridnodes and move storage
@@ -12,8 +14,9 @@ requests around. There is no central server; a new node needs only the six seed 
 
 - **Transport.** Nodes talk QUIC, an encrypted protocol that runs over UDP. The dialing node opens one
   bidirectional stream, the main stream, and everything between two nodes travels on it in both directions.
-  When the connection settled on the proxy or the ledger protocol it also opens a second, stream 4, for the
-  chain traffic of the [SOCKS proxy](SOCKS-proxy-chains#chain-packets). A connection allows at most 16
+  When the connection settled on the proxy or the ledger protocol, which only nodes run with `--preview`
+  offer, it also opens a second, stream 4, for the chain traffic of the
+  [SOCKS proxy](SOCKS-proxy-chains#chain-packets). A connection allows at most 16
   streams and 16 MiB in flight on the connection and on each stream; it is closed after 15 minutes without
   traffic, and a dial that takes more than 2 seconds fails. A node that stops closes every connection, those
   its peers dialed included.
@@ -24,16 +27,18 @@ requests around. There is no central server; a new node needs only the six seed 
   them and keeps dialing the peers it knows. A node that cannot be reached is dropped from the list, but one
   an operator configured stays configured and is dialed again; a dropped node returns if a seed or another
   peer announces it again.
-- **Compatibility.** Both sides offer the protocol identifiers `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`,
-  `hedgehog/0.0.4` and `gridspork/0.0.4` during the handshake, in that order; a node that runs a ledger
-  offers `hedgehog-ledger/0.0.2` ahead of them. A node that shares none of them cannot connect, and the other
-  side logs that it is running an incompatible release. What the proxy and ledger identifiers tell a peer is
-  on [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
+- **Compatibility.** Both sides offer the protocol identifiers `hedgehog/0.0.9`, `hedgehog/0.0.4` and
+  `gridspork/0.0.4` during the handshake, in that order; a node run with `--preview` offers
+  `hedgehog-proxy/0.0.2` ahead of them, and one that also runs a ledger `hedgehog-ledger/0.0.2` ahead of
+  that. A node that shares none of them cannot connect, and the other side logs that it is running an
+  incompatible release. What the proxy and ledger identifiers tell a peer is on
+  [SOCKS proxy](SOCKS-proxy#peers-and-protocol-versions).
 
 ## What nodes say to each other
 
-Twelve packet types are live on the main stream, six more on a connection that settled on the ledger
-protocol, and eight on the chain stream.
+Twelve packet types are live on the main stream of a node run with `--preview`, six more on a connection
+that settled on the ledger protocol, and eight on the chain stream. A node run without it takes four:
+`HELLO`, `PING`, `PUBLISH_PEERS` and `PUBLISH_SPORK`.
 
 | Group | Packets | Purpose |
 | --- | --- | --- |
@@ -52,17 +57,32 @@ sequenceDiagram
     participant A as Dialing node
     participant B as Remote node
 
-    A->>B: QUIC handshake (offers hedgehog-proxy/0.0.2, hedgehog/0.0.9, hedgehog/0.0.4, gridspork/0.0.4)
+    A->>B: QUIC handshake (offers hedgehog/0.0.9, hedgehog/0.0.4, gridspork/0.0.4)
     A->>B: Open one bidirectional stream
     A->>B: HELLO with the port A listens on
     Note over B: B records A as a known node
     A->>B: Board keys, other stored sporks, held proposals
     B->>A: Board keys, other stored sporks, held proposals
     loop while connected
-        A-->>B: PING, PUBLISH_PEERS, PUBLISH_SPORK, GRIDNODE
-        B-->>A: PING, PUBLISH_PEERS, PUBLISH_SPORK, GRIDNODE
+        A-->>B: PING, PUBLISH_PEERS, PUBLISH_SPORK, and GRIDNODE with preview
+        B-->>A: PING, PUBLISH_PEERS, PUBLISH_SPORK, and GRIDNODE with preview
     end
 ```
+
+## Stages a node carries
+
+What a node takes on the main stream follows from the protocols it offers. Every node carries the presence,
+topology and settings stages, except for the `GRIDNODE` packet. Only a node run with `--preview` offers
+`hedgehog-proxy/0.0.2`, and only such a node carries the gridnode and storage stages and announces
+gridnodes; one that also runs `--ledger` offers `hedgehog-ledger/0.0.2` and carries the ledger stages. A
+node run without `--preview` never settles on a connection that takes chain traffic, so it opens no chain
+stream, and a second stream that a peer opens goes to the main pipeline.
+
+Both ends close the main pipeline with `UnclaimedFrameHandler`. A decoder hands a frame it does not own on as
+it is, so a frame that no stage takes, such as `ASK_PEERS`, `ASK_NODE_DETAILS` or a packet of a stage the node
+does without, is dropped there rather than run into the frame behind it. The frame decoder of the main stream
+still bounds every type by its own size table, in which a chain packet holds nothing, so a chain packet on any
+stream but stream 4 closes that stream.
 
 ## How the network stays in sync
 
@@ -87,10 +107,12 @@ sequenceDiagram
   clock is dropped, as is one whose head does not take the place of the stored spork. A proposal with one
   signature is held only when it was made over the stored spork, or over nothing when the node stores none,
   and is forwarded in the same way; a node that lags takes it after it has caught up to the version it was
-  made from. The board keys spork goes only to a peer whose connection settled on `hedgehog/0.0.9`, the
-  proxy protocol or the ledger protocol, see [Board keys on the wire](#board-keys-on-the-wire). The
-  communication spork goes only over the proxy or the ledger protocol, and the ledger sporks only over the
-  ledger protocol.
+  made from. The board keys, vesting storage and storage sporks go only to a peer whose connection settled
+  on `hedgehog/0.0.9`, the proxy protocol or the ledger protocol, see
+  [Board keys on the wire](#board-keys-on-the-wire). The communication spork goes only over the proxy or the
+  ledger protocol, and the ledger sporks only over the ledger protocol. A node run without `--preview` takes
+  and sends no storage, ledger or communication spork, see
+  [Grid sporks](Grid-sporks#sporks-a-release-node-takes).
 - **Gridnodes.** Each gridnode signs an announcement of its address, its status and its sealing key with its
   own key, see [Gridnode announcements on the wire](#gridnode-announcements-on-the-wire). A receiver
   accepts an entry only if the signature verifies, the timestamp is recent, and the entry is newer than the
@@ -114,14 +136,15 @@ byte, then each key behind a 2-byte length, followed by its signature behind a 2
 bytes). A chain holds at most 64 changes, each 2 to 16 keys, with at most 32 approvals, and the decoder refuses
 a count above its cap before it reads what the count covers.
 
-A node of release 0.0.8 reads the two bytes of the type of a spork, and for a type it does not know it logs an
-error and leaves the rest of the frame unread, which it then reads on as more types. The board keys spork
-therefore goes only to a peer whose connection settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger
-protocol, none of which release 0.0.8 offers, and it is published before any other spork, as every other spork is
-judged by the keys it makes active. A node of 0.0.8 refuses every spork that a key it does not know signed, so it
-must be upgraded before the board keys change. It cannot read a `spork.db` that holds a board keys spork either, and
-moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes themselves are described in
-[Changing the board keys](Changing-the-board-keys).
+A node of release 0.0.8 reads the two bytes of the type of a spork, and for a type it does not know it logs an error
+and leaves the rest of the frame unread, which it then reads on as more types. The board keys spork therefore goes
+only to a peer whose connection settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger protocol, none of
+which release 0.0.8 offers. So do the storage spork, whose type that release does not know either, and the vesting
+spork, whose schedules it reads without the three fields added since. The board keys spork is published before any
+other spork, as every other spork is judged by the keys it makes active. A node of 0.0.8 refuses every spork that a
+key it does not know signed, so it must be upgraded before the board keys change. It cannot read a `spork.db` that
+holds a board keys spork either, and moves the file aside as `spork.db.unreadable-<epoch seconds>`. The changes
+themselves are described in [Changing the board keys](Changing-the-board-keys).
 
 ## Gridnode announcements on the wire
 
@@ -164,11 +187,12 @@ while the node remembers it. What arrives over REST is not counted against that 
 | Default port | `52883` (`--netport` or `-p`) |
 | Default bind address | `0.0.0.0` (`--nethost` or `-H`) |
 | Seed nodes | `seed1.unigrid.org` to `seed6.unigrid.org`; turn off with `--no-seeds` |
-| Protocol identifiers | `hedgehog-proxy/0.0.2` first, then `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; `hedgehog-ledger/0.0.2` ahead of them with a ledger |
-| Streams | The main stream; stream 4 for chain traffic over the proxy or the ledger protocol |
+| Protocol identifiers | `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; with `--preview` `hedgehog-proxy/0.0.2` ahead of them, and `hedgehog-ledger/0.0.2` first with a ledger |
+| Streams | The main stream; stream 4 for chain traffic over the proxy or the ledger protocol, so only between nodes run with `--preview` |
+| Unclaimed frames | Dropped at the end of the main pipeline |
 | Frame | 8-byte header, magic `0xBABE`; the size cap depends on the packet type |
 | Spork frame | At most 16 MiB |
-| Board keys spork | Published first, only to a peer that agreed on `hedgehog/0.0.9`, the proxy or the ledger protocol |
+| Board keys spork | Published first, only to a peer that agreed on `hedgehog/0.0.9`, the proxy or the ledger protocol, as are the vesting storage and storage sporks |
 | Board keys chain | At most 64 changes, each 2 to 16 keys, with at most 32 approvals |
 | Storage fragment frame | At most 256 MiB |
 | Ledger transaction | At most 163 bytes, behind a 4-byte length |
@@ -195,7 +219,8 @@ The [Architecture overview](Architecture-overview) shows where the network layer
 - `application/src/main/java/org/unigrid/hedgehog/server/p2p/P2PServer.java` builds the QUIC server and its pipeline
 - `application/src/main/java/org/unigrid/hedgehog/client/p2p/P2PClient.java` is the outbound connection
 - `application/src/main/java/org/unigrid/hedgehog/server/p2p/TopologyThread.java` dials known nodes and prunes unreachable ones
-- `application/src/main/java/org/unigrid/hedgehog/model/Network.java` holds protocol identifiers, seeds and limits
+- `application/src/main/java/org/unigrid/hedgehog/model/Network.java` holds protocol identifiers, seeds and limits, and `hasPreview` and `hasLedger`, which choose the stages
+- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/UnclaimedFrameHandler.java` drops the frames no stage takes
 - `application/src/main/java/org/unigrid/hedgehog/model/network/Packet.java` defines the packet types
 - `application/src/main/java/org/unigrid/hedgehog/model/network/Topology.java` is the registry of known nodes and gridnodes
 - `application/src/main/java/org/unigrid/hedgehog/model/network/ConnectionLimiter.java` caps the connections from one address

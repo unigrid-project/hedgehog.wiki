@@ -52,6 +52,11 @@ flowchart TD
   `util spork-db`.
 - [Changing the board keys](Changing-the-board-keys): make, approve and apply a change of the board keys.
 
+A node of release 0.0.9 takes the mint supply, mint storage, vesting and board keys sporks. It refuses the
+storage, ledger and communication sporks unless it runs with the hidden `--preview` switch, and their
+`gridspork-set` and `gridspork-get` subcommands are hidden from `--help`, see
+[Grid sporks](Grid-sporks#sporks-a-release-node-takes).
+
 What a spork holds, and how a node judges it, is on [Grid sporks](Grid-sporks).
 
 ## In the source

@@ -47,6 +47,11 @@ sequenceDiagram
    digests and tries each one, even after an error.
 5. Both check the result with `hedgehog cli gridspork-get <type>` and `hedgehog cli gridspork-log`.
 
+The `storage`, `ledger-blacklist`, `ledger-fee` and `communication` subcommands are hidden from `--help`. A node
+run without the hidden `--preview` switch refuses their sporks, `POST /gridspork/wire` answering 400 with
+`This node takes no <TYPE> spork`, so both members propose and co-sign them on nodes started with it, see
+[Grid sporks](Grid-sporks#sporks-a-release-node-takes).
+
 `gridspork-set` and `gridspork-grow` make a first version only with `--first-version`. Without it, when the
 node reports no spork of the type, the command prints `The node holds no <TYPE> spork, so nothing was
 signed; give --first-version to make the first version of it` and ends with exit code 2 before it signs. A
@@ -208,8 +213,8 @@ Proposed data:
 Co-signed 9c41d7e0…01234567
 ```
 
-**Storage.** Member A raises the quota of a gridnode from 10 GiB to 20 GiB. A *set* replaces the whole
-value, so the JSON carries every parameter:
+**Storage.** Member A raises the quota of a gridnode from 10 GiB to 20 GiB, on a node started with
+`--preview`. A *set* replaces the whole value, so the JSON carries every parameter:
 
 ```console
 $ hedgehog cli gridspork-set storage -k <key of A> -D '{

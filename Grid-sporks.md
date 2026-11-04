@@ -5,7 +5,9 @@
 > `cliff` and `percent` fields of a vesting schedule, the ledger blacklist and ledger fee sporks, the
 > communication spork, the mint storage entries that name a ledger account, and the board keys spork, type
 > 3000, with the chain of changes to the board keys. Release 0.0.8 has the mint storage, mint supply,
-> vesting storage and statistics key sporks, and all of the co-signing.
+> vesting storage and statistics key sporks, and all of the co-signing. Release 0.0.9 adds the board keys
+> spork and the new vesting fields, and takes the storage, ledger and communication sporks only with the
+> hidden `--preview` switch, see [Sporks a release node takes](#sporks-a-release-node-takes).
 
 A *grid spork* is a small, signed settings record that every node on the Unigrid network holds and
 passes on to its peers. Sporks let the network's key holders change shared parameters, such as the
@@ -36,6 +38,18 @@ mint sporks a use, see [Ledger sporks](Ledger-sporks).
 A *set* replaces the whole value. A *grow* starts from the value already stored, or from the value of a
 proposal still waiting for its second signature, so several changes can go into one co-signature. No
 change can remove an entry. A spork of a type the node does not know is ignored and logged at debug level.
+
+### Sporks a release node takes
+
+The storage (1030), ledger blacklist (1040), ledger fee (1050) and communication (1060) sporks set parts that
+release 0.0.9 leaves off, and a node takes them only when it runs with the hidden `--preview` switch. Without
+it a node drops such a spork from a peer once it has read its frame, before it notes any lag, and never
+stores, holds, relays or sends one. `POST /gridspork/wire` answers 400 with `This node takes no <TYPE> spork`,
+`GET /gridspork/wire/{type}` 404, and the REST resource of each type 503 with
+`This release does not take the <TYPE> spork`. The listing of `GET /gridspork` and `gridspork-log` leave
+those types out. A spork of them that `spork.db` still holds from a run with `--preview` stays in the file,
+and nothing on the node acts on it; `util spork-db` treats every type alike. The `gridspork-get` and
+`gridspork-set` subcommands of these four types are hidden from `--help`.
 
 ### Mint storage (1000)
 
@@ -81,7 +95,9 @@ Holds one vesting schedule per address. A schedule has these fields:
 | `parts` | The number of parts it is divided into |
 | `cliff`, `percent`, `block` | Stored with the schedule; Hedgehog gives them no meaning (after 0.0.8) |
 
-Hedgehog stores and distributes the schedules and calculates no releases from them. Proposing a schedule
+Hedgehog stores and distributes the schedules and calculates no releases from them. A node of 0.0.8 reads
+each schedule without the three fields of 0.0.9, so the spork goes only to a peer that reads them, see
+[How proposals and sporks spread](#how-proposals-and-sporks-spread). Proposing a schedule
 for an address replaces the schedule that address already has. A new address is an old-style Unigrid
 address or a ledger account of 64 lower-case hex characters; the node refuses another at
 `/gridspork/wire` with `The vesting of <address> is to an address that is neither an old-style Unigrid
@@ -116,9 +132,10 @@ fragments of a chunk within 255 fragments. The REST interface answers 400 with t
 breaks a rule. A node does not validate a value that arrives from a peer, but it keeps storage switched
 off while its stored value is invalid.
 
-Read it with `gridspork-get storage`. Propose a value with `gridspork-set storage -D '<json>'` and a board
-key; the command prints the stored and proposed data, signs on the machine and prints the answer, such as
-`Accepted` and the proposal with its digest. No JSON request changes a spork.
+Read it with `gridspork-get storage`, from a node run with `--preview`. Propose a value with
+`gridspork-set storage -D '<json>'` and a board key; the command prints the stored and proposed data, signs
+on the machine and prints the answer, such as `Accepted` and the proposal with its digest. No JSON request
+changes a spork.
 
 ### Statistics public key (2001)
 
@@ -223,6 +240,14 @@ Peers pass on only what they have not seen before, so a spork spreads through th
 stops. Nodes also publish their stored sporks, except the statistics key, to each peer every three
 minutes and whenever a connection comes up, as far as the peer reads them, which is how a node that was
 offline, or is new, catches up.
+
+What a peer reads follows from the protocol its connection settled on. The board keys, vesting storage and
+storage sporks go only to a peer that settled on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger
+protocol, none of which release 0.0.8 offers: that release does not know the types of the board keys and
+storage sporks, and reads each vesting schedule without `cliff`, `percent` and `block`. The communication
+spork goes only over the proxy or the ledger protocol, and the ledger blacklist and fee only over the ledger
+protocol. This holds for the publish, the relay of a spork that came in and what the REST interface hands
+on.
 The transport is described in [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
 **What a node keeps.** One background thread saves `spork.db` every three minutes. On start a node keeps
@@ -317,6 +342,8 @@ How a spork database is checked, signed again and installed on a node is on
 - `application/src/main/java/org/unigrid/hedgehog/model/crypto/NetworkKey.java`: the keys active now and every key that was active, with the chain that made them
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/VerifySlots.java` and `SporkLag.java`: when an incoming spork's signatures are checked
 - `application/src/main/java/org/unigrid/hedgehog/model/network/handler/PublishSporkChannelHandler.java`: receiving sporks
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkRelease.java`: the types a node takes, all of them with `--preview`
+- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java`: which peers a spork may be sent to
 - `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishSporkSchedule.java`: the periodic publish
 - `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads, prunes and saves `spork.db`
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkDatabaseLock.java`: the lock a running node holds on `spork.db`

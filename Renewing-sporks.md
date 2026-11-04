@@ -25,7 +25,9 @@ switched-off key signed, but only once its type is named. Without it the command
 `Renewing refused, nothing was proposed: the MINT_SUPPLY spork is signed by <16 hex> (switched off) and
 <16 hex>; give --switched-off MINT_SUPPLY to renew it`. Give `--switched-off <TYPE>` once for each such
 type. Each such spork is shown as `Stored MINT_SUPPLY is signed by <16 hex> (switched off) and <16 hex>,
-made at <time>, and counts for nothing until it is signed again`.
+made at <time>, and counts for nothing until it is signed again`. A node run without the hidden
+`--preview` switch hands out no storage, ledger or communication spork, so the command renews those only on a
+node started with it.
 
 `gridspork-cosign` co-signs a renewal of such a spork only on a node that stores it, and only with
 `--switched-off <TYPE>`. It refuses a proposal that changes the data, as two stolen switched-off keys can

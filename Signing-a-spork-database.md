@@ -3,7 +3,9 @@
 Part of [Board instructions](Board-instructions). How to check a spork database, sign its sporks again with
 board keys and install the result on the node of this machine.
 
-`hedgehog util spork-db` works on the file and never asks a node. The board key comes from
+`hedgehog util spork-db` works on the file and never asks a node. It treats every spork type alike, so it
+also signs and installs the storage, ledger and communication sporks, which a node run without the hidden
+`--preview` switch keeps in `spork.db` and does not act on. The board key comes from
 `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, and `--network-keys` names the keys the release is built
 with. A file that holds a board keys spork is judged by the keys its chain makes active.
 
