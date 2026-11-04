@@ -129,8 +129,8 @@ These options go after the command, for example `hedgehog daemon --no-seeds -vvv
 | `-V`, `--version` | | Print the version |
 
 Without `--preview`, `daemon` refuses `--ledger`, `-G` and a `--socks-port` other than 0 before it starts,
-with `<option> is not part of this release` and exit code 2. The other options marked *with `--preview`* are
-taken and have no effect, so a node started with the S3 options still starts.
+with `<option> is not part of this release`, naming `-G` as `--gridnode`, and exit code 2. The other options
+marked *with `--preview`* are taken and have no effect, so a node started with the S3 options still starts.
 
 The REST token is taken from `--resttoken`, then from the environment variable `HEDGEHOG_REST_TOKEN`, and
 otherwise generated at each start into `rest.token` in the data directory. No configuration file is read.

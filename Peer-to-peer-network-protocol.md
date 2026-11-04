@@ -78,11 +78,12 @@ gridnodes; one that also runs `--ledger` offers `hedgehog-ledger/0.0.2` and carr
 node run without `--preview` never settles on a connection that takes chain traffic, so it opens no chain
 stream, and a second stream that a peer opens goes to the main pipeline.
 
-Both ends close the main pipeline with `UnclaimedFrameHandler`. A decoder hands a frame it does not own on as
-it is, so a frame that no stage takes, such as `ASK_PEERS`, `ASK_NODE_DETAILS` or a packet of a stage the node
-does without, is dropped there rather than run into the frame behind it. The frame decoder of the main stream
-still bounds every type by its own size table, in which a chain packet holds nothing, so a chain packet on any
-stream but stream 4 closes that stream.
+Both ends close the main pipeline with `UnclaimedFrameHandler`. A decoder hands a frame it does not own on as it
+is, so a frame that no stage takes, such as `ASK_PEERS`, `ASK_NODE_DETAILS` or a packet of a stage the node does
+without, is dropped there rather than run into the frame behind it. The frame decoder of the main stream still
+bounds every type by its own size table, in which a chain packet holds nothing, so a chain packet on any stream
+but the chain stream closes that stream. Only a connection that settled on the proxy or the ledger protocol has
+a chain stream.
 
 ## How the network stays in sync
 

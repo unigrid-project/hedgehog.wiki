@@ -5,7 +5,7 @@
 > REST interface eagerly, and so does release 0.0.9 without the hidden `--preview` switch.
 
 A Hedgehog node is a single program that runs several long-lived services at once: a peer-to-peer listener, a
-local web interface, a record of the network's parameters, a storage repair job and, when switched on, the S3
+local web interface, a record of the network's parameters and, when switched on, a storage repair job, the S3
 endpoint, the SOCKS proxy and the ledger. This page describes the part that creates those services, starts
 them in the right order and shuts them down cleanly.
 
