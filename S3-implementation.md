@@ -46,8 +46,10 @@ The package `spi` is the only boundary between the gateway and the node.
 Three classes of the `application` module tie the gateway to the node. Paths are relative to
 `application/src/main/java/org/unigrid/hedgehog/`.
 
-**`S3Gateway`** (`server/s3/S3Gateway.java`) is an `@Eager @ApplicationScoped` bean. With `--no-s3` it does
-nothing more than log that the endpoint is disabled, so there is no endpoint, index or lifecycle sweeper.
+**`S3Gateway`** (`server/s3/S3Gateway.java`) is an `@Eager @Preview @ApplicationScoped` bean, which the
+container starts only with `--preview`, so a node without it has no endpoint, index or lifecycle sweeper,
+see [CDI container and component lifecycle](CDI-container-and-component-lifecycle). With `--no-s3` it does
+nothing more than log that the endpoint is disabled.
 Otherwise it puts a `CachingBlobStore` over a `StorageBlobStore` and builds the rest bottom up: the namespace,
 opened from `s3/index` in the data directory or mounted from `--s3root`, then the lifecycle sweeper, and the
 server last.

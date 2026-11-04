@@ -1,6 +1,8 @@
 # S3 endpoint
 
-> The S3 endpoint is on `master` and not part of a release yet; details may change.
+> The S3 endpoint is on `master` and not part of a release yet; details may change. Release 0.0.9 leaves it
+> off: a daemon runs it only with the hidden `--preview` switch, which turns on the parts the release leaves
+> off.
 
 A Hedgehog daemon serves [network storage](Network-storage) over the
 [Amazon S3 API](https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html), so the AWS SDKs, the `aws`
@@ -12,8 +14,8 @@ itself keeps only a journal, a root file, its access keys and a cache.
 ## The endpoint
 
 The endpoint has its own port, 52885, bound to `localhost` by default, next to the peer-to-peer port 52883 and
-the REST port 52884. It is enabled by default, and `--no-s3` starts the daemon without the endpoint, its index
-and its lifecycle rounds.
+the REST port 52884. With `--preview` it is enabled by default, and `--no-s3` starts the daemon without the
+endpoint, its index and its lifecycle rounds. Without `--preview` a daemon opens no S3 port.
 
 - **TLS.** The endpoint speaks HTTPS with a self-signed certificate that is made at every start and never
   stored, so a client has to be told not to verify it. `--s3plain` serves plain HTTP instead, for local tools
@@ -30,7 +32,8 @@ and its lifecycle rounds.
 
 ## Options
 
-These options go after `daemon`, for example `hedgehog daemon --s3plain`.
+These options go after `daemon`, for example `hedgehog daemon --preview --s3plain`. They are hidden from
+`--help`, and without `--preview` they are taken and have no effect.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -55,6 +58,8 @@ hedgehog s3 key list
 hedgehog s3 key delete <access key id>
 ```
 
+The `s3` commands are hidden from `--help` and run all the same.
+
 `create` makes a key and prints its access key id and secret. The secret is printed only this once. An id is
 `HK` followed by 18 characters of `A-Z` and `0-9`. `list` prints the ids without their secrets, and `delete`
 removes a key, after which nothing signed with it is accepted. The commands work on the file `s3/credentials`
@@ -68,9 +73,9 @@ bucket, and there are no ACLs or policies.
 
 ## Using clients
 
-The examples use plain HTTP, a daemon started with `--s3plain`. Against the default TLS, write `https://` and
-add the flag shown that skips the certificate check. Each client takes the access key id and secret from
-`hedgehog s3 key create`.
+The examples use plain HTTP, a daemon started with `--preview --s3plain`. Against the default TLS, write
+`https://` and add the flag shown that skips the certificate check. Each client takes the access key id and
+secret from `hedgehog s3 key create`.
 
 **aws**, with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` set:
 
@@ -159,10 +164,10 @@ last 30 seconds of writes with it.
 
 - **Keep the root id.** The id in `s3/index/root` opens the whole index, and with it every object. Keep a copy
   away from the node, and keep it as secret as an access key: it gives read access to everything.
-- **Mount it elsewhere.** `hedgehog daemon --s3root <id>` mounts that index in place of the node's own, such as
-  that of a lost node. The node refuses while its own index holds writes that are not yet in network storage.
-  One node writes an index at a time. To keep the id out of the shell history, put `--s3root <id>` in a file and
-  pass the file as `@<file>`.
+- **Mount it elsewhere.** `hedgehog daemon --preview --s3root <id>` mounts that index in place of the node's
+  own, such as that of a lost node. The node refuses while its own index holds writes that are not yet in
+  network storage. One node writes an index at a time. To keep the id out of the shell history, put
+  `--s3root <id>` in a file and pass the file as `@<file>`.
 - **Starting.** A node that has just started cannot reach network storage until it knows enough gridnodes.
   The daemon then keeps running without the endpoint, warns that the S3 endpoint waits for network storage
   (shown with `-vv`), and tries again every 10 seconds; the port is bound once the index opens. Any other

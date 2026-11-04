@@ -53,11 +53,14 @@ the chain traffic between nodes. `MmdbCountryLookup` reads the database with the
 signs, and `POST /gridspork/wire` answers 400 with the message. A spork that comes in from a peer is not held to the
 bounds, but `ChainProducer` treats a stored one that fails them as no spork, so the proxy stays off.
 `SporkRecipients` sends the spork, from the periodic publish, a relay or the REST interface, only over a connection
-for which `PeerProtocol.speaksProxy` holds.
+for which `PeerProtocol.speaksProxy` holds. Without `--preview` a node takes no communication spork
+(`SporkRelease`), and `ChainProducer` reads the stored one through `SporkRelease.stored`, so it ignores one that a
+run with `--preview` left in `spork.db`.
 
 ## SOCKS5 front end
 
-`SocksServer` is an `@Eager @ApplicationScoped` bean that does nothing while `--socks-port` is 0. Otherwise it binds a
+`SocksServer` is an `@Eager @Preview @ApplicationScoped` bean, started with the container only with `--preview`,
+like `ChainHost` and `ChainExit`, and it does nothing while `--socks-port` is 0. Otherwise it binds a
 Netty server on two threads, and `ConnectionLimit` closes every connection beyond 512 at once. `SocksInitializer`
 builds the pipeline of each connection: `Socks5ServerEncoder`, `Socks5InitialRequestDecoder`,
 `SocksGreetingHandler`, `Socks5PasswordAuthRequestDecoder`, `SocksPasswordHandler`, `Socks5CommandRequestDecoder`,

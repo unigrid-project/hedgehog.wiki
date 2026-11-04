@@ -1,6 +1,8 @@
 # Network storage
 
-> Network storage is on `master` and not part of a release yet; details may change.
+> Network storage is on `master` and not part of a release yet; details may change. Release 0.0.9 leaves it
+> off: a daemon runs it only with the hidden `--preview` switch, which turns on the parts the release leaves
+> off.
 
 Hedgehog can store a file on the Unigrid network without trusting any single machine with it. The file is
 encrypted on your own node, cut into small pieces and spread over the network's gridnodes, which are the
@@ -85,7 +87,8 @@ for old files too.
 ## Using it
 
 The daemon exposes `POST`, `GET` and `DELETE /storage` on its [REST interface](REST-interface), and the
-command line wraps them:
+command line wraps them. The commands are hidden from `--help`, and a daemon started without `--preview`
+answers them with 503 and `This release does not include the storage part`:
 
 ```sh
 hedgehog cli storage-put ./report.pdf          # prints the fingerprint

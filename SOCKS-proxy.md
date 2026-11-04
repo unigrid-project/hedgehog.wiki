@@ -1,6 +1,8 @@
 # SOCKS proxy
 
 > **Upcoming.** This page describes `master`. The proxy is not part of a release yet, and details may change.
+> Release 0.0.9 leaves it off: a daemon runs it only with the hidden `--preview` switch, which turns on the
+> parts the release leaves off.
 
 A Hedgehog daemon can run a local [SOCKS5](https://www.rfc-editor.org/rfc/rfc1928) proxy whose traffic leaves the
 Unigrid network at a gridnode, in a country the client may name. It serves `CONNECT` for TCP and `UDP ASSOCIATE`
@@ -29,8 +31,9 @@ for ten minutes, or for the length of an epoch if that is shorter, and is then c
 
 ## Turning it on
 
-The proxy is off unless the daemon is given a port. These options go after `daemon`, for example
-`hedgehog daemon --socks-port 1080`.
+The proxy is off unless the daemon runs with `--preview` and is given a port. These options go after `daemon`
+and are hidden from `--help`, for example `hedgehog daemon --preview --socks-port 1080`. Without `--preview` the
+daemon refuses a `--socks-port` other than 0 with `--socks-port is not part of this release` and exit code 2.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -58,7 +61,9 @@ the Unigrid network until gridnodes prove collateral, so the proxy stays off the
 The communication spork, type `COMMUNICATION` with id 1060, switches the proxy on for the whole network and sets
 its parameters. Until a node holds a valid one, the proxy is off on that node, both for its own clients and as a
 member of a shard group. Like every [grid spork](Grid-sporks) it takes two board keys: one signs it and a second
-co-signs it, see [Changing a spork](Changing-a-spork).
+co-signs it, see [Changing a spork](Changing-a-spork). Only a node run with `--preview` takes it: one without
+drops it from a peer, `POST /gridspork/wire` answers 400 and `GET /gridspork/communication` 503, and the
+`communication` subcommands of `gridspork-get` and `gridspork-set` are hidden from `--help`.
 
 Set it on a running daemon, which `cli` reaches at `--resthost` and `--restport` (localhost and 52884 unless
 given). One board key proposes the spork, with the fields below by name. A field left out takes its default, and the
@@ -251,15 +256,15 @@ What the protocol still gives away:
 
 ## Peers and protocol versions
 
-The proxy runs between nodes of this release. Two nodes agree on the protocol `hedgehog-proxy/0.0.2` when they
-connect, or on `hedgehog-ledger/0.0.2` when both run the [ledger](Ledger), which carries the proxy as well. Only a
-peer that agreed on one of them is sent the communication spork and carries chain traffic, on a second QUIC stream,
-stream 4.
+The proxy runs between nodes of this release started with `--preview`, as only they offer
+`hedgehog-proxy/0.0.2`. Two nodes agree on that protocol when they connect, or on `hedgehog-ledger/0.0.2` when
+both run the [ledger](Ledger), which carries the proxy as well. Only a peer that agreed on one of them is sent the
+communication spork and carries chain traffic, on a second QUIC stream, stream 4.
 
-A node of an earlier release, which offers only `hedgehog/0.0.4` and `gridspork/0.0.4`, and a build of this
-version from before the proxy, which offers `hedgehog/0.0.9` first, still connect and exchange the other sporks, but
-take no part in the proxy: they are sent no communication spork and get no stream for chain traffic. See
-[Peer-to-peer network protocol](Peer-to-peer-network-protocol).
+A node of an earlier release, which offers only `hedgehog/0.0.4` and `gridspork/0.0.4`, and one that offers
+`hedgehog/0.0.9` first, a node of this release run without `--preview` or a build from before the proxy, still
+connect and exchange the other sporks, but take no part in the proxy: they are sent no communication spork and
+get no stream for chain traffic. See [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
 ## More
 

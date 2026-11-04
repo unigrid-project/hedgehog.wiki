@@ -103,8 +103,9 @@ signed is refused `EXPIRED` from then on. A feed that did not end is never forgo
 ## Chain packets
 
 Chain traffic has a QUIC stream of its own, so it never holds up the main stream. Only between peers that agreed on
-[`hedgehog-proxy/0.0.2` or `hedgehog-ledger/0.0.2`](SOCKS-proxy#peers-and-protocol-versions) does the client of a
-connection open it after the main stream, with a `PING`, which makes its id `Network.CHAIN_STREAM_ID`, 4.
+[`hedgehog-proxy/0.0.2` or `hedgehog-ledger/0.0.2`](SOCKS-proxy#peers-and-protocol-versions), which only nodes
+run with `--preview` offer, does the client of a connection open it after the main stream, with a `PING`, which
+makes its id `Network.CHAIN_STREAM_ID`, 4.
 `StreamRouter` gives that stream its own pipeline (`ChainPipeline.streamHandlers`): `FrameDecoder.forChainStream()`,
 the ping stages, the chain codecs and handlers, and `UnclaimedFrameHandler`. That decoder has a size table of its
 own: it takes frames of at most 8 MiB, header included, and only the ping and the chain packets, each within the
