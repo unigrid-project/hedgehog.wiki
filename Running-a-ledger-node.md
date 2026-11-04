@@ -1,17 +1,18 @@
 # Running a ledger node
 
-Part of [Ledger](Ledger). A node runs the ledger when it is started with `--ledger`. It then follows the
-chain, checks every block and serves the blocks it holds to its peers. Given the key of a validator, it also
-votes and signs blocks once the validators hold that key, and stops when they vote it out. No genesis comes with
-the node yet, so a ledger runs only on a genesis that is given to it. Without `--ledger` a node runs no
-ledger and offers no ledger protocol, and nothing on this page applies.
+Part of [Ledger](Ledger). A node runs the ledger when it is started with `--preview --ledger`: release 0.0.9
+leaves the ledger off, and `--preview` is the hidden switch that turns on what the release leaves off. The
+node then follows the chain, checks every block and serves the blocks it holds to its peers. Given the key of
+a validator, it also votes and signs blocks once the validators hold that key, and stops when they vote it
+out. No genesis comes with the node yet, so a ledger runs only on a genesis that is given to it. Without both
+options a node runs no ledger and offers no ledger protocol, and nothing on this page applies.
 
 ## What a ledger node needs
 
 | | Observer | Validator |
 | --- | :---: | :---: |
 | A build of the `master` branch, see [Build, testing and native image](Build-testing-and-native-image) | yes | yes |
-| `--ledger` | yes | yes |
+| `--preview` and `--ledger` | yes | yes |
 | The genesis of the chain, given with `--ledger-genesis` | yes | yes |
 | The bootstrap snapshot that the genesis names, `bootstrap.dat` in the data directory | yes | yes |
 | A key file, given with `--ledger-key`, whose public key a validator is, in the genesis or voted in | | yes |
@@ -31,12 +32,13 @@ $ hedgehog util ledger-key-generate ~/.ledger.key
 
 The command writes a random seed into a new file that only its owner can read, prints the public key, and
 refuses a path that exists, so a key is never replaced. The seed is never printed. Keep the file: a
-validator that loses it can no longer sign as that key.
+validator that loses it can no longer sign as that key. The command is hidden from `--help`, like
+`util ledger-genesis`, and runs all the same.
 
 Then start the daemon:
 
 ```console
-$ hedgehog daemon --ledger --ledger-genesis genesis.json --ledger-key ~/.ledger.key
+$ hedgehog daemon --preview --ledger --ledger-genesis genesis.json --ledger-key ~/.ledger.key
 ```
 
 Leave out `--ledger-key` to run an observer. The node logs, in order:
@@ -55,11 +57,12 @@ Leave out `--ledger-key` to run an observer. The node logs, in order:
 
 ## Options
 
-These go after `daemon`. They are checked before anything else starts, and a value that is wrong stops the
-daemon with a message and exit code 2.
+These go after `daemon` and are hidden from `--help`. They are checked before anything else starts, and a
+value that is wrong stops the daemon with a message and exit code 2.
 
 | Option | Meaning |
 | --- | --- |
+| `--preview` | Turn on the parts that the release leaves off, the ledger among them. Without it `--ledger` is refused |
 | `--ledger` | Run the ledger: follow and serve its blocks. Off by default |
 | `--ledger-genesis <file>` | The genesis of the chain. Needed until a genesis comes with the node |
 | `--ledger-key <file>` | Validate with the seed in this file, as made by `util ledger-key-generate`. Without it the node follows the ledger and never signs |
@@ -145,6 +148,7 @@ messages and exit code 2:
 
 | Message | Cause | What to do |
 | --- | --- | --- |
+| `--ledger is not part of this release` | `--ledger` given without `--preview` | Add `--preview` |
 | `--ledger needs a genesis: give --ledger-genesis <file> (no genesis is bundled with this release)` | No genesis given, and none comes with the node | Give `--ledger-genesis` |
 | `The ledger genesis <file>: …` | The genesis is not valid; the rest names the field | Fix the file, or get it again |
 | `… must be readable by its owner only, try chmod 600` | The key file can be read by others | `chmod 600` the key file |

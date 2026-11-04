@@ -57,7 +57,8 @@ proposes every stored spork at once and is no different.
 
 These are for the foundation to do:
 
-- make the Ed25519 keys of the validators, with `hedgehog util ledger-key-generate`;
+- make the Ed25519 keys of the validators, with `hedgehog util ledger-key-generate`, which is hidden from
+  `--help` like `util ledger-genesis`;
 - pin the snapshot release, and make the genesis from it and the public keys with `hedgehog util
   ledger-genesis`, which writes the file and prints the snapshot hash, the total and the chain id;
 - set the mint supply spork, and the blacklist spork with the 67 addresses of legacy spork 18, so that claims
@@ -211,9 +212,10 @@ and proposed data, signs on the machine and answers `202 Accepted` with the prop
 second member compares `data` with what was agreed and co-signs, see [Changing a spork](Changing-a-spork).
 Nodes publish them to their peers with the other sporks every three minutes and when a connection comes up,
 but only between nodes that run `--ledger`: they travel only over connections that settled on the ledger
-protocol. A node of release 0.0.8 would misread them, and never receives them. Both board members must
-therefore send the proposal and the co-signature of these two sporks to nodes started with `--ledger`, or
-the change does not reach the network.
+protocol. A node of release 0.0.8 would misread them, and never receives them, and a node run without
+`--preview` takes neither. Both board members must therefore send the proposal and the co-signature of these
+two sporks to nodes started with `--preview --ledger`, or the change does not reach the network. The
+`gridspork-set` and `gridspork-get` subcommands `ledger-blacklist` and `ledger-fee` are hidden from `--help`.
 
 ## In the source
 

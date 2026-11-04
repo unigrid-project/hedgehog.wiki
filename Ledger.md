@@ -5,8 +5,9 @@ validators that maintain it. Every block carries a certificate, the signatures o
 the validators, so a node that holds the blocks can check the whole history on its own. The rules and the
 consensus engine are in their own Maven module, `ledger`. The `application` module depends on it, carries
 its messages over the node's QUIC connections and answers its questions from the [Grid sporks](Grid-sporks).
-It is on `master` and not part of a release yet. A daemon started with `--ledger` runs the ledger, but no
-genesis comes with the node, see [Not there yet](#not-there-yet).
+It is on `master`, and release 0.0.9 leaves it off: a daemon runs the ledger only when started with
+`--preview --ledger`, `--preview` being the hidden switch that turns on the parts the release leaves off.
+No genesis comes with the node, see [Not there yet](#not-there-yet).
 
 The name is unrelated to the ledger entries of the [Legacy chain snapshot](Legacy-chain-snapshot), which
 hold the history of the earlier chain.
@@ -227,8 +228,8 @@ still sync the blocks it holds.
 
 The ledger uses the node's existing QUIC connections and the same port, 52883, with no ports or channels
 of its own. A connection speaks the ledger only if both ends settled on the protocol
-`hedgehog-ledger/0.0.2`, which a node started with `--ledger` offers first, ahead of the protocols every node
-offers. A node without `--ledger`, or from an earlier release, settles on another protocol and is never
+`hedgehog-ledger/0.0.2`, which a node started with `--preview --ledger` offers first, ahead of the protocols
+every node offers. Any other node, or one from an earlier release, settles on another protocol and is never
 treated as a ledger peer. There are six kinds of message: transaction, consensus, heartbeat, status, block
 request and block batch. The detail is on [Ledger networking](Ledger-networking).
 
@@ -255,12 +256,12 @@ that was tampered with does not come up as a state. The files are described on
 
 ## In the daemon
 
-A daemon started with `--ledger` runs the ledger beside everything else, and the node runs on without it
-whatever goes wrong with the ledger. It loads the genesis, waits for the bootstrap snapshot and checks that
-it is the one the genesis names, since every claim is judged against it. Then it replays its block log,
-joins as an observer and, given a validator key, starts to sign once it has caught up and the validators
-hold its key. The options `--ledger`, `--ledger-genesis`, `--ledger-key` and `--ledger-trusted`, the genesis
-format and what the log says are on [Running a ledger node](Running-a-ledger-node).
+A daemon started with `--preview --ledger` runs the ledger beside everything else, and the node runs on
+without it whatever goes wrong with the ledger. It loads the genesis, waits for the bootstrap snapshot and
+checks that it is the one the genesis names, since every claim is judged against it. Then it replays its
+block log, joins as an observer and, given a validator key, starts to sign once it has caught up and the
+validators hold its key. The options `--ledger`, `--ledger-genesis`, `--ledger-key` and `--ledger-trusted`,
+the genesis format and what the log says are on [Running a ledger node](Running-a-ledger-node).
 
 **Reading and using it.** The node answers over its [REST interface](REST-ledger):
 the state of the chain, the balance of an address and any block can be read, and a signed transfer, claim or
@@ -304,7 +305,7 @@ sent by anyone: it comes from the sporks.
 | Blocks per sync request | 16 |
 | Log record header | 12 bytes: the length and two CRC32C checksums |
 | Maven module | `ledger`, artifact `hedgehog-ledger` |
-| Protocol | `hedgehog-ledger/0.0.2`, on the QUIC port 52883, offered first and only with `--ledger` |
+| Protocol | `hedgehog-ledger/0.0.2`, on the QUIC port 52883, offered first and only with `--preview --ledger` |
 | Sporks it reads | Mint storage 1000, mint supply 1010, ledger blacklist 1040, ledger fee 1050 |
 | Files | `blocks.log`, `ledger.lock` and, for a validator, `sign.state`, in `ledger/<first 16 characters of the chain id>/` of the data directory |
 

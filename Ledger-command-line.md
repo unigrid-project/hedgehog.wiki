@@ -1,10 +1,11 @@
 # Ledger command line
 
-Part of [Ledger](Ledger). The command `hedgehog cli ledger` reads the ledger of a running node and sends it
-transfers, claims and votes. It is a client of the `/ledger` endpoints of the [REST interface](REST-interface),
-so it works on any node that runs the ledger, also one on another machine. Every transaction is signed by the
-command itself and only the signed bytes go to the node, so a key never leaves your machine. The command does
-not run the ledger: for that, see [Running a ledger node](Running-a-ledger-node).
+Part of [Ledger](Ledger). The command `hedgehog cli ledger`, hidden from `--help` as the ledger is not part of
+the release, reads the ledger of a running node and sends it transfers, claims and votes. It is a client of
+the `/ledger` endpoints of the [REST interface](REST-interface), so it works on any node that runs the ledger,
+also one on another machine. Every transaction is signed by the command itself and only the signed bytes go to
+the node, so a key never leaves your machine. The command does not run the ledger: for that, see
+[Running a ledger node](Running-a-ledger-node).
 
 | Command | What it does |
 | --- | --- |
@@ -22,8 +23,10 @@ the node as well, which holds the `id` of the transaction.
 
 Like every `cli` command, these talk to `localhost` on port 52884, and take `--resthost`, `--restport` and
 `--resttoken` to reach another node, see [Running Hedgehog](Running-Hedgehog#commands). On the machine of the
-daemon the token is found without configuration. On a node that was not started with `--ledger`, `info` says
-`"running" : false` and the other commands report `The ledger is not running` and exit with 1.
+daemon the token is found without configuration. On a node that was started with `--preview` but not with
+`--ledger`, `info` says `"running" : false` and the other commands report `The ledger is not running` and exit
+with 1. A node started without `--preview` answers every `/ledger` request with 503, and every command exits
+with 1.
 
 **Naming the chain.** The certificate of the REST interface is not verified, so a program that is not on the
 machine of the node cannot know that it speaks to the right node. A node that is wrong, or in someone else's

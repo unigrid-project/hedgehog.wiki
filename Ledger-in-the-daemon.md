@@ -25,16 +25,21 @@ flowchart TD
 
 ## Off by default
 
-`--ledger` is a boolean option of `daemon`, off by default. With it off nothing in the daemon changes: the
-node offers no ledger protocol, installs no ledger pipeline and starts no ledger threads, and
-`LedgerService` does nothing. `Network.hasLedger()` follows the option, and the protocol list follows that,
+`--ledger` is a boolean option of `daemon`, off by default and hidden from `--help`. The daemon takes it
+only with the hidden `--preview` switch, which turns on the parts that the release leaves off. With it off
+nothing in the daemon changes: the node offers no ledger protocol, installs no ledger pipeline and starts no
+ledger threads, and `LedgerService` does nothing. Without `--preview` the container does not create
+`LedgerService` at start either, as it is marked `@Preview`, see
+[CDI container and component lifecycle](CDI-container-and-component-lifecycle).
+`Network.hasLedger()` is true only with both `--ledger` and `--preview`, and the protocol list follows it,
 see [Ledger networking](Ledger-networking#in-the-application).
 
 ## Before the container starts
 
-`Daemon.run()` calls `LedgerSetup.validate()` before the container starts, so a bad setup stops the daemon
-with a readable message and exit code 2. Without `--ledger` it only warns of ledger options that are given
-and ignored. With it:
+`Daemon.run()` calls `PreviewSetup.validate()` and then `LedgerSetup.validate()` before the container
+starts, so a bad setup stops the daemon with a readable message and exit code 2. The first refuses `--ledger`
+without `--preview`, with `--ledger is not part of this release`. Without `--ledger` the second only warns of
+ledger options that are given and ignored. With it:
 
 1. loads the key file of `--ledger-key`, if given;
 2. parses `--ledger-trusted` as `<height>:<128 hex characters>`, with a height of at least 1;
@@ -315,8 +320,9 @@ one spork, a chance of taking garbage for a spork, and with an odd frame length 
 step. `SporkRecipients` therefore sends the blacklist and the fee only over a stream whose connection
 settled on the ledger protocol, which a node of an earlier release never does. Everything that writes a spork
 to a stream goes through it: the periodic publish and new streams, the relay of a spork that came in, and
-`POST /gridspork/wire`. A node without `--ledger` neither sends nor relays the two, but may still store one
-that a peer sent it. A spork that is not set is not sent at all.
+`POST /gridspork/wire`. A node with `--preview` but without `--ledger` neither sends nor relays the two, but
+may still store one that a peer sent it. A node without `--preview` takes neither from anyone, see
+[Grid sporks](Grid-sporks#sporks-a-release-node-takes). A spork that is not set is not sent at all.
 
 ## Spork lag
 
