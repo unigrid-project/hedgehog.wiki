@@ -15,18 +15,20 @@ release is 0.0.8, and [Running Hedgehog](Running-Hedgehog) shows how to download
   0.0.8 the board keys themselves change through a signed chain of their own. See
   [Grid sporks](Grid-sporks).
 - **A REST interface.** A node is controlled over HTTPS, and the command-line client is built on it. See
-  [REST interface](REST-interface). Objects are served by the [S3 endpoint](S3-endpoint) on a port of its own.
+  [REST interface](REST-interface).
 - **A bridge from the legacy chain.** Every address, balance and transaction of the legacy Unigrid chain
   is carried over as a signed, queryable snapshot. See [Legacy chain snapshot](Legacy-chain-snapshot).
 - **A ledger.** A chain of account balances kept by a voted set of validators, where every block is signed
-  by more than two thirds of them. A daemon started with `--ledger` runs it, taking its mints, blacklist and
-  fees from the sporks. It is on `master` and not in release 0.0.8. See [Ledger](Ledger) and
-  [Running a ledger node](Running-a-ledger-node).
+  by more than two thirds of them. A daemon started with `--preview --ledger` runs it, taking its mints,
+  blacklist and fees from the sporks. It is on `master`, and release 0.0.9 leaves it off like the parts
+  below. See [Ledger](Ledger) and [Running a ledger node](Running-a-ledger-node).
 
 ## On master, not released yet
 
 Release 0.0.8 does not have gridnodes, network storage, the S3 endpoint or the SOCKS5 proxy. They are on
-`master`.
+`master`, and the next release, 0.0.9, leaves them off with the ledger: a plain daemon runs none of them and
+hides their options and commands. The hidden switch `daemon --preview` turns them on, for development and
+testing.
 
 - **Network storage.** A file is encrypted on the owner's node, cut into fragments and spread over the
   gridnodes. Any 8 of the 24 guaranteed fragments of a group can be lost without losing data, and the
