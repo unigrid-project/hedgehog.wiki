@@ -2,7 +2,8 @@
 
 > **After 0.0.8.** The gridnode endpoints, file storage through `/storage` with its 64 GiB limit, the
 > storage settings spork, the communication spork and the `/ledger` endpoints are on the `master` branch and not
-> part of a release yet.
+> part of a release yet. Release 0.0.9 answers them with 503 unless the node runs with the hidden `--preview`
+> switch, which turns on the parts the release leaves off.
 
 A running Hedgehog node can be controlled and queried over HTTPS, on a port separate from the one it uses
 to talk to other nodes. Operators use it to read the network settings the board maintains, to inspect
@@ -47,6 +48,12 @@ machine works without configuration. A client on another machine passes the toke
 checked as soon as the head of a request arrives: a request without it is answered with 401 before any of its
 body is read, and its connection is closed.
 
+**Parts the release leaves off.** The `/gridnode`, `/storage` and `/ledger` endpoints stay registered, but a
+node run without `--preview` answers each of them with 503 and a plain-text reason, such as
+`This release does not include the ledger part`, once the token is checked and before the resource does
+anything. A path that does not exist still gets 404, and a method a path does not take 405. The sporks of
+those parts answer 503 the same way, see [REST: grid sporks](REST-sporks).
+
 **Encryption.** The server uses a self-signed certificate created at each start. The bundled client accepts
 any certificate, so the connection is encrypted but the server is not authenticated. For this reason the
 interface listens on `localhost` by default and should be exposed beyond it only with that in mind.
@@ -80,7 +87,8 @@ connection is closed. A body of any other path that is not complete within 30 se
 | Spork signing | On the machine of a board member; the node checks both signatures and the key never reaches it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
 | Data format | JSON; the wire form of a spork and the files of `/storage` in `application/octet-stream` |
-| Protocol names reported by `/version` | `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; `hedgehog-ledger/0.0.2` first with `--ledger` |
+| Protocol names reported by `/version` | `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; with `--preview` `hedgehog-proxy/0.0.2` ahead of them, and `hedgehog-ledger/0.0.2` first with `--preview --ledger` |
+| Parts left off | `/gridnode`, `/storage` and `/ledger` answer 503 without `--preview` |
 
 ## In the source
 
@@ -89,6 +97,8 @@ connection is closed. A body of any other path that is not complete within 30 se
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/BearerTokenFilter.java`: the token check.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/RequestBodyLimit.java`: the body limits and the
   413 answer.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/PreviewPartFilter.java` and `PreviewPart.java`:
+  the 503 answer of the endpoints of the parts left off.
 * `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of
   the board key and their messages.
 * `application/src/main/java/org/unigrid/hedgehog/command/option/RestOptions.java`: the command-line options.

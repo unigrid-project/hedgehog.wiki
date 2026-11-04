@@ -9,7 +9,10 @@ A gridnode has `status` (`ACTIVE` or `INACTIVE`), `id`, the public key of the gr
 announces, `sealingKey`, the [SOCKS proxy](SOCKS-proxy-implementation#the-sealing-key) key in hex, and `timestamp`,
 in Unix milliseconds. The signature is kept out of the answer.
 
-> **After 0.0.8.** These endpoints are on the `master` branch and not part of a release yet.
+> **After 0.0.8.** These endpoints are on the `master` branch and not part of a release yet. Release 0.0.9
+> answers each of them with 503 and `This release does not include the gridnode part` unless the node runs
+> with the hidden `--preview` switch, which turns on the parts the release leaves off. `gridnode-start` and
+> `gridnode-stop` then print `Gridnodes are not part of this release`.
 
 ## GET /gridnode
 
@@ -28,7 +31,7 @@ Announces this node as an active gridnode: the node signs an entry and sends it 
 | Answer | Meaning |
 | --- | --- |
 | 202 | The entry is signed and sent |
-| 409 | The node has no gridnode key, as it was started without `--gridnode`, so there is nothing to sign |
+| 409 | The node has no gridnode key, as it was started without `--gridnode`, so there is nothing to sign; `gridnode-start` and `gridnode-stop` print `This daemon is not running as a gridnode` |
 
 ## PUT /gridnode/stop
 

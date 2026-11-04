@@ -12,6 +12,12 @@ the signatures and never signs. `hedgehog cli` is a client of both, see [Changin
 `LEDGER_BLACKLIST`, `LEDGER_FEE`, `COMMUNICATION`, `STATISTICS_PUBKEY` and `BOARD_KEYS`. A spork that the node
 does not hold is answered with 204, an empty body, on every endpoint that says so below.
 
+**Without `--preview`.** A node run without the hidden `--preview` switch takes no `STORAGE`, `LEDGER_BLACKLIST`,
+`LEDGER_FEE` or `COMMUNICATION` spork, as release 0.0.9 leaves their parts off, see
+[Grid sporks](Grid-sporks#sporks-a-release-node-takes). Their JSON endpoints answer 503 with
+`This release does not take the <TYPE> spork`, the wire endpoints treat them as types the node does not know,
+and `GET /gridspork` and `GET /gridspork/log` leave them out. The other endpoints answer as below.
+
 ## The JSON endpoints
 
 ### GET /gridspork
@@ -58,20 +64,22 @@ The vesting schedule of one address. 404 when it has none, 204 when the spork is
 
 ### GET /gridspork/storage
 
-The storage spork, which switches on and sets the [network storage](Network-storage). 204 when unset.
+The storage spork, which switches on and sets the [network storage](Network-storage). 204 when unset, 503
+without `--preview`.
 
 ### GET /gridspork/ledger-blacklist
 
-The ledger blacklist spork, see [Ledger sporks](Ledger-sporks). 204 when unset.
+The ledger blacklist spork, see [Ledger sporks](Ledger-sporks). 204 when unset, 503 without `--preview`.
 
 ### GET /gridspork/ledger-fee
 
-The ledger fee spork, see [Ledger sporks](Ledger-sporks). 204 when unset.
+The ledger fee spork, see [Ledger sporks](Ledger-sporks). 204 when unset, 503 without `--preview`.
 
 ### GET /gridspork/communication
 
 The communication spork, which switches on the [SOCKS proxy](SOCKS-proxy) and sets how its chains are built.
-204 when unset, and the proxy refuses every request until it is set. It cannot be written over this interface: a
+204 when unset, and the proxy refuses every request until it is set; 503 without `--preview`. It cannot be
+written over this interface: a
 change goes through the wire endpoints below, signed by the board like every other spork.
 
 Every spork the JSON endpoints show holds `counting`, false for one that a key signed which the board has switched
@@ -88,7 +96,7 @@ proposal until a second board key has co-signed it, and only then is it stored a
 | --- | --- |
 | 200 | The stored spork in wire form, `application/octet-stream` |
 | 204 | The node holds none of that type |
-| 404 | The type is not one the node knows |
+| 404 | The type is not one the node knows, or one it does not take without `--preview` |
 
 ### GET /gridspork/pending/{digest}
 
@@ -106,7 +114,7 @@ send. A body above 16 MiB is answered with 413.
 | --- | --- |
 | 200 | The node stored the spork and sent it on to its peers |
 | 202 | The node holds it as a proposal until a second board key co-signs it, and sent it on. The body is `PendingSporkInfo` as JSON: `type`, `timeStamp`, `expires`, `signer`, `digest` and `data` |
-| 400 | The body is not a spork, or holds data no node can act on; the reason is in plain text |
+| 400 | The body is not a spork, holds data no node can act on, or is of a type the node does not take without `--preview` (`This node takes no <TYPE> spork`); the reason is in plain text |
 | 401 | No current board key signed the spork, or no second current board key co-signed it: `No current board key signed the spork, or no second one co-signed it` |
 | 409 | The spork does not follow on the stored spork and the proposal held: `The spork does not follow on the stored spork and the proposal held`, or it is stamped further ahead of the clock of the node than clocks drift apart: `The spork is stamped further ahead of the clock of this node than clocks drift apart` |
 
@@ -123,8 +131,9 @@ own, see [Changing the board keys](Changing-the-board-keys#releases-and-forks).
   hand out a stored spork or a proposal and take a signed spork back.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/GridSporkResource.java`: sporks, proposals, signature
   histories and the chain of board keys as JSON. The other spork resources sit in the same package:
-  `MintStorageResource`, `MintSupplyResource`, `VestingStorageResource`, `StorageSporkResource`,
-  `LedgerBlacklistResource`, `LedgerFeeResource` and `CommunicationSporkResource`.
+  `MintStorageResource`, `VestingStorageResource` and `SporkResource`, which shows the mint supply, storage,
+  ledger blacklist, ledger fee and communication sporks and answers 503 for those a node does not take.
+* `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkRelease.java`: the types a node takes.
 * `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysInfo.java`: the board keys chain, as
   `/gridspork/board-keys` answers it.
 * `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form.

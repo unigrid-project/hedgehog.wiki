@@ -12,7 +12,9 @@ does not end up in a log of requests. A fingerprint that is not well formed is a
 **Limits.** A file may be up to 64 GiB. The body is streamed, so a file does not have to fit in memory. The
 storage spork must be set and enough gridnodes must be active, see [Grid sporks](Grid-sporks).
 
-> **After 0.0.8.** File storage is on the `master` branch and not part of a release yet.
+> **After 0.0.8.** File storage is on the `master` branch and not part of a release yet. Release 0.0.9
+> answers every call with 503 and `This release does not include the storage part` unless the node runs with
+> the hidden `--preview` switch, which turns on the parts the release leaves off.
 
 ## POST /storage
 

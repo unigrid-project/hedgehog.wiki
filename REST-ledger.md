@@ -1,9 +1,11 @@
 # REST: ledger
 
 Four endpoints under `/ledger` let a program read the ledger of the node and send a transaction to it. They
-need the bearer token like every other endpoint, see [REST interface](REST-interface). A node that was not
-started with `--ledger`, or whose ledger has not started yet, answers them as a node without a ledger:
-`GET /ledger` says `running: false` and the others answer 503. The node never signs for a client: the client
+need the bearer token like every other endpoint, see [REST interface](REST-interface). A node started without
+the hidden `--preview` switch answers all four with 503 and `This release does not include the ledger part`,
+as release 0.0.9 leaves the ledger off. A node started with `--preview` but not with `--ledger`, or whose ledger
+has not started yet, answers them as a node without a ledger: `GET /ledger` says `running: false` and the others
+answer 503. The node never signs for a client: the client
 signs the transaction and sends its bytes, so a key never reaches the node.
 [Ledger command line](Ledger-command-line) is a client of these endpoints.
 
