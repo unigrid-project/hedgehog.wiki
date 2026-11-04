@@ -2,7 +2,8 @@
 
 > **After 0.0.8.** Gridnodes, network storage, the [ledger](Ledger), the [S3 endpoint](S3-endpoint) and the
 > [SOCKS proxy](SOCKS-proxy) are on the `master` branch and not part of a release yet. A 0.0.8 node finds peers,
-> shares sporks and serves the [legacy chain snapshot](Legacy-chain-snapshot).
+> shares sporks and serves the [legacy chain snapshot](Legacy-chain-snapshot). Release 0.0.9 leaves those parts
+> off, and the hidden daemon switch `--preview` turns them on for development and testing.
 
 Hedgehog is the software that runs the Unigrid peer-to-peer network. Each computer that runs it becomes a
 node that finds other nodes, agrees with them on signed network settings and, on gridnodes, helps store
@@ -22,9 +23,10 @@ it from the command line, or build on top of it.
   gridnodes, which repair lost fragments among themselves while the owner is offline. The network keeps no
   index of files, and only the holder of a file's fingerprint can read or delete it. See
   [Network storage](Network-storage) and [Erasure coding](Erasure-coding).
-- **Serves S3 and SOCKS.** A local [S3 endpoint](S3-endpoint) keeps buckets and objects in network storage,
-  and a local [SOCKS proxy](SOCKS-proxy), off by default, carries TCP and UDP traffic out through a gridnode.
-- **Runs the ledger.** With `--ledger` a node follows, and on a validator signs, the blocks of the
+- **Serves S3 and SOCKS.** With `--preview`, a local [S3 endpoint](S3-endpoint) keeps buckets and objects in
+  network storage, and a local [SOCKS proxy](SOCKS-proxy), off by default, carries TCP and UDP traffic out
+  through a gridnode.
+- **Runs the ledger.** With `--preview --ledger` a node follows, and on a validator signs, the blocks of the
   [Ledger](Ledger).
 - **Takes commands.** A local REST interface lets an operator inspect and steer the node, and the
   `hedgehog cli` command is a thin client of that interface. See [REST interface](REST-interface).
@@ -89,14 +91,14 @@ and test tooling in [Build, testing and native image](Build-testing-and-native-i
 | Peer-to-peer port | 52883 over UDP, bound to all interfaces (`-p`, `-H`) |
 | REST port | 52884 over HTTPS, bound to `localhost` (`-r`, `-R`) |
 | Seed hosts | `seed1` to `seed6` at `unigrid.org`; `--no-seeds` turns them off |
-| Wire protocols | `hedgehog-proxy/0.0.2`, `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`, with `hedgehog-ledger/0.0.2` first on a ledger node |
+| Wire protocols | `hedgehog/0.0.9`, `hedgehog/0.0.4` and `gridspork/0.0.4`; with `--preview` `hedgehog-proxy/0.0.2` ahead of them, and `hedgehog-ledger/0.0.2` first on a ledger node |
 | Change signed by one key | Expires after 60 minutes unless a second key co-signs it |
 | Gridnode announcement | Renewed every 5 minutes |
 | Storage sizes | 1 MiB chunks cut into 64 KiB fragments, the storage spork defaults |
 | Largest REST upload | 64 GiB, through `/storage` |
 | Data directory on Linux | `~/.local/share/hedgehog`, holding `spork.db` and its lock `spork.db.lock`, copies `spork.db.unsigned-<epoch seconds>`, `rest.token`, `ledger/` and `s3/`, see [Running Hedgehog](Running-Hedgehog#where-the-data-lives) |
-| S3 endpoint | Port 52885 over HTTPS, bound to `localhost`, on by default (`--s3port`, `--s3host`, `--no-s3`) |
-| SOCKS proxy | Off by default; `--socks-port` turns it on, bound to `127.0.0.1` |
+| S3 endpoint | Port 52885 over HTTPS, bound to `localhost`, on by default with `--preview` (`--s3port`, `--s3host`, `--no-s3`) and off without it |
+| SOCKS proxy | Off by default; `--preview` with `--socks-port` turns it on, bound to `127.0.0.1` |
 
 ## In the source
 

@@ -2,7 +2,7 @@
 
 > **After 0.0.8.** The storage repair job, the S3 endpoint, the SOCKS proxy and its chains, and the ledger are on
 > the `master` branch and not part of a release yet. Release 0.0.8 starts only the peer-to-peer listener and the
-> REST interface eagerly.
+> REST interface eagerly, and so does release 0.0.9 without the hidden `--preview` switch.
 
 A Hedgehog node is a single program that runs several long-lived services at once: a peer-to-peer listener, a
 local web interface, a record of the network's parameters, a storage repair job and, when switched on, the S3
@@ -26,7 +26,7 @@ sequenceDiagram
     participant PC as picocli
     participant W as Weld container
     participant EE as EagerExtension
-    participant S as P2PServer, RestServer,<br/>RepairService and others
+    participant S as P2PServer, RestServer<br/>and others
 
     M->>PC: execute(args)
     PC->>PC: bind NetOptions / RestOptions
@@ -36,17 +36,25 @@ sequenceDiagram
     EE->>EE: remember those marked @Eager
     W->>EE: AfterDeploymentValidation
     EE->>S: create now (@PostConstruct)
-    S->>S: bind P2P and REST ports,<br/>start topology thread and repair job
+    S->>S: bind P2P and REST ports,<br/>start topology thread
     W->>W: install shutdown hook, fire ContainerInitialized
     W-->>PC: container returned, main thread waits
 ```
 
 The container creates components lazily, on first use, so a component that must be running from the start is
 marked `@Eager`. A small extension, `EagerExtension`, finds those components once discovery is finished and
-creates them before the container reports that it is ready. This is how the peer-to-peer server, the REST
-server and the storage repair job are already running when startup completes. The S3 gateway, the SOCKS server
-and the ledger service are created the same way, and do nothing further when `--no-s3`, `--socks-port 0` or the
-absence of `--ledger` switches them off.
+creates them before the container reports that it is ready. This is how the peer-to-peer server and the REST
+server are already running when startup completes. The S3 gateway, the SOCKS server and the ledger service are
+created the same way, and do nothing further when `--no-s3`, `--socks-port 0` or the absence of `--ledger`
+switches them off.
+
+A component of a part that the release leaves off is also marked `@Preview`: the ledger service, the S3
+gateway, the storage repair job, the chain host and exit and the SOCKS server. `EagerExtension` creates an
+`@Eager` `@ApplicationScoped` component marked `@Preview` only when the daemon runs with `--preview`, so a node
+without it builds no tunnel, GeoIP lookup or storage directories at start and runs none of their threads. Such
+a component is not vetoed: one that another injects is still created on its first use. `PreviewSetup`, which
+`Daemon.run()` calls before the container starts, refuses `--ledger`, `--gridnode` and a `--socks-port` other
+than 0 without `--preview`.
 
 ## Shared state and its guards
 
@@ -76,7 +84,7 @@ waiting main thread. The program exits, the container's shutdown hook runs, and 
 | --- | --- |
 | Peer-to-peer listener | QUIC over UDP, default `0.0.0.0:52883` |
 | REST interface | default `localhost:52884` |
-| Components started eagerly | `P2PServer`, `RestServer`, `RepairService`, `S3Gateway`, `SocksServer`, `LedgerService`, `ChainHost`, `ChainExit` |
+| Components started eagerly | `P2PServer`, `RestServer`; with `--preview` also `RepairService`, `S3Gateway`, `SocksServer`, `LedgerService`, `ChainHost`, `ChainExit` |
 | Event-loop threads | 4 per server |
 | QUIC data in flight | 16 MiB per connection and stream |
 | QUIC streams and idle timeout | 16 streams, 15 minutes |
@@ -86,8 +94,9 @@ waiting main thread. The program exits, the container's shutdown hook runs, and 
 
 The test suite starts real containers instead of mocking components. Each test class gets its own container,
 and the server tests start 20 independent ones to check that nodes bind distinct ports. A test container does
-not start the eager components unless it asks for the extension, so tests start their servers explicitly. How
-the suite is built and run is covered in [Build, testing and native image](Build-testing-and-native-image).
+not start the eager components unless it asks for the extension, so tests start their servers explicitly. A
+test of a part that the release leaves off turns `--preview` on with `PreviewMockUp`. How the suite is built
+and run is covered in [Build, testing and native image](Build-testing-and-native-image).
 
 ## In the source
 
@@ -95,6 +104,10 @@ the suite is built and run is covered in [Build, testing and native image](Build
 - `application/src/main/java/org/unigrid/hedgehog/command/Daemon.java` - the `daemon` command.
 - `application/src/main/java/org/unigrid/hedgehog/model/cdi/CDIContext.java` - starts the container and waits.
 - `application/src/main/java/org/unigrid/hedgehog/model/cdi/EagerExtension.java` - eager component startup.
+- `application/src/main/java/org/unigrid/hedgehog/model/cdi/Preview.java` - the marker of the components that
+  start only with `--preview`.
+- `application/src/main/java/org/unigrid/hedgehog/model/PreviewSetup.java` - the refusal of the options of the
+  parts left off.
 - `application/src/main/java/org/unigrid/hedgehog/model/cdi/ProtectedInterceptor.java` - the read-write guard.
 - `application/src/main/java/org/unigrid/hedgehog/server/p2p/P2PServer.java` - the peer-to-peer listener.
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/RestServer.java` - the REST server.

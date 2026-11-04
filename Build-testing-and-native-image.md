@@ -19,7 +19,9 @@ start on an older version.
 | `s3` | The [S3 endpoint](S3-implementation): its server, authentication, namespace index and cache. |
 | `native-image` | The launcher that packages the program as one executable per operating system. |
 
-The `ledger`, `proxy` and `s3` modules are on the `master` branch and not part of a release yet.
+The `ledger`, `proxy` and `s3` modules are on the `master` branch and not part of a release yet. Release 0.0.9
+builds them in, but a daemon runs them only with the hidden `--preview` switch, which turns on the parts the
+release leaves off.
 
 One `mvn clean install` produces three kinds of output:
 
@@ -80,6 +82,17 @@ test run, each with its own container, so that handlers, schedules and the REST 
 over real connections rather than against stand-ins. The tests replace the user's config, data and log
 directories with temporary ones, so a test run never touches a developer's real spork database.
 
+**The `--preview` switch in tests.** `PreviewMockUp` fakes the switch as on for a test of a part that the
+release leaves off. `BaseServerTest` installs it for the whole class rather than in the expectations of each
+try, as the threads of its servers read the switch whenever they take, send or act on a spork, and a read
+during a try that records its expectations can take the recorded answer. `BaseRestClientTest` runs without it,
+as a node of the release, and a class that needs a part left off opts in with a `@BeforeContainer` method that
+creates a `PreviewMockUp`.
+
+`rehearsal/ledger-rehearsal.sh` runs four ledger validators from the built jar on one machine, through keys,
+genesis, sporks, a mint, transfers and a change of the board keys. Its nodes start with `--preview --no-s3`,
+as the ledger is left off in the release and the nodes share one host; its `README.md` gives the ports.
+
 Code style is enforced as part of the build. The Checkstyle rules in `checkstyle.xml` run at the `verify`
 step and fail the build on a violation, so `mvn install` and `mvn verify` check style while `mvn test`
 alone does not.
@@ -92,8 +105,11 @@ Three GitHub workflows cover the work:
   coverage figure shown on the project page.
 - `release.yml` runs when a tag such as `v0.0.8` is pushed. It tests on Linux, macOS and Windows, builds
   the native executable on each of the three systems, smoke-tests it by starting a node and asking it for
-  its version over REST, and prepares a draft release. Started by hand, it only builds and keeps the
-  outputs as run artefacts.
+  its version over REST, and prepares a draft release. The smoke test, `.github/smoke-test.sh`, also checks
+  that the parts the release leaves off stay off: their commands and options, `--preview` among them, are
+  missing from `--help`, `daemon --ledger` exits with 2, `/ledger`, `/storage`, `/gridnode` and
+  `/gridspork/communication` answer 503, and nothing listens on port 52885. Started by hand, it only builds
+  and keeps the outputs as run artefacts.
 - `activity.yml` draws the chart of lines of code by month on every push to `master`.
 
 A draft becomes a release on the maintainer's machine with `release.sh`. There the assets are signed with
@@ -113,6 +129,10 @@ credited in the code and in the command-line header. The terms are in `COPYING` 
 - `pom.xml` - the parent build: modules, pinned versions, the Java 25 requirement.
 - `application/pom.xml` - the program's dependencies, the fat jar and the test configuration.
 - `application/src/test/java/org/unigrid/hedgehog/jqwik/` - the test harness that boots nodes and mocks.
+- `application/src/test/java/org/unigrid/hedgehog/command/option/PreviewMockUp.java` - the `--preview` switch
+  turned on in a test.
+- `.github/smoke-test.sh` - the smoke test of a native executable.
+- `rehearsal/ledger-rehearsal.sh` - the ledger rehearsal.
 - `native-image/src/main/java/org/unigrid/hedgehog/nativeimage/NativeImage.java` - the launcher.
 - `native-image/src/main/java/org/unigrid/hedgehog/nativeimage/BundleFeature.java` - embeds the runtime.
 - `.github/workflows/` - the three workflows.
