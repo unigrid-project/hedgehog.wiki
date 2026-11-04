@@ -4,7 +4,7 @@ Part of [Ledger implementation](Ledger-implementation). The ledger module knows 
 sporks or threads; it asks for them through interfaces. This page covers the classes of the `application`
 module that supply them: the options and their checks, the genesis and key files, the snapshot, the
 authority over the sporks, and `LedgerService`, which puts it all together when the daemon runs with
-`--ledger`.
+`--preview --ledger`.
 
 ```mermaid
 flowchart TD
