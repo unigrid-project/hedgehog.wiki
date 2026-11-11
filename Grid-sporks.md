@@ -97,8 +97,12 @@ Holds one vesting schedule per address. A schedule has these fields:
 
 Hedgehog stores and distributes the schedules and calculates no releases from them. A node of 0.0.8 reads
 each schedule without the three fields of 0.0.9, so the spork goes only to a peer that reads them, see
-[How proposals and sporks spread](#how-proposals-and-sporks-spread). Proposing a schedule
-for an address replaces the schedule that address already has. A new address is an old-style Unigrid
+[How proposals and sporks spread](#how-proposals-and-sporks-spread). A node of 0.0.8 sends its own vesting
+spork in that layout, signed over it. A node skips the frame of a vesting spork whole when it comes over a
+connection that did not settle on `hedgehog/0.0.9`, `hedgehog-proxy/0.0.2` or the ledger protocol: it takes
+nothing from it and keeps the stream open. A vesting spork that comes over no stream, such as one handed to
+`POST /gridspork/wire`, is read in the layout of this release. Proposing a schedule for an address replaces
+the schedule that address already has. A new address is an old-style Unigrid
 address or a ledger account of 64 lower-case hex characters; the node refuses another at
 `/gridspork/wire` with `The vesting of <address> is to an address that is neither an old-style Unigrid
 address nor a ledger account of 64 lower-case hexadecimal characters`. No command sets this spork: it can
@@ -228,9 +232,12 @@ Those bytes are the spork's own wire encoding, so a node that receives a spork f
 what the signer signed.
 
 An incoming spork is compared with the stored one first, so a spork that is not newer costs no signature
-check. The checks are paid from the budget under [Key facts](#key-facts), and a co-signed spork that is
-accepted gives its checks back, so a peer that sends several genuine sporks in a row has each of them
-checked. A proposal gives nothing back.
+check. Two are checked although they are not newer: a next version stamped at most 60 minutes before a
+stored renewal made over the same version, and a copy of the stored version, with the same time stamp and
+digest, that arrives while the stored copy no longer counts under the active keys, see
+[When a replacement is accepted](#when-a-replacement-is-accepted). The checks are paid from the budget under
+[Key facts](#key-facts), and a co-signed spork that is accepted gives its checks back, so a peer that sends
+several genuine sporks in a row has each of them checked. A proposal gives nothing back.
 
 How a board member proposes and co-signs a change is on [Changing a spork](Changing-a-spork).
 
@@ -250,14 +257,17 @@ protocol. This holds for the publish, the relay of a spork that came in and what
 on.
 The transport is described in [Peer-to-peer network protocol](Peer-to-peer-network-protocol).
 
-**What a node keeps.** One background thread saves `spork.db` every three minutes. On start a node keeps
-from the file only an ordinary spork that two different board keys signed and co-signed, though not
-necessarily keys active now, with a signature log that board keys signed; an ordinary spork whose signers
-were switched off since stays, and counts for nothing until it is signed again. It leaves out a spork in
-the slot of another type, one stamped further ahead than clocks drift apart, one with an amount beyond the
-bounds of the wire, and a board keys spork whose chain does not hold. Before it drops anything it copies the
-file to
-`spork.db.unsigned-<epoch seconds>` and logs one warning per dropped type naming the copy, such as
+**What a node keeps.** One background thread saves `spork.db` every three minutes, and the node saves it once
+more when it stops. A save writes the file only when the database differs from what the node last wrote to it
+since it started, or when the file is gone. On start, before it reads the file, a node removes the files
+that an unfinished save left beside it, named `spork.db.<number>.tmp`. It keeps from the file only an
+ordinary spork that two different board keys signed and co-signed, though not necessarily keys active now,
+with a signature log that board keys signed; an ordinary spork whose signers were switched off since stays,
+and counts for nothing until it is signed again or a copy of it that two different active board keys signed
+arrives. It leaves out a spork in the slot of another type, one stamped further ahead than clocks drift
+apart, one with an amount beyond the bounds of the wire, and a board keys spork whose chain does not hold.
+Before it drops anything it copies the file to `spork.db.unsigned-<epoch seconds>` and logs one warning per
+dropped type naming the copy, such as
 `The stored MINT_STORAGE spork is left out: two different board keys did not sign it. The file as it was is
 kept as <path>`. A stored spork stamped further ahead is logged at error level: `The stored <TYPE> spork is
 stamped at <time>, further ahead of the clock of this machine, <time>, than clocks drift apart: the clock of
@@ -265,7 +275,8 @@ this machine may be behind. The spork is left out, and the file as it was is kep
 that cannot be read is moved aside as `spork.db.unreadable-<epoch seconds>` and the node starts without it.
 A running node holds
 `spork.db.lock` in its data directory; a second node does not start while that lock is held, and
-`util spork-db import` refuses.
+`util spork-db import` refuses. A data directory in which the lock cannot be taken stops the daemon with
+`Cannot lock the spork database in <data directory>: <reason>`, such as `permission denied`.
 
 ## When a replacement is accepted
 
@@ -274,27 +285,54 @@ the stored version's own signatures and digest become the next entry of the log.
 chained, so removing or rewriting an earlier entry breaks the current signatures. The history can be
 read with `gridspork-log`.
 
-A node replaces the spork it holds only when the incoming version is signed by two different active
-board keys, its log begins with the stored log unchanged, every new history entry is validly signed by a
-key that was active at some time, and one of these holds:
+Apart from the copies described below, a node replaces a stored spork that an active key signed only when the
+incoming version is signed by two different active board keys, its log begins with the stored log unchanged,
+every new history entry is validly signed by a key that was active at some time, and one of these holds:
 
-- the log is longer and goes on from the stored version: the entry right after the stored log is the
-  stored version itself, with the same signatures and a digest equal to the SHA-512 of its signed bytes;
-- the log is the same length and the version is a sibling, made over the same previous version with the
-  same previous value and previous timestamp, and it is newer than the stored one.
+- the log is longer and goes on from the stored version: the entry right after the stored log bears the
+  stored version's time stamp, to the millisecond, and a digest equal to the SHA-512 of its signed bytes,
+  and it is co-signed where the stored version is;
+- the log is the same length and equal to the stored log, so the version is a sibling made over the same
+  version as the stored one, and it settles over the stored one as described below. Only when the stored log
+  is empty, as for a first version, are siblings judged by having the same previous value and previous
+  timestamp.
 
 A node that missed several versions still takes the newest, since its log goes on from the node's
 version. A version built on another version than the one the node holds is refused, however long its
 log.
 
+A stored ordinary spork that no active key signed holds nothing back. A version that two different active
+board keys signed takes its place when it is newer than the stored spork and than every version in its log,
+and is none of them, whether or not its log goes on from the stored one; the rules for siblings below do not
+apply to it.
+
+The signatures are not part of the signed bytes, so one version can exist as copies that differ only in
+their signatures, for example when two members co-sign the same proposal or a signature is written in its
+other form. A node tells the version it stores by its digest, so it takes a next version, a proposal or a
+renewal made over any copy of it. A copy of the stored version is not newer and does not replace it, with one
+exception: when the stored copy no longer counts under the active keys, a copy with the same time stamp and
+digest that two different active board keys signed replaces it, and is sent on. The board keys spork takes no
+such copy.
+
 A version of the board keys spork is judged by its chain instead, see [Board keys](#board-keys-3000). Its
 signature log may name any key that was ever active, and its head is signed by keys that its own chain
 makes active.
 
-A sibling that keeps the data, a renewal, replaces the stored version at any time. A sibling that
-changes the data replaces it only while its timestamp is at most 60 minutes after the stored version's.
-Two first versions, with a previous time stamp of EPOCH and an empty signature log, settle by their time
-stamps alone: the newer wins however far apart they were made. None of this applies to the board keys.
+Of two siblings the newer one wins, with these exceptions:
+
+- A next version takes the time stamp of the version it was made over as its previous time stamp; a
+  renewal keeps the previous time stamp and previous value of the version it renews. A renewal never
+  replaces a next version made over the same version, whatever their time stamps. A next version replaces a
+  newer renewal made over the same version when the renewal is stamped at most 60 minutes after it. So when
+  the two are stamped at most 60 minutes apart, every node ends up with the next version; when they are
+  further apart and their data differs, each node keeps the one it holds.
+- A sibling whose data differs from the stored version replaces it only while its time stamp is at most 60
+  minutes after the stored version's. A sibling with the same data, such as a second renewal, replaces it
+  whenever it is newer.
+- Two first versions, with a previous time stamp of EPOCH and an empty signature log, settle by their time
+  stamps alone, however far apart they were made.
+
+None of this applies to the board keys.
 
 How a spork is renewed after a key change, including one a switched-off key signed, is on
 [Renewing sporks](Renewing-sporks).
@@ -318,34 +356,36 @@ How a spork database is checked, signed again and installed on a node is on
 | Proposal digest | SHA-512 of the signed bytes, 128 lower-case hex characters |
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
-| Change window | A data-changing sibling's timestamp is at most 60 minutes after the stored version's; two first versions settle by time stamp alone; a version of the board keys must hold the stored chain, and be longer or, for the same chain, newer |
+| Change window | A sibling with other data has a timestamp at most 60 minutes after the stored version's; a next version and a renewal made over one version, stamped at most 60 minutes apart, settle on the next version, and a renewal never replaces a next version; two first versions settle by time stamp alone; a version of the board keys must hold the stored chain, and be longer or, for the same chain, newer |
 | First version | A previous time stamp of EPOCH and an empty signature log; `--first-version` on `gridspork-set` and `gridspork-grow`; `--first-version <TYPE>` on `gridspork-cosign`, once for each type |
-| Switched-off sporks | Stay in `spork.db`, count for nothing and are not published until two active board keys sign them again |
+| Switched-off sporks | Stay in `spork.db`, count for nothing and are not published until two active board keys sign them again, or until a copy of the same version (same time stamp and digest) that two different active board keys signed takes their place |
 | Mint storage size | At most 16,384 entries |
 | Vesting storage size | At most 4,096 schedules |
 | Signature history | At most 4,096 entries |
 | Signature checks | For what peers send, at most 256 a second for the node and 128 for a type; the connections this node dialed take three quarters of each (192 and 96), inbound connections the quarter left (64 and 32); a source is its network group, IPv4 /16 or IPv6 /32, or stands alone when it is loopback, private, or a configured peer this node dialed; a source pays 12 a second of a type on a dialed connection, 8 on an inbound one, and has one bucket for all types together of 24 a second on a dialed connection, 8 on an inbound one, so a pool's node ceiling takes at least 8 sources to spend; a signature that verified is not checked again while the node remembers it, up to 8,192 signatures; at most 12 proposals a minute for a type from one signer over P2P; what arrives over REST is not counted against the checks |
 | Publish interval | Every 3 minutes; all but the statistics key are published, each only if it counts, the board keys first |
-| Save interval | Every 3 minutes, on one background thread; every type is saved, counting or not |
+| Save interval | Every 3 minutes on one background thread, and once more when the node stops; the file is written only when the database differs from what the node last wrote since it started, or the file is missing; every type is saved, counting or not |
+| Unfinished saves | `spork.db.<number>.tmp` beside `spork.db`, removed on start |
 | Unreadable `spork.db` | Moved aside as `spork.db.unreadable-<epoch seconds>`; the node starts without it |
 | Dropped sporks | `spork.db` copied to `spork.db.unsigned-<epoch seconds>`, and one warning per dropped type |
-| Lock | `spork.db.lock` in the data directory, held while the node runs |
+| Lock | `spork.db.lock` in the data directory, held while the node runs; a lock that cannot be taken stops the daemon with `Cannot lock the spork database in <data directory>: <reason>` |
 | Stored in | `spork.db` in the user data directory |
 
 ## In the source
 
-- `application/src/main/java/org/unigrid/hedgehog/model/spork/GridSpork.java`: the base type and the acceptance rules
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/GridSpork.java`: the base type
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkSuccession.java`: which version may follow on the stored one, how siblings settle, and the copy that replaces a stored copy that does not count
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/MintStorage.java`, `MintSupply.java`, `VestingStorage.java`, `StorageSpork.java`, `StatisticsPubKey.java`, `LedgerBlacklist.java`, `LedgerFee.java` and `CommunicationSpork.java`: the spork types
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeys.java`, `KeyChange.java`, `BoardKeyChain.java`, `ProposedKeyChange.java` and `model/crypto/ActiveKeys.java`: the chain of board keys and the rules a change holds by
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/BoardKeysEncoder.java` and `BoardKeysDecoder.java`: the chain in wire form
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SignatureLog.java`: the signature history
 - `application/src/main/java/org/unigrid/hedgehog/model/crypto/NetworkKey.java`: the keys active now and every key that was active, with the chain that made them
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/VerifySlots.java` and `SporkLag.java`: when an incoming spork's signatures are checked
-- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/PublishSporkChannelHandler.java`: receiving sporks
+- `application/src/main/java/org/unigrid/hedgehog/transport/handler/PublishSporkChannelHandler.java`: receiving sporks
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkRelease.java`: the types a node takes, all of them with `--preview`
-- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java`: which peers a spork may be sent to
-- `application/src/main/java/org/unigrid/hedgehog/model/network/schedule/PublishSporkSchedule.java`: the periodic publish
-- `application/src/main/java/org/unigrid/hedgehog/model/producer/SporkDatabaseProducer.java`: loads, prunes and saves `spork.db`
+- `application/src/main/java/org/unigrid/hedgehog/transport/handler/SporkRecipients.java`: which peers a spork may be sent to
+- `application/src/main/java/org/unigrid/hedgehog/transport/schedule/PublishSporkSchedule.java`: the periodic publish
+- `application/src/main/java/org/unigrid/hedgehog/producer/SporkDatabaseProducer.java`: loads, prunes and saves `spork.db`
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkDatabaseLock.java`: the lock a running node holds on `spork.db`
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/content/SporkContent.java`: the content rules a spork is checked by before it is signed or taken
 - `application/src/main/java/org/unigrid/hedgehog/model/network/codec/SporkWire.java`: the wire form that the commands and the node's wire endpoints read and write

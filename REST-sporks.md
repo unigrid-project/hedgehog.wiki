@@ -116,9 +116,19 @@ send. A body above 16 MiB is answered with 413.
 | 202 | The node holds it as a proposal until a second board key co-signs it, and sent it on. The body is `PendingSporkInfo` as JSON: `type`, `timeStamp`, `expires`, `signer`, `digest` and `data` |
 | 400 | The body is not a spork, holds data no node can act on, or is of a type the node does not take without `--preview` (`This node takes no <TYPE> spork`); the reason is in plain text |
 | 401 | No current board key signed the spork, or no second current board key co-signed it: `No current board key signed the spork, or no second one co-signed it` |
-| 409 | The spork does not follow on the stored spork and the proposal held: `The spork does not follow on the stored spork and the proposal held`, or it is stamped further ahead of the clock of the node than clocks drift apart: `The spork is stamped further ahead of the clock of this node than clocks drift apart` |
+| 409 | The spork does not follow on the stored spork and the proposal held: `The spork does not follow on the stored spork and the proposal held`, it is stamped more than 2 minutes ahead of the clock of the node: `The spork is stamped further ahead of the clock of this node than clocks drift apart`, or it is a proposal stamped more than 60 minutes before the clock of the node, such as one stamped at the epoch: `The proposal is stamped more than 60 minutes from the clock of this node` |
 
 The data is judged before any signature is, so content that no node can act on is never held or sent.
+
+A proposal that renews the stored spork does not take the place of a proposal of a change of that type that waits
+for its co-signature, and is answered with 409 and
+`The spork does not follow on the stored spork and the proposal held`. A proposal of a change takes the place of a
+waiting renewal, even one stamped up to 60 minutes after it.
+
+A copy of the stored version, with its time stamp and everything its signatures cover, that two different active
+board keys signed takes the place of a stored copy that counts for nothing, as a key that signed it was switched off
+since. The node answers 200 and sends it on. A stored copy that counts keeps its place, and a board keys spork takes
+no such copy.
 
 A board keys spork is judged by its chain rather than by the data of the other types. Its signatures are checked
 against the keys its own chain ends in, and the node stores it only when it carries the whole stored chain and is

@@ -18,7 +18,10 @@ A spork that a switched-off key signed stays in `spork.db` but counts for nothin
 spork that two active board keys signed, and a node does not publish it. `gridspork-set` and
 `gridspork-grow` refuse to build on it: `The MINT_SUPPLY spork that the node holds is signed by <16 hex>
 (switched off) and <16 hex> and counts for nothing; renew it first with gridspork-renew --switched-off
-MINT_SUPPLY, as nothing is signed on top of it`. It counts again once two keys that stay sign it.
+MINT_SUPPLY, as nothing is signed on top of it`. It counts again once two keys that stay sign it. It also
+counts again when a peer sends a copy of the same version, by its time stamp and digest, that two active keys
+signed, as when two members co-signed its proposal: that copy takes its place without a renewal. The
+board keys spork takes no such copy.
 
 `gridspork-renew` proposes every spork the node holds again with its data unchanged, including one that a
 switched-off key signed, but only once its type is named. Without it the command refuses all:
@@ -47,7 +50,16 @@ signed comes back through [`util spork-db sign`](Signing-a-spork-database).
 2. Member B runs `hedgehog cli gridspork-cosign -k <key of B> <digest> <digest> …` with those digests,
    each 128 lower-case hex characters, and `--switched-off <TYPE>` for each type that needs it.
 
-Do not renew while a proposal for a value is pending: the renewal is newer and replaces it.
+While a proposal that changes a type waits for its co-signature, the node refuses the renewal of that type
+with 409. For that type the command prints `Conflict` and `The spork does not follow on the stored spork and
+the proposal held`, still proposes the other types, and ends with exit code 1. A change proposal past its 60
+minutes does not block a renewal.
+
+Renew on a node that holds the newest version of every type: before renewing, compare `gridspork-log` on
+it and on a second node. A renewal made on a node that has not taken a change yet renews the version before
+that change. Nodes that hold the change refuse the renewal. A node that took the renewal gives it up for the
+change when the two were stamped at most 60 minutes apart; further apart, each node keeps the one it holds.
+A renewal of the board keys spork gives way to a change of it however far apart the two were stamped.
 
 ## In the source
 

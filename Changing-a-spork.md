@@ -53,11 +53,15 @@ run without the hidden `--preview` switch refuses their sporks, `POST /gridspork
 [Grid sporks](Grid-sporks#sporks-a-release-node-takes).
 
 `gridspork-set` and `gridspork-grow` make a first version only with `--first-version`. Without it, when the
-node reports no spork of the type, the command prints `The node holds no <TYPE> spork, so nothing was
-signed; give --first-version to make the first version of it` and ends with exit code 2 before it signs. A
-node can hide what it holds, and a first version takes the place of any other, so give the option only for
-a type the network has no spork of. With it, the command prints `Making the first version of the <TYPE>
-spork, as the node holds none`.
+node reports no spork of the type, the command reads the JSON endpoint of the type, such as
+`GET /gridspork/ledger-fee`. If the node answers 503 with a reason, the command prints the status and that
+reason, such as `503 Service Unavailable: This release does not take the LEDGER_FEE spork` from a node run
+without `--preview` for one of the four types above, and ends with exit code 1. Any other answer, or none,
+ends the command with `The node holds no <TYPE> spork, so nothing was signed; give --first-version to make
+the first version of it` and exit code 2. A node can hide what it holds, and a first version takes the place
+of any other, so give the option only for a type the network has no spork of. With it, the command skips
+that request, prints `Making the first version of the <TYPE> spork, as the node holds none` and signs, and a
+node that takes no spork of the type refuses the signed spork with 400.
 
 ## What the command checks before it signs
 
@@ -71,17 +75,22 @@ and sends nothing when it fails:
 | The proposal is signed by a current board key and made over the stored spork as its next version or its renewal | `The <TYPE> proposal that the node waits on is not one that a current board key made from the spork it holds, so nothing is signed on top of it` |
 | The proposal is at most 60 minutes old and not more than 2 minutes ahead | `The <TYPE> proposal that the node waits on was made at <time>, longer ago than a proposal waits, so nothing is signed on top of it`, or the same with `stamped ahead of the clock of this machine` in place of `longer ago than a proposal waits` |
 
-`gridspork-set` and `gridspork-grow` print a failed check as `Nothing was signed: <message>` and other
-failures as `The spork was not proposed: <message>`; `gridspork-cosign` prints
-`Co-signing <digest> refused: <message>`.
+`gridspork-set` and `gridspork-grow` print a failed check as `Nothing was signed: <message>`, and a spork
+that cannot be made or signed as `The spork was not proposed: <message>`; `gridspork-cosign` prints
+`Co-signing <digest> refused: <message>`. When the node refuses the proposal of `gridspork-set` or
+`gridspork-grow` with 400, the command prints the status and the node's reason on standard error, such as
+`400 Bad Request: This node takes no STORAGE spork`. When it refuses the proposal with 401 for its
+signatures, or with 409, the command prints the name of the status, such as `Conflict`, and the node's
+reason on the next line. Both end with exit code 1.
 
 **A proposal must be made from what the node holds.** A node holds a proposal made from the spork it
-stores, as the next version or as a renewal, with the stored head as the last entry of its log; a node that
-stores none holds a first version made over nothing. A node that lags behind takes the proposal only after
-it has caught up; a sibling made over the stored version, and a first version over a stored spork, are not
-held. A first version is co-signed only when the operator says so: `Co-signing <digest> refused: the node
-holds no <TYPE> spork, and a version over nothing takes the place of the one the network holds; give
---first-version <TYPE> to co-sign the first version of it`.
+stores, as the next version or as a renewal, whose last log entry names the stored head by its timestamp
+and digest. A proposal made over another copy of the stored version, which differs from it only in its
+signatures, is held as well. A node that stores none holds a first version made over nothing. A node that
+lags behind takes the proposal only after it has caught up; a sibling made over the stored version, and a
+first version over a stored spork, are not held. A first version is co-signed only when the operator says
+so: `Co-signing <digest> refused: the node holds no <TYPE> spork, and a version over nothing takes the place
+of the one the network holds; give --first-version <TYPE> to co-sign the first version of it`.
 
 ## When co-signing fails
 
@@ -104,20 +113,25 @@ co-signature leaves the proposal pending.
 stateDiagram-v2
     [*] --> Pending: member A signs with gridspork-set or gridspork-grow
     Pending --> Accepted: member B co-signs within 60 minutes
-    Pending --> Replaced: a newer proposal of the same type arrives
+    Pending --> Replaced: a proposal that wins over it arrives
     Pending --> Dropped: 60 minutes pass, or the node restarts
     Accepted --> [*]: every node stores it and passes it on
     Replaced --> [*]
     Dropped --> [*]
 ```
 
-- A node holds one proposal per type. A newer proposal replaces the older one on every node, except that a
-  proposal for the board keys which holds less of the chain does not replace one that holds more. A *grow*
-  started while one is pending carries the pending entries forward, while a *set* replaces the pending
-  value. Either way the digest changes, so take it from the newest answer.
+- A node holds one proposal per type. A newer proposal replaces the older one on every node, with these
+  exceptions. A proposal for the board keys which holds less of the chain does not replace one that holds
+  more. A renewal does not replace a waiting next version. A next version replaces a waiting renewal, even a
+  newer one, when the renewal is stamped at most 60 minutes after it. A *grow* started while one is pending
+  carries the pending entries forward, while a *set* replaces the pending value. Either way the digest
+  changes, so take it from the newest answer.
 - A proposal lives 60 minutes from its own timestamp, in memory only; it is dropped without notice after
-  that, and a node that restarts loses it. One stamped more than two minutes ahead of a node's clock is
-  refused.
+  that, and a node that restarts loses it. A node refuses a proposal stamped more than two minutes ahead of
+  its clock, `POST /gridspork/wire` answering 409 with `The spork is stamped further ahead of the clock of
+  this node than clocks drift apart`. It refuses one stamped more than 60 minutes before its clock, such as
+  one stamped at the epoch, with 409 and `The proposal is stamped more than 60 minutes from the clock of this
+  node`. After either answer, check the clock of the machine that signed.
 
 ## When two changes race
 
@@ -137,6 +151,9 @@ flowchart LR
     Y --> W
     W --> P["X is proposed again,<br/>over Y"]
 ```
+
+Two changes made over two copies of one version that differ in their signatures, as when its proposal was
+co-signed twice, have logs that differ. They do not settle, and each node keeps the one it took first.
 
 The 60-minute window in [the acceptance rules](Grid-sporks#when-a-replacement-is-accepted) exists because
 a node that shows a member an older version than the network holds could otherwise get a new version
@@ -277,5 +294,6 @@ If B had co-signed with A's key, the command would have printed
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/SporkProposal.java`: fetching, checking, showing, signing and submitting a change; `gridspork-get`, `gridspork-set` and `gridspork-grow` sit beside it
 - `application/src/main/java/org/unigrid/hedgehog/client/rest/SporkClient.java`: the checks a command makes on what the node hands out
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporks.java`: proposals waiting for a second key
+- `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkSuccession.java`: which version or proposal follows on the stored spork, and which of two wins
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/PendingSporkInfo.java`: how a proposal is listed, with its digest
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SignatureLog.java`: the signature history
