@@ -5,10 +5,13 @@ snapshot itself, the balance of a legacy address and its dated history. They are
 [REST interface](REST-interface) and need the bearer token like every other endpoint. They change nothing.
 
 The snapshot is the file `bootstrap.dat` in the data directory of the node. The `--snapshot` option belongs to the
-`bootstrap` commands and does not move the file a running node reads. The node opens the file the first time one
-of these endpoints asks for it, and again on the next request when the file was replaced, so a snapshot installed
-by `hedgehog bootstrap fetch` is used without a restart. Without a file, or with one that fails its checks, every
-endpoint on this page answers 503.
+`bootstrap` commands and does not move the file a running node reads. A daemon opens an existing file as it
+starts, to tell whether it needs the snapshot of its release; a snapshot it downloads is opened on the first request
+that asks for it. The file is opened again on the next request after it was replaced, so a snapshot installed by
+`hedgehog bootstrap fetch` is used without a restart. A file the node refused is judged again after it was
+replaced, or after the node took a longer chain of board keys, which may hold the key that signed it. Without a
+file, or with one that fails its checks, every endpoint on this page answers 503. A file that is removed after it
+was opened keeps being answered from until another file takes its place.
 
 **Addresses.** A legacy address is written the way the legacy chain wrote it: base58 with a checksum, one version
 byte of 40 and a 20-byte hash. An address that is longer than 50 characters is refused before it is decoded. A
@@ -36,7 +39,7 @@ Facts about the snapshot, the same as `hedgehog bootstrap info` prints.
 | `totalUnspent` | The coins that are unspent at the tip |
 | `zerocoinMinted` | The coins minted into the zerocoin pool, which are not credited to an address |
 | `built` | When the snapshot was built |
-| `signature` | `SIGNED` when a key that was ever a board key signed it, `UNSIGNED` when it carries no signature. A snapshot with an invalid signature is refused, so it is never reported |
+| `signature` | `SIGNED` when a key that was ever a board key signed it, `UNSIGNED` when it carries no signature. A snapshot whose signature does not verify, or that ends in bytes that are no whole signature, is refused and so never reported |
 
 ```json
 {
@@ -126,10 +129,10 @@ until it comes back with fewer than `limit`.
 
 ## The same address in the ledger
 
-`GET /ledger/account/{address}` also takes a legacy address, and answers what the ledger holds for it: the
-balance that mints have put on it, what a claim would move now and who claimed it, see [REST: ledger](REST-ledger).
-The two answers differ on purpose. `/bootstrap` tells what the legacy chain held, `/ledger` what the ledger holds
-for the address.
+On a node started with `--preview --ledger`, `GET /ledger/account/{address}` also takes a legacy address, and
+answers what the ledger holds for it: the balance that mints have put on it, what a claim would move now and who
+claimed it, see [REST: ledger](REST-ledger). The two answers differ on purpose. `/bootstrap` tells what the legacy
+chain held, `/ledger` what the ledger holds for the address.
 
 ## In the source
 
@@ -137,7 +140,8 @@ for the address.
 * `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/SnapshotReader.java`: the lookups in the snapshot
   file.
 * `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/BootstrapSnapshot.java`: opens the file when it
-  is first asked for and again when it was replaced.
+  is first asked for and again when it was replaced, and judges a refused file again under a longer chain of board
+  keys.
 * `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/LegacyAddress.java`: how an address is checked.
 * `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/PendingMints.java`: the mints that wait.
 * `application/src/main/java/org/unigrid/hedgehog/model/bootstrap/ChainHeight.java`: the height the mints are

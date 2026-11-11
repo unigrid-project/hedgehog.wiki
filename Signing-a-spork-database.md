@@ -5,7 +5,7 @@ board keys and install the result on the node of this machine.
 
 `hedgehog util spork-db` works on the file and never asks a node. It treats every spork type alike, so it
 also signs and installs the storage, ledger and communication sporks, which a node run without the hidden
-`--preview` switch keeps in `spork.db` and does not act on. The board key comes from
+`--preview` switch keeps in `spork.db` but neither acts on nor publishes. The board key comes from
 `-k`, `--key-file` or `$HEDGEHOG_BOARD_KEY`, and `--network-keys` names the keys the release is built
 with. A file that holds a board keys spork is judged by the keys its chain makes active.
 
@@ -125,11 +125,11 @@ memory and writes them over the file when it saves. The command prints the remin
 note: stop the node of this machine before the import, as it keeps its sporks in memory and writes them over the file when it saves
 ```
 
-A file that is not a spork database, holds a spork in the slot of another type, or holds an amount beyond the
-bounds of the wire ends any of the three commands with exit code 2 and `Cannot read the spork database
-<file>: <reason>`. For a misplaced spork the reason is `the MINT_STORAGE slot holds a spork that is no
-MINT_STORAGE spork`; for an amount it is `the MINT_SUPPLY spork holds an amount beyond the bounds of the
-wire`.
+A file that is not a spork database, holds a time too far in the past or the future to be read, holds a spork
+in the slot of another type, or holds an amount beyond the bounds of the wire ends any of the three commands
+with exit code 2 and `Cannot read the spork database <file>: <reason>`. For a misplaced spork the reason is
+`the MINT_STORAGE slot holds a spork that is no MINT_STORAGE spork`; for an amount it is `the MINT_SUPPLY
+spork holds an amount beyond the bounds of the wire`.
 
 Installing on one node is enough: a node that starts with the database publishes its sporks every three
 minutes and whenever a connection comes up; a peer with no spork of a type takes the first version, and
