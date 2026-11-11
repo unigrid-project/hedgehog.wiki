@@ -98,7 +98,7 @@ Errors are `InvalidBlockException`, `CorruptLogException`, `CorruptSignStateExce
 | `OutboundQueue` | What waits to be written to one stream, in two lanes with the votes first |
 
 Beside them are `MintEntry` and `LedgerText` in `model.bootstrap`, the sporks `LedgerBlacklist` and `LedgerFee`
-and the tracker `SporkLag` in `model.spork`, and `LedgerOptions` in `command.option`.
+and the tracker `SporkLag` in `model.spork`, and `LedgerOptions` in `model.option`.
 
 **Reading and using the ledger from outside**, see [REST interface](REST-ledger) and
 [Ledger command line](Ledger-command-line)

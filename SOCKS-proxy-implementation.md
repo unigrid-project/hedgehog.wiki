@@ -414,8 +414,8 @@ closes, fragments and strangers. `ChainHostStemTest`, `StemRouterTest` and `Stem
 ## In the source
 
 - `proxy/src/main/java/org/unigrid/hedgehog/proxy/`: the packages `socks`, `group`, `chain`, `session` and `exit`
-- `application/src/main/java/org/unigrid/hedgehog/`: `server/socks`, `command/option/SocksOptions.java`,
-  `model/spork` for the spork and its codecs, `model/producer` for `ChainProducer` and `TunnelProducer`,
+- `application/src/main/java/org/unigrid/hedgehog/`: `server/socks`, `model/option/SocksOptions.java`,
+  `model/spork` for the spork and its codecs, `producer` for `ChainProducer` and `TunnelProducer`,
   `model/geo` for the countries, `model/gridnode` for the sealing key, and `service/chain` for the client and exit
   sides
 - `application/src/test/java/org/unigrid/hedgehog/service/chain/`: the fleet and the end-to-end tests

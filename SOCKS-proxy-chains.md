@@ -208,5 +208,6 @@ so a stream can use up to twice its budget across the turn from one window to th
   reconcile and gaps
 - `application/src/main/java/org/unigrid/hedgehog/service/chain/`: hosting, joins, intake, flooding, the stem,
   following, reconcile, posting, pauses and budgets
-- `application/src/main/java/org/unigrid/hedgehog/model/network/`: the chain packets and their codecs, and in
-  `initializer` the pipeline of stream 4
+- `application/src/main/java/org/unigrid/hedgehog/model/network/`: the chain packets and their codecs
+- `application/src/main/java/org/unigrid/hedgehog/transport/`: in `handler` the handlers of the chain packets, and in
+  `initializer` the pipeline of stream 4 (`ChainPipeline`, `ChainStreamInitializer`)

@@ -60,4 +60,4 @@ What a spork holds, and how a node judges it, is on [Grid sporks](Grid-sporks).
 
 ## In the source
 
-- `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of the board key and their messages
+- `application/src/main/java/org/unigrid/hedgehog/model/option/BoardKeyOptions.java`: the three sources of the board key and their messages

@@ -66,4 +66,4 @@ failed flush is only logged, as its writes stay in the journal for the next star
 
 **`S3Credentials`** (`server/s3/S3Credentials.java`) implements `CredentialStore` over the file
 `s3/credentials`, which the `hedgehog s3 key` commands in `command/s3/` also change. The options are in
-`command/option/S3Options.java`.
+`model/option/S3Options.java`.
