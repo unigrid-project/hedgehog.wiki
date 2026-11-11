@@ -36,15 +36,20 @@ flowchart TD
 The change file holds no secret: it lists the keys before and after and the approvals, and passes from one
 board member to the next.
 
-1. A member proposes the change on a machine with a copy of a spork database, or without one for a network
-   that holds no board keys yet:
+1. A member proposes the change on a machine with a copy of a spork database:
    `hedgehog util board-keys propose --spork-db <file> --activate <key> --deactivate <key> --output <change file>`.
-   `--activate` and `--deactivate` repeat. The command prints `sequence: <n>`, each key before the change as
-   `before: <key>`, each key after it as `after: <key>`, `quorum: <q> of the <n> keys active before it`,
-   each added key as `approve too: <key>` and `output: <file>`. It refuses through
+   `--activate` and `--deactivate` repeat. Without `--spork-db` the change follows on the chain that the
+   release ships, or on the keys built into it when it ships none, as this release does; a private network
+   with `--network-keys` follows on its own keys. A change over a spork database that holds no board keys
+   spork follows on the built-in keys. Give `--spork-db` once the network holds a board keys spork. The
+   command prints `sequence: <n>`, each key before the change as `before: <key>`, each key after it as
+   `after: <key>`, `quorum: <q> of the <n> keys active before it`, each added key as `approve too: <key>`
+   and `output: <file>`. It refuses through
    `Nothing was proposed: <reason>` a chain that does not hold from the root of this machine, a change that
    changes nothing, one leaving fewer than 2 or more than 16 keys, an added key already active and a key
-   to switch off that is not: `The change changes nothing; give --activate or --deactivate`,
+   to switch off that is not:
+   `The board keys of <file> do not hold from the root of this machine: <reason>`, with `the release` in
+   place of `<file>` without `--spork-db`, `The change changes nothing; give --activate or --deactivate`,
    `A change leaves 2 to 16 keys active, not <n>`, `<16 hex> is already active`, `<16 hex> is not active`.
    The output file must not exist: `--output <file> exists and is not overwritten`.
 2. Every member who is to approve runs

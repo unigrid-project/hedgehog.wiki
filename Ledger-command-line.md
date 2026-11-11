@@ -25,8 +25,15 @@ Like every `cli` command, these talk to `localhost` on port 52884, and take `--r
 `--resttoken` to reach another node, see [Running Hedgehog](Running-Hedgehog#commands). On the machine of the
 daemon the token is found without configuration. On a node that was started with `--preview` but not with
 `--ledger`, `info` says `"running" : false` and the other commands report `The ledger is not running` and exit
-with 1. A node started without `--preview` answers every `/ledger` request with 503, and every command exits
-with 1.
+with 1. A node started without `--preview` answers every `/ledger` request with 503 and a sentence in plain
+text. Every command prints that sentence after the status on standard error and exits with 1:
+
+```text
+503 Service Unavailable: This release does not include the ledger part
+```
+
+The sentence is shown only when it was sent as `text/plain`. The HTML page of a proxy in front of the node, for
+one, is left out, and the status is printed alone.
 
 **Naming the chain.** The certificate of the REST interface is not verified, so a program that is not on the
 machine of the node cannot know that it speaks to the right node. A node that is wrong, or in someone else's
@@ -257,7 +264,7 @@ at most 64 votes in a round.
 | Code | Meaning |
 | --- | --- |
 | 0 | Done. The node answered, or the first run of a claim printed the text to sign |
-| 1 | The node refused, or could not be reached. The reason is on standard error: the ledger's own words for a refused transaction, or `Could not reach the node at <host>:<port>`, or that there is no REST token to read |
+| 1 | The node refused, could not be reached, or reported what the command will not sign for. The reason is on standard error: the node's own words, such as `No block at height <n>` or the reason the ledger refused a transaction; the status of the answer, followed by the sentence of the node when it sent one in plain text; the refusal of the command, such as `The node is on chain <chain id>, not on <chain id>`; `Could not reach the node at <host>:<port>: <reason>`; `The node answered something this command cannot read: <reason>`; or that there is no REST token to read |
 | 2 | The command was misused and nothing was sent: a missing or malformed option, an amount that is not valid, an address of the wrong kind, a key file that others can read, a signature that does not fit the text or the address, or a vote that cannot be cast |
 
 ## In the source

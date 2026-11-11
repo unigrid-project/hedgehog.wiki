@@ -21,13 +21,16 @@ of a node already running, `hedgehog cli --restport <r> node-add <ip>:<p>`.
 ## A ledger on it
 
 1. Make a key for each validator, `hedgehog util ledger-key-generate <file>`, and keep the public keys it prints.
-2. Put a snapshot in the data directory of every node as `bootstrap.dat`. A snapshot that is there is not
-   downloaded again. A node refuses a snapshot whose signature does not verify against a board key it knows,
-   so the published snapshot, signed by the real keys, does not do: cut its signature off a copy. A node uses
-   an unsigned copy with a warning that it is not verified; to sign it, use `hedgehog bootstrap sign`, which
-   judges its key by the longer of the chain the release ships and this machine's record of the board keys;
-   `--spork-db <file>` adds the chain of a spork database, when it holds more of the chain than this machine
-   verified before. The genesis commits to the content, which stays the same.
+2. Put a snapshot in the data directory of every node as `bootstrap.dat`. A node refuses a snapshot whose
+   signature does not verify against a board key it knows, so the published snapshot, signed by the real keys,
+   does not do. A node that holds no snapshot it can open downloads the one of the release at every start and
+   refuses that too, after the whole transfer. It then tries again after 10 seconds, then twice as long each
+   time up to 10 minutes, until it holds a snapshot it can open. Cut the signature off a copy of the published
+   snapshot instead. A node uses an unsigned copy with a warning that it is not verified; to sign it, use
+   `hedgehog bootstrap sign`, which judges its key by the longer of the chain the release ships and this
+   machine's record of the board keys; `--spork-db <file>` adds the chain of a spork database, when it holds
+   more of the chain than this machine verified before. The genesis commits to the content, which stays the
+   same.
 3. Make the genesis from the snapshot and the public keys with `hedgehog util ledger-genesis`, see
    [Running a ledger node](Running-a-ledger-node#the-genesis), and give the same file to every node.
 4. Start each node with `--preview --no-s3 --ledger --ledger-genesis <file> --ledger-key <file>`. The ledger

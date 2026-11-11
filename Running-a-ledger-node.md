@@ -19,7 +19,8 @@ options a node runs no ledger and offers no ledger protocol, and nothing on this
 | The [ledger sporks](Ledger-sporks) held by the node, for mints, claims and transfers to be taken | | yes |
 
 The snapshot is the one of [Legacy chain snapshot](Legacy-chain-snapshot). A daemon downloads it in the
-background when it has none, and the ledger waits for it, since every claim is checked against it.
+background when it has none it can open, and tries again until it has one. The ledger waits for it, since every
+claim is checked against it.
 
 ## Starting
 
@@ -45,8 +46,8 @@ Leave out `--ledger-key` to run an observer. The node logs, in order:
 
 1. `The ledger is of the chain <chain id>`. The chain id is the hash of the genesis: compare it with other
    operators to know that you are on the same chain.
-2. `Waiting for the bootstrap snapshot <file> before the ledger starts`, once a minute while the snapshot
-   is missing. The ledger looks for it every 5 seconds.
+2. `Waiting for the bootstrap snapshot <file> before the ledger starts`, once a minute while the node
+   has no snapshot it can open. The ledger looks for it every 5 seconds.
 3. `The ledger keeps its block log and its sign state in <folder>`, once the snapshot is there and is the
    one of the genesis. The folder is the one of this chain, see [Where the files are](#where-the-files-are).
 4. Nothing more while all is well. The node replays its block log, starts as an observer, catches up with
@@ -193,7 +194,7 @@ sent with the same command, signed on the machine that runs it.
 
 ## In the source
 
-- `application/src/main/java/org/unigrid/hedgehog/command/option/LedgerOptions.java`: the options
+- `application/src/main/java/org/unigrid/hedgehog/model/option/LedgerOptions.java`: the options
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerSetup.java`: the checks at start
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/GenesisFile.java`: the genesis
 - `application/src/main/java/org/unigrid/hedgehog/service/ledger/LedgerService.java`: what the node does with the ledger

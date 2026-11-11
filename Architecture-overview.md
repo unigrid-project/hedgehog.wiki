@@ -61,7 +61,8 @@ flowchart LR
   itself.
 - `hedgehog util` generates, signs with and validates keys without needing a daemon.
 - `hedgehog bootstrap` builds and queries the legacy chain snapshot.
-- `hedgehog s3` manages the access keys of the S3 endpoint.
+- `hedgehog s3`, hidden from `--help`, manages the access keys of the S3 endpoint, which runs only with
+  `--preview`.
 
 Six Maven modules make up the project: `application` holds the daemon, its commands and its servers,
 `common` only the version and data-directory helpers, `ledger` the [ledger](Ledger-implementation), `proxy`
@@ -69,6 +70,13 @@ the [SOCKS proxy](SOCKS-proxy-implementation), `s3` the [S3 endpoint](S3-impleme
 wraps the program and a Java runtime into one executable. The component wiring and startup order are
 described in [CDI container and component lifecycle](CDI-container-and-component-lifecycle), and the build
 and test tooling in [Build, testing and native image](Build-testing-and-native-image).
+
+Within `application`, `model` holds the data, the known peers, the packets and their codecs, and the option
+classes that the commands parse. The services, servers, clients and commands build on `model`. `transport`
+holds the handlers, pipelines and schedules of the peer streams that the servers and clients set up, and
+`producer` makes the shared objects for the container. Both call the services, which depend on neither. A
+test fails the build on a cycle between packages, or when `model` depends on a command, service, server or
+client.
 
 ## Trust
 
@@ -107,6 +115,8 @@ All paths are relative to the repository root.
 - `application/src/main/java/org/unigrid/hedgehog/Hedgehog.java`, the entry point and root command
 - `application/src/main/java/org/unigrid/hedgehog/command/`, the daemon, client, key, bootstrap and S3 commands
 - `application/src/main/java/org/unigrid/hedgehog/server/p2p/P2PServer.java`, the QUIC server
+- `application/src/main/java/org/unigrid/hedgehog/transport/`, the handlers, pipelines and schedules of the
+  peer streams
 - `application/src/main/java/org/unigrid/hedgehog/server/rest/RestServer.java`, the REST server
 - `application/src/main/java/org/unigrid/hedgehog/model/network/Topology.java`, the known peers
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/`, the signed network settings
