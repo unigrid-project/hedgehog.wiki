@@ -287,7 +287,7 @@ Upper-case hex is not an account, which leaves one spelling per account and so o
 ## The ledger sporks
 
 The ledger has two governed sporks of its own, each with a data class, a wire encoder and decoder, a field in
-`SporkDatabase`, the periodic publish, a read-only REST resource and a command:
+`SporkDatabase`, the periodic publish, a read-only REST endpoint and a command:
 
 | Spork | Id | Data | Wire after the spork header |
 | --- | ---: | --- | --- |
@@ -394,9 +394,9 @@ resource and command tests of the two new sporks, and `DaemonTest`.
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/LedgerBlacklist.java` and `LedgerFee.java`: the two sporks, with their encoders and decoders beside them
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkLag.java`: which sporks are known to be out of date
 - `application/src/main/java/org/unigrid/hedgehog/model/spork/SporkAmount.java` and `VerifySlots.java`: the bounds on an amount in a spork, and the turns for checking signatures
-- `application/src/main/java/org/unigrid/hedgehog/model/network/handler/SporkRecipients.java`: which streams may receive a spork
-- `application/src/main/java/org/unigrid/hedgehog/server/rest/LedgerBlacklistResource.java`, `LedgerFeeResource.java` and `MintStorageResource.java`: the REST side of the sporks
+- `application/src/main/java/org/unigrid/hedgehog/transport/handler/SporkRecipients.java`: which streams may receive a spork
+- `application/src/main/java/org/unigrid/hedgehog/server/rest/SporkResource.java` and `MintStorageResource.java`: the REST side of the sporks
 - `application/src/main/java/org/unigrid/hedgehog/command/cli/spork/LedgerBlacklist.java`, `LedgerFee.java` and `MintStorage.java`: the commands
-- `application/src/main/java/org/unigrid/hedgehog/command/option/LedgerOptions.java`: the command-line options
+- `application/src/main/java/org/unigrid/hedgehog/model/option/LedgerOptions.java`: the command-line options
 - `application/src/main/java/org/unigrid/hedgehog/command/util/LedgerKeyGenerate.java`: `util ledger-key-generate`
 - `application/src/test/java/org/unigrid/hedgehog/service/ledger/LedgerFleet.java`: real daemons in one process

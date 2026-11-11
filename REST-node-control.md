@@ -15,8 +15,8 @@ The height of the chain that the sporks mint on. Until the node follows that cha
 
 ## GET /status
 
-What the node is busy with. A daemon that starts without a snapshot downloads one in the background, and reports
-its progress here.
+What the node is busy with. A daemon that starts without a snapshot it can open downloads one in the background, and
+reports its progress here.
 
 | Field | Meaning |
 | --- | --- |
@@ -24,8 +24,11 @@ its progress here.
 | `progress` | A percentage, 100 while running, and `null` while the size of a download is not known |
 | `message` | Why a download failed; `null` otherwise |
 
-The answer is always 200. A failed download leaves the node running, only without what it was to bring, and the
-status stays `failed` until the next download.
+The answer is always 200. A failed download leaves the node running and is tried again after 10 seconds, then after
+twice the previous pause each time, up to 10 minutes. Between two attempts `status` is `failed` and `message` holds
+the reason. An attempt that finds a snapshot the node can open, such as one that `hedgehog bootstrap fetch` brought
+in the meantime, sets `running` without a download; any other attempt reports `downloading` again, and `running`
+once its download succeeds.
 
 ## GET /version
 
@@ -37,10 +40,15 @@ peers, in the order it offers them: `hedgehog-ledger/0.0.2` when the node runs t
 
 ## POST /stop
 
-Shuts the node down and answers 202.
+Answers 202 and then shuts the node down. The shutdown begins once the answer is written to the connection, or once
+its write has failed. A caller that does not read the answer, or is gone, holds the node up for two seconds at the
+most. A stop that arrives while the node is still starting is kept, and the node shuts down as soon as it has
+started.
 
 ## In the source
 
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/UtilResource.java`: the four endpoints.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/StopAfterAnswer.java`: begins the shutdown once the
+  answer to `/stop` is written.
 * `application/src/main/java/org/unigrid/hedgehog/model/NodeStatus.java`: the status of the node.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/entity/VersionResponse.java`: the version answer.

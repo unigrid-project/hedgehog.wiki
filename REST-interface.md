@@ -54,6 +54,12 @@ node run without `--preview` answers each of them with 503 and a plain-text reas
 anything. A path that does not exist still gets 404, and a method a path does not take 405. The sporks of
 those parts answer 503 the same way, see [REST: grid sporks](REST-sporks).
 
+**OPTIONS.** The server answers an `OPTIONS` request by itself, without the resource, once the token is checked,
+on the paths of the parts left off as well. It answers 200 with the methods of the path in an `Allow` header and
+as a plain-text list in the body: `OPTIONS` on every path, and `HEAD` where the path takes `GET`. The server
+describes no resource: `/application.wadl` answers 404, and an `OPTIONS` request that asks for
+`application/vnd.sun.wadl+xml` gets the `Allow` header and an empty body.
+
 **Encryption.** The server uses a self-signed certificate created at each start. The bundled client accepts
 any certificate, so the connection is encrypted but the server is not authenticated. For this reason the
 interface listens on `localhost` by default and should be exposed beyond it only with that in mind.
@@ -72,9 +78,18 @@ the file and is sent in a header rather than in the URL.
 
 **Body limits.** The server bounds every request body before a resource reads it: 1 MiB on every path but a
 signed spork and the storage uploads. A signed spork posted to `/gridspork/wire` may be up to the 16 MiB a
-peer may send. The storage uploads take up to 64 GiB. A body above its limit is answered with 413 and the
-connection is closed. A body of any other path that is not complete within 30 seconds is answered with 408.
-`POST /ledger/transaction` sets a lower limit of its own, see [REST: ledger](REST-ledger#post-ledgertransaction).
+peer may send. The storage uploads take up to 64 GiB. A body above its limit is answered with 413. A body of
+any other path that is not complete within 30 seconds is answered with 408. A refused request, whether 401, 413
+or 408, is answered with `Connection: close`. Its connection is closed two seconds later, so that the sender can
+still read the answer, and whatever the sender sends in the meantime is dropped. `POST /ledger/transaction` sets
+a lower limit of its own, see [REST: ledger](REST-ledger#post-ledgertransaction).
+
+**Idle connections.** A connection has 30 seconds for the head of its next request to arrive. The time counts
+from when the connection opens, and again from when the last request has ended and its answer is written out. A
+sender that sends nothing on a new connection, or does not finish the head of a request in time, is answered 408
+with `{"error":"A request has to arrive within 30 seconds"}` and its connection is closed. A kept-alive
+connection that has sent nothing since its last request is closed after 30 seconds without an answer. The time a
+resource takes to answer a request that has arrived whole is not counted.
 
 ## Key facts
 
@@ -86,22 +101,23 @@ connection is closed. A body of any other path that is not complete within 30 se
 | Largest request body | 1 MiB, 16 MiB (16,777,216 bytes) on `POST /gridspork/wire`, 64 GiB on `/storage`; 413 above it |
 | Spork signing | On the machine of a board member; the node checks both signatures and the key never reaches it |
 | Time to send a body other than an upload | 30 seconds, then 408 |
+| Time for the head of a request | 30 seconds from the connection opening or from the last answer; then 408, or a close without an answer on a kept-alive connection that has sent nothing |
 | Data format | JSON; the wire form of a spork and the files of `/storage` in `application/octet-stream` |
 | Protocol names reported by `/version` | `hedgehog/0.0.9`, `hedgehog/0.0.4`, `gridspork/0.0.4`; with `--preview` `hedgehog-proxy/0.0.2` ahead of them, and `hedgehog-ledger/0.0.2` first with `--preview --ledger` |
-| Parts left off | `/gridnode`, `/storage` and `/ledger` answer 503 without `--preview` |
+| Parts left off | `/gridnode`, `/storage` and `/ledger` answer 503 without `--preview`, except to `OPTIONS` |
 
 ## In the source
 
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/RestServer.java`: starts the HTTPS listener and
   lists every resource class.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/BearerTokenFilter.java`: the token check.
-* `application/src/main/java/org/unigrid/hedgehog/server/rest/RequestBodyLimit.java`: the body limits and the
-  413 answer.
+* `application/src/main/java/org/unigrid/hedgehog/server/rest/RequestBodyLimit.java`: the body limits, the time a
+  request has to arrive, and the 401, 413 and 408 answers.
 * `application/src/main/java/org/unigrid/hedgehog/server/rest/PreviewPartFilter.java` and `PreviewPart.java`:
   the 503 answer of the endpoints of the parts left off.
-* `application/src/main/java/org/unigrid/hedgehog/command/option/BoardKeyOptions.java`: the three sources of
+* `application/src/main/java/org/unigrid/hedgehog/model/option/BoardKeyOptions.java`: the three sources of
   the board key and their messages.
-* `application/src/main/java/org/unigrid/hedgehog/command/option/RestOptions.java`: the command-line options.
+* `application/src/main/java/org/unigrid/hedgehog/model/option/RestOptions.java`: the command-line options.
 * `application/src/main/java/org/unigrid/hedgehog/client/rest/RestClient.java`: the client the CLI uses.
 * `application/src/main/java/org/unigrid/hedgehog/command/CLI.java`: the `hedgehog cli` subcommands.
 
