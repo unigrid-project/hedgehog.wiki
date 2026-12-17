@@ -29,6 +29,11 @@ newer, see [Running Hedgehog](Running-Hedgehog).
    cd $HOME\Downloads
    .\hedgehog-<version>-win64.exe --help
    ```
+
+   Hedgehog prints its banner and the list of commands:
+
+   ![PowerShell showing the Hedgehog help output](images/windows-help.png)
+
 6. When Windows SmartScreen warns about an unknown publisher, choose More info, then Run anyway.
 7. Start the node with `.\hedgehog-<version>-win64.exe daemon` and allow it through Windows Defender
    Firewall when it asks, so that other nodes can reach it.
