@@ -1,9 +1,12 @@
 # Running on Windows
 
 The Windows executable is built with the Microsoft Visual C++ toolchain and needs the Visual C++ runtime
-DLLs `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll` and `MSVCP140.dll`. A fresh Windows installation does not always
-have them. Without them the executable does not start and Windows shows the message "The code execution
-cannot proceed because VCRUNTIME140.dll was not found". The runnable jar needs no extra DLLs, only Java 25 or
+DLLs `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll`. A fresh Windows installation does not always have them.
+Without them the executable does not start and Windows shows this message:
+
+![System Error: The code execution cannot proceed because VCRUNTIME140.dll was not found](images/windows-missing-runtime.png)
+
+The runnable jar needs no extra DLLs, only Java 25 or
 newer, see [Running Hedgehog](Running-Hedgehog).
 
 ## Step by step
