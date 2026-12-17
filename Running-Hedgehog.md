@@ -18,7 +18,7 @@ Every file is on the [0.0.8 release page](https://github.com/unigrid-project/hed
 | --- | --- | --- |
 | Linux, x86_64 | `hedgehog-0.0.8-x86_64-linux-gnu.bin` | nothing else |
 | macOS, Apple Silicon | `hedgehog-0.0.8-osx-arm64.bin` | nothing else |
-| Windows, x86_64 | `hedgehog-0.0.8-win64.exe` | nothing else |
+| Windows, x86_64 | `hedgehog-0.0.8-win64.exe` | the Visual C++ runtime, see [Running on Windows](Running-on-Windows) |
 | Anything else, such as an Intel Mac | `hedgehog-0.0.8-jar-with-dependencies.jar` | Java 25 or newer |
 
 The executables carry their own Java runtime, see

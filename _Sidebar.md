@@ -2,6 +2,7 @@
 
 **Using Hedgehog**
 - [Running Hedgehog](Running-Hedgehog)
+  - [Running on Windows](Running-on-Windows)
 
 **Code**
 - [Architecture overview](Architecture-overview)
