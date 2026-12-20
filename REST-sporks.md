@@ -9,8 +9,8 @@ carry a spork in the form peers exchange, so that a board member can sign on the
 the signatures and never signs. `hedgehog cli` is a client of both, see [Changing a spork](Changing-a-spork).
 
 **The type.** `TYPE` in a path is one of `MINT_STORAGE`, `MINT_SUPPLY`, `VESTING_STORAGE`, `STORAGE`,
-`LEDGER_BLACKLIST`, `LEDGER_FEE`, `COMMUNICATION`, `STATISTICS_PUBKEY` and `BOARD_KEYS`. A spork that the node
-does not hold is answered with 204, an empty body, on every endpoint that says so below.
+`LEDGER_BLACKLIST`, `LEDGER_FEE`, `COMMUNICATION`, `LEGACY_WHITELIST`, `STATISTICS_PUBKEY` and `BOARD_KEYS`. A
+spork that the node does not hold is answered with 204, an empty body, on every endpoint that says so below.
 
 **Without `--preview`.** A node run without the hidden `--preview` switch takes no `STORAGE`, `LEDGER_BLACKLIST`,
 `LEDGER_FEE` or `COMMUNICATION` spork, as release 0.0.9 leaves their parts off, see
@@ -22,8 +22,12 @@ and `GET /gridspork` and `GET /gridspork/log` leave them out. The other endpoint
 
 ### GET /gridspork
 
-An overview of the mint storage, mint supply and vesting storage sporks. The types that count for nothing, as the
-key that signed them was switched off since, are listed in `notCounting`.
+An overview of the sporks that the node takes, with when each last changed: `never` when the node holds none.
+`mintStorageEntries`, `mintSupply`, `vestingStoragEntries`, `ledgerBlacklistEntries`, `legacyWhiteListEntries` and
+`boardKeyChanges` also show an `amount`: the entries the spork holds, the changes in the board key chain, or for
+the mint supply the maximum supply. `storage`, `ledgerFee`, `communication` and `statisticsPubKey` show only
+`lastChanged`. The types that count for nothing, as the key that signed them was switched off since, are listed in
+`notCounting`.
 
 ### GET /gridspork/log
 
