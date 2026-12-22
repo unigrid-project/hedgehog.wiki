@@ -14,6 +14,8 @@ flowchart LR
     N <-->|"peer-to-peer"| P["Every other node"]
 ```
 
+Step-by-step guides with pictures are in [Board guides for Windows](Board-guides-for-Windows).
+
 ## The key
 
 The key comes from exactly one of three sources:

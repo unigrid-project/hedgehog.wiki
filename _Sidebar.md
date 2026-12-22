@@ -39,6 +39,11 @@
 - [Legacy chain snapshot](Legacy-chain-snapshot)
 
 **Board instructions**
+- [Board guides for Windows](Board-guides-for-Windows)
+  - [Minting tokens](Guide-minting-tokens)
+  - [Setting the maximum supply](Guide-maximum-supply)
+  - [Approving legacy addresses](Guide-legacy-whitelist)
+  - [Replacing a board key](Guide-replacing-a-board-key)
 - [Board instructions](Board-instructions)
   - [Changing a spork](Changing-a-spork)
   - [Renewing sporks](Renewing-sporks)
