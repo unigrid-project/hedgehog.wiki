@@ -46,6 +46,7 @@
   - [Replacing a board key](Guide-replacing-a-board-key)
 - [Board instructions](Board-instructions)
   - [Changing a spork](Changing-a-spork)
+  - [Minting with the mint spork](Minting-with-the-mint-spork)
   - [Renewing sporks](Renewing-sporks)
   - [Signing a spork database](Signing-a-spork-database)
   - [Changing the board keys](Changing-the-board-keys)

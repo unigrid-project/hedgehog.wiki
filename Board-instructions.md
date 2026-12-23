@@ -48,6 +48,7 @@ flowchart TD
 
 - [Changing a spork](Changing-a-spork): propose a change with `gridspork-set` or `gridspork-grow`, and co-sign it
   with `gridspork-cosign`.
+- [Minting with the mint spork](Minting-with-the-mint-spork): addresses, times and amounts of a mint
 - [Renewing sporks](Renewing-sporks): sign sporks again with `gridspork-renew`, including those a switched-off key
   signed.
 - [Signing a spork database](Signing-a-spork-database): check, sign again and install a spork database with
