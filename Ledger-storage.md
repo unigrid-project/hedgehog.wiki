@@ -68,11 +68,14 @@ signing node that replaces it, see [Ledger networking](Ledger-networking#promoti
 | Part | Size |
 | --- | ---: |
 | Magic `UGSS` | 4 |
-| Version `2` | 1 |
+| Version `3` | 1 |
 | Size of the validator set | 4 |
 | Length of the payload | 4 |
 | Payload | |
 | SHA-512 of everything before | 64 |
+
+A file of version 2, whose payload lacks the prevotes that prove the valid block, is still read; the next save
+writes version 3, which an older release refuses.
 
 A save writes `<name>.tmp`, forces it, moves it over the real file in one atomic step and forces the
 directory, where the file system supports that, so a crash leaves the old state or the new one. A stale

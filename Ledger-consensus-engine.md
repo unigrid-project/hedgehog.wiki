@@ -91,10 +91,14 @@ the view makes the block that closes the round.
 
 ## The sign state
 
-`SignState` holds only what this validator has signed for the height it is working on, and its position:
+`SignState` holds what this validator has signed for the height it is working on, and its position:
 the view and step, the next view it may sign in, the block it is locked on and the valid block with their
-views, and its proposals and ballots. Received messages are not stored; peers send them again. It holds at
-most one proposal and two ballots per view, and none in a view above its own.
+views, and its proposals and ballots. It holds at most one proposal and two ballots per view, and none in a
+view above its own.
+
+Of the messages it received it holds only the quorum of prevotes that proves the valid block. Without them a
+restarted node could not put that block forward again, and if a validator that signed one of them never came
+back, the height could stay undecided. Peers send the rest again.
 
 `SignStateFile` keeps it in a file that is written atomically, checksummed and locked, see
 [Ledger storage](Ledger-storage#the-sign-state-file). Observers neither read nor write a sign state.
