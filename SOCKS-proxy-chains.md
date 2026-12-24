@@ -96,9 +96,10 @@ names the writer, the skipped sequence numbers and the tags of the entries that 
 is that writer closes `BROKEN`, as the exit writes each session as a writer of its own; at the exit, a session whose
 client is that writer closes so only when it looks out for one of those tags.
 
-In the same second the host forgets every feed whose last entry carries the end mark and is older than the
-retention window: its head and what the chain kept of it go, and its writer's place comes free. Whatever the writer
-signed is refused `EXPIRED` from then on. A feed that did not end is never forgotten, however long it was quiet.
+In the same second the host forgets every feed whose last entry carries the end mark and whose latest timestamp,
+of the entries it took or skipped, is older than the retention window: its head and what the chain kept or held of
+it go, and its writer's place comes free. All of those entries are refused `EXPIRED` from then on. A feed that did
+not end is never forgotten, however long it was quiet.
 
 ## Chain packets
 

@@ -123,7 +123,7 @@ stateDiagram-v2
 - A node holds one proposal per type. A newer proposal replaces the older one on every node, with these
   exceptions. A proposal for the board keys which holds less of the chain does not replace one that holds
   more. A renewal does not replace a waiting next version. A next version replaces a waiting renewal, even a
-  newer one, when the renewal is stamped at most 60 minutes after it. A *grow* started while one is pending
+  newer one, when the renewal is stamped at most 62 minutes after it. A *grow* started while one is pending
   carries the pending entries forward, while a *set* replaces the pending value. Either way the digest
   changes, so take it from the newest answer.
 - A proposal lives 60 minutes from its own timestamp, in memory only; it is dropped without notice after
@@ -155,9 +155,9 @@ flowchart LR
 Two changes made over two copies of one version that differ in their signatures, as when its proposal was
 co-signed twice, have logs that differ. They do not settle, and each node keeps the one it took first.
 
-The 60-minute window in [the acceptance rules](Grid-sporks#when-a-replacement-is-accepted) exists because
+The 62-minute window in [the acceptance rules](Grid-sporks#when-a-replacement-is-accepted) exists because
 a node that shows a member an older version than the network holds could otherwise get a new version
-signed that drops the newest change. With the window, that works only within the hour after a change, and
+signed that drops the newest change. With the window, that works only within 62 minutes after a change, and
 only when both members who sign use such a node.
 
 Before signing, the signing commands print one line about the stored version:

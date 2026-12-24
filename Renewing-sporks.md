@@ -58,7 +58,7 @@ minutes does not block a renewal.
 Renew on a node that holds the newest version of every type: before renewing, compare `gridspork-log` on
 it and on a second node. A renewal made on a node that has not taken a change yet renews the version before
 that change. Nodes that hold the change refuse the renewal. A node that took the renewal gives it up for the
-change when the two were stamped at most 60 minutes apart; further apart, each node keeps the one it holds.
+change when the two were stamped at most 62 minutes apart; further apart, each node keeps the one it holds.
 A renewal of the board keys spork gives way to a change of it however far apart the two were stamped.
 
 ## In the source

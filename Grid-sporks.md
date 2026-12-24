@@ -232,7 +232,7 @@ Those bytes are the spork's own wire encoding, so a node that receives a spork f
 what the signer signed.
 
 An incoming spork is compared with the stored one first, so a spork that is not newer costs no signature
-check. Two are checked although they are not newer: a next version stamped at most 60 minutes before a
+check. Two are checked although they are not newer: a next version stamped at most 62 minutes before a
 stored renewal made over the same version, and a copy of the stored version, with the same time stamp and
 digest, that arrives while the stored copy no longer counts under the active keys, see
 [When a replacement is accepted](#when-a-replacement-is-accepted). The checks are paid from the budget under
@@ -323,10 +323,12 @@ Of two siblings the newer one wins, with these exceptions:
 - A next version takes the time stamp of the version it was made over as its previous time stamp; a
   renewal keeps the previous time stamp and previous value of the version it renews. A renewal never
   replaces a next version made over the same version, whatever their time stamps. A next version replaces a
-  newer renewal made over the same version when the renewal is stamped at most 60 minutes after it. So when
-  the two are stamped at most 60 minutes apart, every node ends up with the next version; when they are
-  further apart and their data differs, each node keeps the one it holds.
-- A sibling whose data differs from the stored version replaces it only while its time stamp is at most 60
+  newer renewal made over the same version when the renewal is stamped at most 62 minutes after it: a node
+  takes a proposal up to 2 minutes ahead of its clock and holds it for 60 minutes, so two proposals that wait
+  at one time are never further apart. So when the two are stamped at most 62 minutes apart, every node ends
+  up with the next version; when they are further apart and their data differs, each node keeps the one it
+  holds.
+- A sibling whose data differs from the stored version replaces it only while its time stamp is at most 62
   minutes after the stored version's. A sibling with the same data, such as a second renewal, replaces it
   whenever it is newer.
 - Two first versions, with a previous time stamp of EPOCH and an empty signature log, settle by their time
@@ -356,7 +358,7 @@ How a spork database is checked, signed again and installed on a node is on
 | Proposal digest | SHA-512 of the signed bytes, 128 lower-case hex characters |
 | Proposals held | One per spork type, in memory only |
 | Proposal lifetime | 60 minutes from its timestamp; a stamp more than 2 minutes ahead is refused |
-| Change window | A sibling with other data has a timestamp at most 60 minutes after the stored version's; a next version and a renewal made over one version, stamped at most 60 minutes apart, settle on the next version, and a renewal never replaces a next version; two first versions settle by time stamp alone; a version of the board keys must hold the stored chain, and be longer or, for the same chain, newer |
+| Change window | A sibling with other data has a timestamp at most 62 minutes after the stored version's; a next version and a renewal made over one version, stamped at most 62 minutes apart, settle on the next version, and a renewal never replaces a next version; two first versions settle by time stamp alone; a version of the board keys must hold the stored chain, and be longer or, for the same chain, newer |
 | First version | A previous time stamp of EPOCH and an empty signature log; `--first-version` on `gridspork-set` and `gridspork-grow`; `--first-version <TYPE>` on `gridspork-cosign`, once for each type |
 | Switched-off sporks | Stay in `spork.db`, count for nothing and are not published until two active board keys sign them again, or until a copy of the same version (same time stamp and digest) that two different active board keys signed takes their place |
 | Mint storage size | At most 16,384 entries |

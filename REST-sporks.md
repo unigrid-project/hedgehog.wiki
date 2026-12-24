@@ -127,7 +127,7 @@ The data is judged before any signature is, so content that no node can act on i
 A proposal that renews the stored spork does not take the place of a proposal of a change of that type that waits
 for its co-signature, and is answered with 409 and
 `The spork does not follow on the stored spork and the proposal held`. A proposal of a change takes the place of a
-waiting renewal, even one stamped up to 60 minutes after it.
+waiting renewal, even one stamped up to 62 minutes after it.
 
 A copy of the stored version, with its time stamp and everything its signatures cover, that two different active
 board keys signed takes the place of a stored copy that counts for nothing, as a key that signed it was switched off

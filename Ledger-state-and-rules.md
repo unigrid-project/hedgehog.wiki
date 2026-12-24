@@ -183,8 +183,9 @@ the newcomer is refused.
 
 `propose` takes the oldest 1000 that can go into a block, with each sender's transfers in nonce order from
 its next nonce up to the first gap, and keeps those that fit together. After a commit the transactions of the
-block leave, every remaining one is checked again against the new state, and every heartbeat is dropped,
-since each was for the old tip.
+block leave, every remaining one is checked again against the new state, transfers that the balance of their
+sender no longer covers together with those before them are dropped, and so is every heartbeat, since each was
+for the old tip.
 
 The pool is in memory only. A `Ledger` that replaces another in the same process, as a signing node replaces
 an observer, takes in the waiting transactions of the old one with `takeWaitingFrom`, in the order they were
