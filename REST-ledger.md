@@ -30,6 +30,7 @@ milliseconds. A field that does not apply is left out, not set to zero. An error
 | `running` | The ledger has started and has neither stopped nor halted |
 | `halted`, `haltReason` | Whether the ledger halted, and why; the reason is empty otherwise |
 | `signing` | The node runs, its newest node was built to sign, and its key is one of the validators of the newest ledger |
+| `progressing` | The ledger runs, and in the last 30 seconds the chain made a block or more than two thirds of the validators sent a [heartbeat](Ledger#heartbeats) for the newest block. It tells a quiet chain from a stalled one, and is also `false` on a node that is behind the chain |
 | `chainId` | The id of the chain, 128 hex characters |
 | `height`, `tipHash` | The height and hash of the newest block; 0 and empty before there is a ledger |
 | `supply` | The coins that exist |
@@ -43,8 +44,8 @@ milliseconds. A field that does not apply is left out, not set to zero. An error
 
 A node answers no for a spork that is unset or lagging, so anything that depends on it is not minted, claimed
 or taken until it is set. Before the ledger exists the answer holds only `running`, `halted`, `haltReason`,
-`signing`, `height`, `tipHash`, `droppedInbound` and the two lists. A halted ledger is still read from the
-blocks it holds.
+`signing`, `progressing`, `height`, `tipHash`, `droppedInbound` and the two lists. A halted ledger is still
+read from the blocks it holds.
 
 ## GET /ledger/account/{address}
 

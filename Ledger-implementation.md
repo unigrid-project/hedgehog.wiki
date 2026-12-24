@@ -164,7 +164,7 @@ adds:
 | `validators()`, `height()`, `tipHash()`, `chainId()`, `round()`, `roundEnds()`, `roundValidators()` | Where the chain stands: the set that signs blocks, the height and tip, the round of this node's clock and when it ends, and the set that the round's votes are judged by |
 | `supply()`, `balanceOf(Address)`, `stateRoot()`, `pending()` | What it holds |
 | `nonceOf(AccountKey)`, `claimedBy(LegacyAddress)`, `claimable(LegacyAddress)`, `mintedTo(Address)` | What the outside needs to build a transaction and show an account: the next nonce, who claimed an address, what a claim would move, and the sum of the mints made to an address |
-| `isProgressing(now, window)` | Whether more than two thirds of the validators sent a recent heartbeat |
+| `isProgressing(now, window)` | Whether the newest block is recent, or more than two thirds of the validators sent a recent heartbeat |
 
 `commit(block)` is package-private: only `LedgerNode` commits. Every public method except `blocksFrom` and
 `hashAt` is `synchronized`; `LedgerState` itself is not thread-safe and relies on that.
@@ -249,8 +249,7 @@ Beyond the list on [Ledger](Ledger#not-there-yet):
 
 - **A node whose ledger did not start** still offers the ledger protocol. It drops what its peers send, and
   answers a request for blocks with an empty batch at once.
-- **Heartbeats go unused.** `isProgressing` has no caller.
-- **No penalty for equivocation.** The evidence is recorded and lost at the next start.
+- **No penalty for equivocation.** The evidence is logged as a warning, and lost when the next height starts.
 - **A fork among an earlier validator set goes unseen.** `ChainGuard` checks certificates against the
   current set only.
 - **Work is repeated.** A block is checked with its certificate when the engine decides, again when the

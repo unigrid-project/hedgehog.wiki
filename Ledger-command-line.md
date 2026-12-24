@@ -65,6 +65,7 @@ $ hedgehog cli ledger info
   "halted" : false,
   "haltReason" : "",
   "signing" : false,
+  "progressing" : true,
   "chainId" : "9c41…e7",
   "height" : 1204,
   "tipHash" : "5b0e…a2",

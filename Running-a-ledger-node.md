@@ -163,6 +163,12 @@ What goes wrong later leaves the node running without its ledger, and the node l
 | `The ledger driver halted: The ledger node could not be built: … Cannot replay the block log …` | The log does not fit this genesis or snapshot, or is damaged in the middle | Check the genesis; move the folder of the chain away to start over |
 | `The ledger driver halted: …` | The checkpoint differs, two certified blocks were seen at one height, or the node failed twice within 10 seconds | Read the reason; a fork needs an operator |
 
+A warning does not stop the ledger, but one of them needs an operator:
+
+| Log line | Cause | What to do |
+| --- | --- | --- |
+| `Validator <key> signed two ballots of type <type> at height <height> in view <view>: for <hash> and for <hash>` | A validator contradicted itself: its key is in use in two places, or somebody else has it | If it is your key, stop every node but one that uses it. Otherwise tell its owner; the validators can vote out a key that is not one of the genesis |
+
 After a halt the service starts the ledger again over the same files, after 1 minute, then 2 and then 4, and
 logs `The ledger halted, it starts again in <n> ms: <reason>`. A ledger that halts after 3 starts within 6
 hours stays halted, with `The ledger halted after 3 starts again, it stays halted and serves the blocks it
@@ -182,7 +188,9 @@ $ hedgehog cli ledger info
 
 It shows `"running" : true`, the chain id to compare with other operators, the height of the tip, and a
 `signing` of `true` while the node runs, its newest node was built to sign and its key is one of the
-validators of its newest ledger. Its `unsetSporks` and `laggingSporks` name the
+validators of its newest ledger. `"progressing" : true` means that the validators are up and agree on the
+newest block, also when the chain has had no new block for a long while; it takes about 10 seconds after a
+start. If it stays `false`, too few validators are up or this node is behind. Its `unsetSporks` and `laggingSporks` name the
 [ledger sporks](Ledger-sporks) the node still waits for. While one is listed, what depends on it is not
 minted, claimed or taken, and a chain on a running node may stand still. A transfer, a claim and a vote are
 sent with the same command, signed on the machine that runs it.

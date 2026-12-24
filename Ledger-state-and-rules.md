@@ -195,7 +195,8 @@ waiting, and what the new state refuses is left out. Heartbeats are not handed o
 A heartbeat is accepted when its validator is in the set, it names the current height and tip hash, it is
 strictly newer than the one held for that validator and its signature is valid. `isProgressing` counts the
 current heartbeats whose time is within the window on either side of `now`, so a heartbeat dated far ahead
-does not count, and compares the count with the quorum. Nothing calls it yet.
+does not count, and compares the count with the quorum. As a block drops the heartbeats, the ledger also
+counts as progressing while its newest block is within the window.
 
 ## In the source
 

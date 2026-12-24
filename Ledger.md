@@ -190,12 +190,12 @@ leave with the round, so a round has at most one such block, and a chain where n
 
 Blocks are made only when there is something to record, so a quiet chain has no new block for a long
 while. A heartbeat is a validator's signed statement that it is up and sees the current tip at a given
-time. A validator sends one every 10 seconds, and the chain counts as progressing while more than two
-thirds of the validators have a heartbeat within a chosen window.
+time. A validator sends one every 10 seconds, and the chain counts as progressing while its newest block is no
+older than 30 seconds or more than two thirds of the validators have sent a heartbeat in that time.
 
 A node keeps only the newest heartbeat of each validator, and only for the current tip. Committing a
-block discards them all. Heartbeats never enter a block or the state. They are gossiped and held, but
-nothing reads whether the chain is progressing yet.
+block discards them all. Heartbeats never enter a block or the state. They are gossiped and held,
+and `hedgehog cli ledger info` shows whether the chain is progressing.
 
 ## Joining and catching up
 
@@ -273,9 +273,8 @@ sent by anyone: it comes from the sporks.
 
 - **A genesis that comes with the node.** A ledger runs only on a genesis given with `--ledger-genesis`, made
   with `hedgehog util ledger-genesis`.
-- **A use for heartbeats.** Nothing reads whether the chain is progressing.
 - **A consequence for signing twice.** The engine records a validator that signs two different ballots in
-  one view, but nothing penalises it.
+  one view and the node logs a warning, but nothing penalises it.
 - **Lasting waiting transactions.** The transactions that wait for a block survive the promotion of an
   observer to a validator, but are lost when the process restarts.
 - **Less in memory.** The log holds every block, the state every used reference, and a start replays every

@@ -64,7 +64,7 @@ A ballot or proposal more than 32 views ahead is not stored, only noted as proof
 reached that view. A proposal is accepted only for this height, as the first of its view, from the
 proposer of that view, with a valid signature and a block whose view agrees. The ballot box counts the
 first word of a validator per type and view, and records a contradicting second one as `Equivocation`
-evidence. Nothing consumes the evidence yet.
+evidence. The driver logs a warning for each one; nothing else consumes the evidence yet.
 
 **Waiting times** (`Timeouts.DEFAULT`) are the base plus a step for each view, in milliseconds:
 
