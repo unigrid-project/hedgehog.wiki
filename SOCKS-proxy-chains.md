@@ -16,6 +16,8 @@ of an exit, and its public key is the writer id. `WriterId.verify` refuses a key
 An entry names its chain, its writer, its sequence number and the hash of the writer's previous entry, and it is
 signed over its body and its hash.
 
+![Two clients and an exit write a feed each; the chain merges their entries by timestamp, writer and sequence number](images/chains-feeds.svg)
+
 A writer orders only its own entries, so a chain cannot fork. `Chain` orders all entries by timestamp, then writer,
 then sequence number. `FeedWriter` signs a writer's entries in order and stamps them in whole seconds, the clock
 rounded down, so within a second the stamps tell nothing of how far apart two writers are. When the clock steps
@@ -26,6 +28,8 @@ feed, after which the writer signs nothing more.
 
 An entry is `Entry.OVERHEAD`, 181 bytes, plus its payload of n bytes, big-endian throughout. The header is
 `Entry.HEADER_SIZE`, 109 bytes.
+
+![The 109-byte header to scale, what the hash and the signature cover, and the three sizes an entry can have](images/chains-entry.svg)
 
 | Offset | Size | Field |
 | ---: | ---: | --- |
@@ -59,6 +63,25 @@ resistant, so the signature covers the body itself and not only the hash.
 
 ## Admission
 
+```mermaid
+flowchart TD
+    E([An entry arrives]) --> C{"Chain, size and<br/>timestamp in order?"}
+    C -- no --> WC["WRONG_CHAIN, TOO_LARGE, MALFORMED,<br/>FUTURE or EXPIRED"]
+    C -- yes --> L{"Link to the<br/>writer's feed?"}
+    L -- "seen before" --> DU[DUPLICATE or REPLAYED]
+    L -- "does not fit" --> BR[BROKEN]
+    L -- "NEXT or AHEAD" --> SI{"Signature valid?"}
+    SI -- no --> NA[NOT_AUTHENTIC]
+    SI -- yes --> R{"Room for it?"}
+    R -- no --> FL[FULL]
+    R -- "yes, NEXT" --> AC[ACCEPTED: appended]
+    R -- "yes, AHEAD" --> AH[AHEAD: waits for the gap to fill]
+    classDef good fill:#edf6f0,stroke:#3d8b5a,color:#1f2933
+    classDef wait fill:#fbf1e4,stroke:#c27a2c,color:#1f2933
+    class AC good
+    class AH,FL wait
+```
+
 `Chain.offer` first trims the chain and then refuses, in this order, an entry for another chain (`WRONG_CHAIN`),
 one larger than `maxEntryBytes` (`TOO_LARGE`), one whose size is no size class or whose timestamp is no whole
 second (`MALFORMED`), and one whose timestamp is more than the retention window ahead of the local clock (`FUTURE`)
@@ -78,6 +101,8 @@ signature, since entries a chain already has arrive over and over. The signature
 `NOT_AUTHENTIC`. Then an `AHEAD` entry waits for the missing ones, and a `NEXT` entry is `ACCEPTED` and appends with
 it whatever waited behind it and now links, unless either finds no room.
 
+![The capacity of a chain, the reserve that only the smallest entries may use, and the buffer for entries past a gap](images/chains-room.svg)
+
 An entry that would take the chain past `chainCapacityBytes` is refused `FULL`. An entry of the smallest class may
 also take a reserve of max(smallest class, capacity / 16) beyond the capacity, so a chain full of larger entries
 still lets sessions open, answer and close. Entries past a gap wait in a buffer of max(`maxEntryBytes`,
@@ -88,6 +113,8 @@ head that a member named, through `Chain.anchor`; the first entry after such a h
 timestamp, which the feed never saw, and a head with the end mark starts the feed ended.
 
 ## Gaps, trimming and ended feeds
+
+![Entry 7 of a feed is missing: either it arrives and all that waited is appended, or the gap expires and the feed skips it](images/chains-gap.svg)
 
 Once a second `Chain.trim` drops the entries older than the retention window, and `expireGaps` gives up on a gap
 whose first waiting entry has aged past it, since every member has trimmed the missing entries by then. The feed
@@ -135,6 +162,28 @@ which `FULL` is 10 and `MALFORMED` 11.
 
 ## Joins and intake
 
+```mermaid
+sequenceDiagram
+    participant C as Client node
+    participant A as Member A
+    participant B as Member B
+    participant O as Other members and clients
+    C->>A: JOIN_CHAIN, no chain id
+    A-->>C: JOIN_REPLY: JOINED, chain id, heads
+    C->>B: JOIN_CHAIN with that chain id
+    B-->>C: JOIN_REPLY: JOINED, chain id, heads
+    Note over C: keeps a replica from the heads on
+    par on every stream it follows
+        C->>A: CHAIN_ENTRY
+    and
+        C->>B: CHAIN_ENTRY
+    end
+    Note over A,B: each checks the entry and appends it
+    A->>O: CHAIN_ENTRY, flooded
+    B->>O: CHAIN_ENTRY, flooded
+    Note over O: the second copy is a DUPLICATE and goes no further
+```
+
 **Joins.** `ChainHost.join` answers `DISABLED` while the proxy is off and `UNKNOWN_CHAIN` when the request names a
 chain that is not a current chain of the member. It answers `FULL` for a stream that is over its join budget or
 already holds 4 writers (`MAX_WRITERS_PER_STREAM`), and for a chain that has `clientsPerChain` clients or holds 4096
@@ -166,6 +215,19 @@ forgotten when the last of them closes.
 
 ## Refusals
 
+```mermaid
+sequenceDiagram
+    participant C as Client node
+    participant M as Member, chain full
+    C->>M: CHAIN_ENTRY 12
+    M-->>C: ENTRY_REFUSED: 12, FULL
+    Note over C: the writer pauses at 12
+    loop once a second, until the member has room
+        C->>M: CHAIN_ENTRY: what the replica holds from 12 on, then what waited
+        M-->>C: ENTRY_REFUSED while still full
+    end
+```
+
 A `FULL` refusal from a member of the chain's group, or from a stream the chain is followed through, pauses the
 writer in `WriterPauses` at the lowest refused sequence number; the latest 1024 pauses are kept. `ChainOutbox` posts
 a writer's entries in order, and one that the local replica has no room for waits with everything after it, the
@@ -178,6 +240,16 @@ exit's outbox sends nothing again, as the stem moved the refused entries on when
 writer, and an exit closes the session of that writer `BROKEN`.
 
 ## Reconcile
+
+```mermaid
+sequenceDiagram
+    participant A as Member A
+    participant B as Member B, lags
+    A->>B: CHAIN_HEADS: the head of each feed
+    Note over B: compares them with its own heads
+    B->>A: FETCH_ENTRIES: at most 8 ranges of 64 entries
+    A->>B: CHAIN_ENTRY: oldest first, one frame of up to 8 MiB
+```
 
 Once a second each current chain of a member that has any feed sends its heads to one random member stream that
 is open and takes writes. The receiving member answers with a `FETCH_ENTRIES` for what `HeadsDiff.missing` finds:

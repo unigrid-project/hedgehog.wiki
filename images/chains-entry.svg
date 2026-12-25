@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">The bytes of an entry</title>
+	<desc id="desc">The 109-byte header to scale: chain id 32, writer id 32, sequence number 8, previous hash 8, timestamp 8, tag 16, marks 1 and payload length 4. The payload, a hash of 8 bytes and a signature of 64 follow. The hash covers header and payload, the signature those and the hash. An entry is 1024, 4096 or maxEntryBytes long.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/></marker>
+		<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d8b5a"/></marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="500" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">The bytes of an entry</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Big-endian throughout. 181 bytes of overhead around a payload of n bytes.</text>
+	<text x="32" y="102" font-size="15" font-weight="bold" fill="#1f2933">The header, 109 bytes, to scale</text>
+	<rect x="40" y="134" width="258.349" height="44" fill="#ffffff" stroke="#3b6ea8"/>
+	<text x="169.174" y="154" font-size="12" font-weight="bold" fill="#1f2933" text-anchor="middle">chain id</text>
+	<text x="169.174" y="170" font-size="12" fill="#1f2933" text-anchor="middle">32</text>
+	<text x="169.174" y="196" font-size="12" fill="#3d4a57" text-anchor="middle">which chain it is for</text>
+	<rect x="298.349" y="134" width="258.349" height="44" fill="#edf6f0" stroke="#3b6ea8"/>
+	<text x="427.523" y="154" font-size="12" font-weight="bold" fill="#1f2933" text-anchor="middle">writer id</text>
+	<text x="427.523" y="170" font-size="12" fill="#1f2933" text-anchor="middle">32</text>
+	<text x="427.523" y="196" font-size="12" fill="#3d4a57" text-anchor="middle">an Ed25519 public key</text>
+	<rect x="556.697" y="134" width="64.5872" height="44" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<text x="588.991" y="154" font-size="11" font-weight="bold" fill="#1f2933" text-anchor="middle">sequence</text>
+	<text x="588.991" y="170" font-size="12" fill="#1f2933" text-anchor="middle">8</text>
+	<text x="653.578" y="196" font-size="12" fill="#3d4a57" text-anchor="middle">the link of the feed, and</text>
+	<text x="653.578" y="210" font-size="12" fill="#3d4a57" text-anchor="middle">whole seconds</text>
+	<rect x="621.284" y="134" width="64.5872" height="44" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<text x="653.578" y="154" font-size="11" font-weight="bold" fill="#1f2933" text-anchor="middle">previous</text>
+	<text x="653.578" y="170" font-size="12" fill="#1f2933" text-anchor="middle">8</text>
+	<rect x="685.872" y="134" width="64.5872" height="44" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<text x="718.165" y="154" font-size="11" font-weight="bold" fill="#1f2933" text-anchor="middle">time</text>
+	<text x="718.165" y="170" font-size="12" fill="#1f2933" text-anchor="middle">8</text>
+	<rect x="750.459" y="134" width="129.174" height="44" fill="#fbf1e4" stroke="#3b6ea8"/>
+	<text x="815.046" y="154" font-size="12" font-weight="bold" fill="#1f2933" text-anchor="middle">tag</text>
+	<text x="815.046" y="170" font-size="12" fill="#1f2933" text-anchor="middle">16</text>
+	<text x="815.046" y="196" font-size="12" fill="#3d4a57" text-anchor="middle">names the session</text>
+	<text x="815.046" y="210" font-size="12" fill="#3d4a57" text-anchor="middle">to its two ends</text>
+	<rect x="879.633" y="134" width="8.07339" height="44" fill="#e3e6ea" stroke="#3b6ea8"/>
+	<rect x="887.706" y="134" width="32.2936" height="44" fill="#e3e6ea" stroke="#3b6ea8"/>
+	<text x="920" y="128" font-size="12" fill="#3d4a57" text-anchor="end">marks 1, payload length 4</text>
+	<text x="32" y="250" font-size="15" font-weight="bold" fill="#1f2933">The whole entry</text>
+	<rect x="40" y="264" width="200" height="44" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="140" y="283" font-size="13" font-weight="bold" fill="#1f2933" text-anchor="middle">header</text>
+	<text x="140" y="299" font-size="12" fill="#1f2933" text-anchor="middle">109</text>
+	<rect x="240" y="264" width="400" height="44" fill="#ffffff" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="440" y="283" font-size="13" font-weight="bold" fill="#1f2933" text-anchor="middle">payload</text>
+	<text x="440" y="299" font-size="12" fill="#1f2933" text-anchor="middle">n, sealed and padded</text>
+	<rect x="640" y="264" width="90" height="44" fill="#fbf1e4" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="685" y="283" font-size="13" font-weight="bold" fill="#1f2933" text-anchor="middle">hash</text>
+	<text x="685" y="299" font-size="12" fill="#1f2933" text-anchor="middle">8</text>
+	<rect x="730" y="264" width="190" height="44" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="825" y="283" font-size="13" font-weight="bold" fill="#1f2933" text-anchor="middle">signature</text>
+	<text x="825" y="299" font-size="12" fill="#1f2933" text-anchor="middle">64</text>
+	<path d="M40,318 V324 H638 V318" fill="none" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="339" y="340" font-size="12" fill="#3d4a57" text-anchor="middle">the FNVJ64 hash covers header and payload</text>
+	<path d="M40,346 V352 H728 V346" fill="none" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="384" y="368" font-size="12" fill="#3d4a57" text-anchor="middle">the Ed25519 signature covers header, payload and hash</text>
+	<text x="32" y="404" font-size="15" font-weight="bold" fill="#1f2933">The only sizes, to scale at the default maxEntryBytes</text>
+	<rect x="40" y="418" width="41.25" height="16" fill="#ffffff" stroke="#3b6ea8"/>
+	<rect x="40" y="418" width="4.39087" height="16" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<rect x="78.25" y="418" width="3" height="16" fill="#edf6f0" stroke="#3d8b5a"/>
+	<text x="91.25" y="431" font-size="12" fill="#3d4a57">1024: openings, answers, short messages</text>
+	<rect x="40" y="442" width="165" height="16" fill="#ffffff" stroke="#3b6ea8"/>
+	<rect x="40" y="442" width="4.39087" height="16" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<rect x="202" y="442" width="3" height="16" fill="#edf6f0" stroke="#3d8b5a"/>
+	<text x="215" y="455" font-size="12" fill="#3d4a57">4096</text>
+	<rect x="40" y="466" width="660" height="16" fill="#ffffff" stroke="#3b6ea8"/>
+	<rect x="40" y="466" width="4.39087" height="16" fill="#cfe0f3" stroke="#3b6ea8"/>
+	<rect x="697" y="466" width="3" height="16" fill="#edf6f0" stroke="#3d8b5a"/>
+	<text x="710" y="479" font-size="12" fill="#3d4a57">16384: maxEntryBytes</text>
+</svg>

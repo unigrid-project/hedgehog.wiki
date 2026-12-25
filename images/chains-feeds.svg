@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="sans-serif" role="img" aria-labelledby="title desc">
+	<title id="title">Feeds and the chain they merge into</title>
+	<desc id="desc">Three writers, two clients and an exit, each with a feed whose entries name the hash of the entry before. The chain merges them by timestamp, then writer, then sequence number.</desc>
+	<defs>
+		<marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5560"/></marker>
+		<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d8b5a"/></marker>
+	</defs>
+
+	<rect x="0" y="0" width="960" height="470" fill="#f8f9fb"/>
+	<text x="32" y="42" font-size="22" font-weight="bold" fill="#1f2933">Feeds and the chain they merge into</text>
+	<text x="32" y="66" font-size="13" fill="#3d4a57">Each entry names the hash of its writer's entry before. The chain sorts the entries of all writers.</text>
+	<text x="265" y="104" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:01</text>
+	<line x1="265" y1="112" x2="265" y2="300" stroke="#c5ccd3" stroke-width="1.5" stroke-dasharray="4 3"/>
+	<text x="455" y="104" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:02</text>
+	<line x1="455" y1="112" x2="455" y2="300" stroke="#c5ccd3" stroke-width="1.5" stroke-dasharray="4 3"/>
+	<text x="645" y="104" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:03</text>
+	<line x1="645" y1="112" x2="645" y2="300" stroke="#c5ccd3" stroke-width="1.5" stroke-dasharray="4 3"/>
+	<text x="835" y="104" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:04</text>
+	<line x1="835" y1="112" x2="835" y2="300" stroke="#c5ccd3" stroke-width="1.5" stroke-dasharray="4 3"/>
+	<text x="32" y="140" font-size="14" font-weight="bold" fill="#1f2933">Feed of client A</text>
+	<text x="32" y="156" font-size="12" fill="#3d4a57">one key, one feed</text>
+	<rect x="210" y="122" width="110" height="42" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="265" y="140" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 0</text>
+	<text x="265" y="156" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<rect x="400" y="122" width="110" height="42" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="455" y="140" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 1</text>
+	<text x="455" y="156" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<line x1="398" y1="143" x2="322" y2="143" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<text x="360" y="136" font-size="12" fill="#3d4a57" text-anchor="middle">hash</text>
+	<rect x="780" y="122" width="110" height="42" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="2.5"/>
+	<text x="835" y="140" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 2</text>
+	<text x="835" y="156" font-size="12" fill="#3d4a57" text-anchor="middle">end mark</text>
+	<line x1="778" y1="143" x2="512" y2="143" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<text x="550" y="136" font-size="12" fill="#3d4a57" text-anchor="middle">hash</text>
+	<text x="32" y="202" font-size="14" font-weight="bold" fill="#1f2933">Feed of client B</text>
+	<text x="32" y="218" font-size="12" fill="#3d4a57">one key, one feed</text>
+	<rect x="400" y="184" width="110" height="42" rx="6" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="455" y="202" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">B · 0</text>
+	<text x="455" y="218" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<rect x="590" y="184" width="110" height="42" rx="6" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="645" y="202" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">B · 1</text>
+	<text x="645" y="218" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<line x1="588" y1="205" x2="512" y2="205" stroke="#3d8b5a" stroke-width="1.5" marker-end="url(#green)"/>
+	<text x="550" y="198" font-size="12" fill="#3d4a57" text-anchor="middle">hash</text>
+	<text x="32" y="264" font-size="14" font-weight="bold" fill="#1f2933">Feed of exit X</text>
+	<text x="32" y="280" font-size="12" fill="#3d4a57">one key, one feed</text>
+	<rect x="590" y="246" width="110" height="42" rx="6" fill="#fbf1e4" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="645" y="264" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">X · 0</text>
+	<text x="645" y="280" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<rect x="780" y="246" width="110" height="42" rx="6" fill="#fbf1e4" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="835" y="264" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">X · 1</text>
+	<text x="835" y="280" font-size="12" fill="#3d4a57" text-anchor="middle">signed</text>
+	<line x1="778" y1="267" x2="702" y2="267" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<text x="740" y="260" font-size="12" fill="#3d4a57" text-anchor="middle">hash</text>
+	<text x="32" y="340" font-size="14" font-weight="bold" fill="#1f2933">The chain</text>
+	<text x="32" y="356" font-size="12" fill="#3d4a57">every member</text>
+	<text x="32" y="370" font-size="12" fill="#3d4a57">sorts alike</text>
+	<rect x="140" y="322" width="103" height="48" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="191.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 0</text>
+	<text x="191.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:01</text>
+	<rect x="253" y="322" width="103" height="48" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="304.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 1</text>
+	<text x="304.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:02</text>
+	<rect x="366" y="322" width="103" height="48" rx="6" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="417.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">B · 0</text>
+	<text x="417.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:02</text>
+	<rect x="479" y="322" width="103" height="48" rx="6" fill="#edf6f0" stroke="#3d8b5a" stroke-width="1.5"/>
+	<text x="530.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">B · 1</text>
+	<text x="530.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:03</text>
+	<rect x="592" y="322" width="103" height="48" rx="6" fill="#fbf1e4" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="643.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">X · 0</text>
+	<text x="643.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:03</text>
+	<rect x="705" y="322" width="103" height="48" rx="6" fill="#cfe0f3" stroke="#3b6ea8" stroke-width="1.5"/>
+	<text x="756.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">A · 2</text>
+	<text x="756.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:04</text>
+	<rect x="818" y="322" width="103" height="48" rx="6" fill="#fbf1e4" stroke="#c27a2c" stroke-width="1.5"/>
+	<text x="869.5" y="342" font-size="14" font-weight="bold" fill="#1f2933" text-anchor="middle">X · 1</text>
+	<text x="869.5" y="360" font-size="12" fill="#3d4a57" text-anchor="middle">12:00:04</text>
+	<line x1="140" y1="392" x2="924" y2="392" stroke="#4a5560" stroke-width="1.5" marker-end="url(#head)"/>
+	<text x="532" y="412" font-size="12" fill="#3d4a57" text-anchor="middle">by timestamp, then writer id, then sequence number</text>
+	<text x="32" y="446" font-size="12" fill="#3d4a57">A · 1 and B · 0 have the same stamp, so the writer id decides. No entry of one writer names an entry of another.</text>
+</svg>
